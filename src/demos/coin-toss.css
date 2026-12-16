@@ -1,0 +1,91 @@
+.qdemo{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#14161b,#eceef2);--mute:light-dark(#5a606b,#a2a8b3);--line:light-dark(#d9dce2,#30343d);--panel:light-dark(#f4f5f7,#181b21);--brass:light-dark(#a8780f,#e2b247);--pos:light-dark(#1f4bd8,#86a2ff);--neg:light-dark(#d93a12,#ff7d57);--zero:light-dark(#b9bec8,#4a4f5a)}
+.qdemo *{box-sizing:border-box;min-width:0}
+.qdemo{margin:0}
+.qdemo{background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);overflow-x:clip}
+.qdemo .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.qdemo .wrap{max-width:1240px;margin:0 auto}
+.qdemo h1{font-size:clamp(32px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.qdemo h2{font-size:22px;line-height:1.25;margin:0}
+.qdemo h3{font-size:18px;margin:0 0 6px}
+.qdemo .lede{max-width:68ch;margin:0;color:var(--mute)}
+.qdemo .ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
+.qdemo .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.qdemo .seg button{font-family:inherit;font-size:15px;font-weight:600;line-height:1;color:var(--ink);background:var(--bg);border:0;border-right:1px solid var(--line);padding:0 16px;min-height:44px;cursor:pointer}
+.qdemo .seg button:last-child{border-right:0}
+.qdemo .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.qdemo button:focus-visible,.qdemo .tog input:focus-visible+span,.qdemo a:focus-visible{outline:3px solid var(--pos);outline-offset:2px}
+.qdemo .btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.qdemo .btn:hover{background:var(--panel)}
+.qdemo .tog{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+.qdemo .tog input{position:absolute;opacity:0;width:1px;height:1px}
+.qdemo .tog span{width:44px;height:26px;border-radius:13px;background:var(--zero);position:relative;flex:none;transition:background .2s}
+.qdemo .tog span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.qdemo .tog input:checked+span{background:var(--neg)}
+.qdemo .tog input:checked+span::after{transform:translateX(18px)}
+.qdemo .lanes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
+.qdemo .lane{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.qdemo .lane header p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.qdemo .tag{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.qdemo .fig{position:relative;min-height:280px;background:var(--panel);border-radius:12px}
+.qdemo .fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.qdemo svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-family:inherit}
+.qdemo .calc{background:var(--panel);border-radius:12px;padding:12px 14px;font-size:15px}
+.qdemo .calc p{margin:0 0 6px}
+.qdemo .calc p:last-child{margin:0}
+.qdemo b.p{color:var(--pos)}
+.qdemo b.n{color:var(--neg)}
+.qdemo .row{display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:6px 0}
+.qdemo .row .k{font-weight:700;text-align:center}
+.qdemo .bar{height:22px;background:var(--panel);border-radius:6px;overflow:hidden}
+.qdemo .bar i{display:block;height:100%;border-radius:6px;transition:width .5s ease}
+.qdemo .row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.qdemo .runs{font-size:15px;color:var(--mute);margin:4px 0 0;min-height:1.6em}
+.qdemo .runs b{color:var(--ink);font-variant-numeric:tabular-nums}
+.qdemo .note{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:clamp(20px,4vw,56px);border-top:1px solid var(--line)}
+.qdemo .toc{font-size:15px}
+.qdemo .toc h2{font-size:17px;margin-bottom:8px}
+.qdemo .toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.qdemo .toc a{display:block;padding:6px 0;color:var(--mute);text-decoration:none}
+.qdemo .toc a:hover{color:var(--ink)}
+@media(min-width:1000px){.qdemo .toc>div{position:sticky;top:24px}}
+.qdemo .doc{max-width:46rem}
+.qdemo .doc section{margin-bottom:44px}
+.qdemo .doc h2{font-size:clamp(24px,3vw,30px);letter-spacing:-.01em;margin:0 0 14px}
+.qdemo .doc p{margin:0 0 12px}
+.qdemo .def{border-left:3px solid var(--ink);padding:4px 0 4px 16px;margin:16px 0}
+.qdemo .def.ax{border-color:var(--pos)}
+.qdemo .def.th{border-color:var(--brass)}
+.qdemo .def.fix{border-color:var(--neg)}
+.qdemo .def>b:first-child{display:block;margin-bottom:4px}
+.qdemo .def p:last-child{margin-bottom:0}
+.qdemo .math{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.qdemo table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 14px}
+.qdemo th,.qdemo td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+.qdemo thead th{color:var(--mute);font-weight:600}
+.qdemo td.r,.qdemo th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qdemo .scroll{overflow-x:auto}
+.qdemo .circ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:16px 0}
+.qdemo .circ .fig{min-height:320px}
+.qdemo .cap{font-size:15px;color:var(--mute);margin:8px 0 0}
+.qdemo .mini{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.qdemo .foot{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.qdemo a{color:var(--pos)}
+@media(max-width:999px){.qdemo .note{grid-template-columns:minmax(0,1fr)}
+.qdemo .toc ol{flex-direction:row;flex-wrap:wrap;gap:4px 14px}}
+@media(max-width:760px){.qdemo .lanes,.qdemo .circ{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.qdemo table{font-size:13px}
+.qdemo th,.qdemo td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.qdemo .bar i,.qdemo .tog span,.qdemo .tog span::after{transition:none}}
+
+/* 사이트 레이아웃(Base.astro) 안에 넣기 위한 보정.
+   색: 사이트 global.css의 배경·선·카드 색에 맞춘다. --bg와 --line은 이름이 겹쳐 var()로 참조할 수 없으므로 같은 값을 직접 적는다.
+   폭: 사이트 헤더와 같은 .wrap 폭(var(--wide), 좌우 1.5rem)에 맞춰 왼쪽 끝을 정렬한다.
+   버튼: 사이트 전역 .btn의 둥근 알약 모양과 hover 이동 효과가 섞이지 않게 끈다.
+   목차: 사이트 헤더(높이 4rem, sticky)에 가리지 않게 sticky 위치를 내린다. */
+.qdemo{--bg:light-dark(#ffffff,oklch(0.16 0.004 286));--line:light-dark(oklch(0.92 0.003 286),oklch(0.27 0.005 286));--ink:var(--fg);--mute:var(--muted);--panel:var(--card);word-break:keep-all}
+.qdemo .band{padding-left:0;padding-right:0}
+.qdemo .wrap{max-width:var(--wide);margin:0 auto;padding:0 1.5rem}
+.qdemo .btn{display:inline-flex;align-items:center;transition:none}
+.qdemo .btn:hover{transform:none;filter:none;text-decoration:none}
+.qdemo .toc a:hover{text-decoration:none}
+@media(min-width:1000px){.qdemo .toc>div{top:5.5rem}}

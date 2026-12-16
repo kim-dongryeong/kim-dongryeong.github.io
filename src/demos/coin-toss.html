@@ -1,102 +1,3 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>동전 두 번 던지기</title>
-<meta name="claude:search" content="공정한 동전과 큐비트를 나란히 두 번 던져 보는 인터랙티브 양자 간섭 데모와 그 이론 설명입니다. 단계 버튼으로 경로별 진폭이 더해지고 지워지는 과정을 나무 도표와 원 위의 화살표로 보고, 아래에서 정의, 공리, 정리, 증명 순서로 정리된 설명을 읽습니다. 하다마드 게이트, 보른 규칙, 글리슨 정리, 말뤼스 법칙을 다룹니다.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<style>
-/* VOICE everyday learning that turns into a careful math note: calm, exact
-   IDEA a lab bench above, a lecture note with numbered definitions below
-   PICTURE two path trees whose final edges carry +0.5 and -0.5; a unit circle with the H mirror
-   COLOUR white ground, ink, brass for the coin, blue for positive, vermilion for negative
-   TYPE IBM Plex Sans KR 700 titles + 400 text, KaTeX for formulas
-   LAYOUT controls, two lanes side by side, then the note with a section list beside it; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#14161b,#eceef2);--mute:light-dark(#5a606b,#a2a8b3);--line:light-dark(#d9dce2,#30343d);--panel:light-dark(#f4f5f7,#181b21);--brass:light-dark(#a8780f,#e2b247);--pos:light-dark(#1f4bd8,#86a2ff);--neg:light-dark(#d93a12,#ff7d57);--zero:light-dark(#b9bec8,#4a4f5a)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-html{scroll-padding-top:24px}
-body{background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(32px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
-h2{font-size:22px;line-height:1.25;margin:0}
-h3{font-size:18px;margin:0 0 6px}
-.lede{max-width:68ch;margin:0;color:var(--mute)}
-.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:22px}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{font-family:inherit;font-size:15px;font-weight:600;line-height:1;color:var(--ink);background:var(--bg);border:0;border-right:1px solid var(--line);padding:0 16px;min-height:44px;cursor:pointer}
-.seg button:last-child{border-right:0}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-button:focus-visible,.tog input:focus-visible+span,a:focus-visible{outline:3px solid var(--pos);outline-offset:2px}
-.btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
-.btn:hover{background:var(--panel)}
-.tog{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
-.tog input{position:absolute;opacity:0;width:1px;height:1px}
-.tog span{width:44px;height:26px;border-radius:13px;background:var(--zero);position:relative;flex:none;transition:background .2s}
-.tog span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
-.tog input:checked+span{background:var(--neg)}
-.tog input:checked+span::after{transform:translateX(18px)}
-.lanes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
-.lane{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
-.lane header p{margin:4px 0 0;color:var(--mute);font-size:15px}
-.tag{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:1px}
-.fig{position:relative;min-height:280px;background:var(--panel);border-radius:12px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-family:inherit}
-.calc{background:var(--panel);border-radius:12px;padding:12px 14px;font-size:15px}
-.calc p{margin:0 0 6px}
-.calc p:last-child{margin:0}
-b.p{color:var(--pos)}
-b.n{color:var(--neg)}
-.row{display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:6px 0}
-.row .k{font-weight:700;text-align:center}
-.bar{height:22px;background:var(--panel);border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:6px;transition:width .5s ease}
-.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-.runs{font-size:15px;color:var(--mute);margin:4px 0 0;min-height:1.6em}
-.runs b{color:var(--ink);font-variant-numeric:tabular-nums}
-.note{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:clamp(20px,4vw,56px);border-top:1px solid var(--line)}
-.toc{font-size:15px}
-.toc h2{font-size:17px;margin-bottom:8px}
-.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.toc a{display:block;padding:6px 0;color:var(--mute);text-decoration:none}
-.toc a:hover{color:var(--ink)}
-@media(min-width:1000px){.toc>div{position:sticky;top:24px}}
-.doc{max-width:46rem}
-.doc section{margin-bottom:44px}
-.doc h2{font-size:clamp(24px,3vw,30px);letter-spacing:-.01em;margin:0 0 14px}
-.doc p{margin:0 0 12px}
-.def{border-left:3px solid var(--ink);padding:4px 0 4px 16px;margin:16px 0}
-.def.ax{border-color:var(--pos)}
-.def.th{border-color:var(--brass)}
-.def.fix{border-color:var(--neg)}
-.def>b:first-child{display:block;margin-bottom:4px}
-.def p:last-child{margin-bottom:0}
-.math{overflow-x:auto;overflow-y:hidden;padding:2px 0}
-table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 14px}
-th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
-thead th{color:var(--mute);font-weight:600}
-td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto}
-.circ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:16px 0}
-.circ .fig{min-height:320px}
-.cap{font-size:15px;color:var(--mute);margin:8px 0 0}
-.mini{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
-.foot{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
-a{color:var(--pos)}
-@media(max-width:999px){.note{grid-template-columns:minmax(0,1fr)}.toc ol{flex-direction:row;flex-wrap:wrap;gap:4px 14px}}
-@media(max-width:760px){.lanes,.circ{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
-@media(prefers-reduced-motion:reduce){.bar i,.tog span,.tog span::after{transition:none}}
-</style>
-</head>
-<body>
 <section class="band"><div class="wrap">
   <h1>동전 두 번 던지기</h1>
   <p class="lede">공정한 동전은 두 번 던져도 앞뒤가 반반입니다. 큐비트에 H 연산을 두 번 하면 결과가 항상 0입니다. 1로 가는 두 경로의 진폭이 +0.5와 −0.5로 서로 지워지기 때문입니다. 단계를 넘기며 확인하고, 아래 이론 노트에서 정의부터 따라가 보세요.</p>
@@ -337,7 +238,7 @@ a{color:var(--pos)}
       <p class="cap"><b>그림 7.1.</b> 세 확률 규칙의 그래프. <span style="color:var(--pos);font-weight:700">━ 파란 선</span>: 보른 규칙 \(\cos^2\theta\). <span style="color:var(--brass);font-weight:700">━ 황동색 선</span>: 반례 1 \(1-\theta/90°\). <span style="color:var(--neg);font-weight:700">━ 주황색 선</span>: 반례 2 \(\cos^2 3\theta\). 점선은 \(\theta=30°\)이고, 동그라미는 점 \((45°,\tfrac12)\)이다.</p>
       <p><b>3차원 이상에서는 왜 다른가.</b> 3차원에서는 한 방향 \(u\)에 수직인 방향이 평면 하나만큼 무수히 많아서, \(u\)가 서로 다른 무수히 많은 측정(서로 수직인 세 방향의 묶음)에 동시에 속한다. (가)에 의해 그 모든 측정에서 \(u\)의 확률이 같아야 하고, (나)에 의해 각 측정의 합이 1이어야 하므로, 측정들이 서로 얽혀 제약이 매우 강해진다. 글리슨은 이 제약을 만족하는 규칙이 보른 규칙뿐임을 증명했다.</p>
       <p>이 데모의 제곱 규칙은 말뤼스 법칙 같은 실험과, 큐비트 여러 개(차원 4 이상)로 이루어진 계에서 글리슨 정리가 요구하는 일관성으로 뒷받침된다. (2003년 부시는 측정의 범위를 넓힌 조건으로 2차원에서도 같은 결론을 얻었다.)</p></div>
-      <div class="def fix"><b>정정 (대화 중 설명)</b><p>앞선 대화에서 "회전과 반사가 보존하는 길이가 제곱의 합이므로 확률을 제곱으로 정의하는 것이 맞다"고 설명했다. 이것은 과장이었다. 피타고라스 정리는 제곱 규칙이 "모든 상태에서 합이 1이 되는 자연스러운 후보"임을 보여줄 뿐, 유일함을 보여주지는 않는다. 유일함은 위의 조건 아래 3차원 이상에서 글리슨 정리가 보여준다.</p></div>
+      <div class="def fix"><b>주의: 피타고라스 정리만으로는 제곱 규칙이 유일하다고 말할 수 없다</b><p>흔히 "회전과 반사가 보존하는 길이가 제곱의 합이므로 확률은 진폭의 제곱이어야 한다"고 설명한다. 이 설명은 제곱 규칙이 모든 상태에서 합이 1이 되는 자연스러운 후보라는 것까지만 보여 준다. 같은 조건을 만족하는 다른 규칙이 없다는 것, 곧 유일함은 보여 주지 못한다. 유일함은 위의 조건 아래 3차원 이상에서 글리슨 정리가 보여 준다.</p></div>
     </section>
 
     <section id="s8">
@@ -595,7 +496,7 @@ a{color:var(--pos)}
   </article>
 </div></section>
 
-<footer class="band foot"><div class="wrap">"1,000번 실행"은 이 브라우저 안에서 난수로 측정을 흉내 낸 것입니다. 수식은 KaTeX로 표시되며, 불러오지 못하면 원래 수식 기호가 그대로 보입니다.</div></footer>
+<aside class="band foot"><div class="wrap">"1,000번 실행"은 이 브라우저 안에서 난수로 측정을 흉내 낸 것입니다. 수식은 KaTeX로 표시되며, 불러오지 못하면 원래 수식 기호가 그대로 보입니다.</div></aside>
 
 <script>
 {
@@ -1014,5 +915,3 @@ draw();
 <script>
 try { renderMathInElement(document.querySelector(".doc"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false }); } catch (e) {}
 </script>
-</body>
-</html>

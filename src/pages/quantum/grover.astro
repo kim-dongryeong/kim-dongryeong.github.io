@@ -1,0 +1,20 @@
+---
+// 4개 상자 찾기(그로버 검색) 데모. 본문과 스타일의 원본은 src/demos/에 있고, 여기서는 사이트 레이아웃(헤더·메뉴·푸터) 안에 끼워 넣기만 한다.
+// 스타일은 .qdemo 아래로 범위를 좁혀 두었으므로 사이트의 다른 부분에 영향을 주지 않는다.
+// 수식은 데모 본문 끝의 KaTeX(CDN, 0.16.9) 스크립트가 브라우저에서 그린다.
+import Base from '../../layouts/Base.astro';
+import body from '../../demos/grover.html?raw';
+import css from '../../demos/grover.css?raw';
+---
+<Base
+  title="4개 상자 찾기"
+  description="상자 4개 중 정답 하나를 그로버 검색으로 찾는 과정을 진폭 막대로 따라가 보는 인터랙티브 데모와 이론 노트."
+  lang="ko"
+>
+  <Fragment slot="head">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+    <style is:inline set:html={css}></style>
+    <style is:inline>html{scroll-padding-top:5rem}</style>
+  </Fragment>
+  <div class="qdemo" set:html={body} />
+</Base>

@@ -30,6 +30,7 @@ const footerProjects = (await getProjects()).filter((p) => p.data.featured).slic
     <meta property="og:type" content="website" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {math && <link rel="stylesheet" href="/katex/katex.min.css" />}
+    <slot name="head" />
   </head>
   <body>
     <header class="site-header">

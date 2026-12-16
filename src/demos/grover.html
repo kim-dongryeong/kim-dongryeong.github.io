@@ -1,111 +1,3 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>4개 상자 찾기</title>
-<meta name="claude:search" content="상자 4개 중 정답 하나를 찾는 그로버 검색 알고리즘의 인터랙티브 데모입니다. 단계를 넘기며 진폭 막대가 부호 뒤집기와 평균 기준 뒤집기로 바뀌는 모습을 보고, 오류율 슬라이더로 1,000번 측정 결과를 흉내 냅니다. 일반 컴퓨터처럼 상자를 하나씩 열어 평균 횟수를 재는 게임도 있습니다. 양자 검색, 진폭 증폭, 큐비트 시뮬레이터 교육 자료입니다.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
-<style>
-/* VOICE everyday learning: calm, exact, one clear "aha"
-   IDEA a lab bench: the quantum setup large, a hand-opened box game beside it
-   PICTURE four amplitude bars around a zero line, with the mean as a dashed line they flip across
-   COLOUR white ground, ink, blue for positive, vermilion for negative, brass for the classical game
-   TYPE IBM Plex Sans KR 700 titles + 400 text
-   LAYOUT chart wide with the measurement panel beside it; game below; on a phone, stacked */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#14161b,#eceef2);--mute:light-dark(#5a606b,#a2a8b3);--line:light-dark(#d9dce2,#30343d);--panel:light-dark(#f4f5f7,#181b21);--brass:light-dark(#a8780f,#e2b247);--pos:light-dark(#1f4bd8,#86a2ff);--neg:light-dark(#d93a12,#ff7d57);--zero:light-dark(#b9bec8,#4a4f5a);--ok:light-dark(#0f8a4f,#4fd18f)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(32px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
-h2{font-size:22px;line-height:1.2;margin:0 0 4px}
-h3{font-size:17px;margin:0 0 6px}
-.lede{max-width:68ch;margin:0;color:var(--mute)}
-.sub{margin:0;color:var(--mute);font-size:15px}
-.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:20px}
-.pills{display:flex;flex-wrap:wrap;gap:6px}
-.pill,.btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1.1;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.btn{border-color:var(--ink)}
-.btn:hover,.pill:hover{background:var(--panel)}
-.pill[aria-pressed=true]:hover{background:var(--ink)}
-.btn:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible{outline:3px solid var(--pos);outline-offset:2px}
-.lab{font-size:15px;color:var(--mute);font-weight:600}
-.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
-.card{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
-.fig{position:relative;min-height:340px;background:var(--panel);border-radius:12px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-family:inherit}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
-.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
-.calc{background:var(--panel);border-radius:12px;padding:12px 14px;font-size:15px}
-.calc p{margin:0 0 6px}
-.calc p:last-child{margin:0}
-.calc b.p{color:var(--pos)}
-.calc b.n{color:var(--neg)}
-.qcount{font-weight:700}
-.row{display:grid;grid-template-columns:2.4em minmax(0,1fr) 4.4em;gap:10px;align-items:center;margin:6px 0}
-.row .k{font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
-.row .k.ans{color:var(--ok)}
-.bar{height:22px;background:var(--panel);border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:6px;background:var(--pos);transition:width .45s ease}
-.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-.slider{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:12px;align-items:center}
-input[type=range]{width:100%;accent-color:var(--neg);height:44px}
-.ev{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.runs{font-size:15px;color:var(--mute);margin:0;min-height:1.6em}
-.runs b{color:var(--ink);font-variant-numeric:tabular-nums}
-.game{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
-.boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.box{font-family:inherit;font-size:20px;font-weight:700;aspect-ratio:1/1;min-height:64px;border-radius:12px;border:2px solid var(--brass);background:var(--bg);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.box small{font-size:13px;font-weight:600;color:var(--mute)}
-.box.miss{border-color:var(--zero);color:var(--mute);cursor:default}
-.box.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
-.box.deduced{border-style:dashed;border-color:var(--ok)}
-.stat{font-size:15px;margin:0}
-.stat b{font-variant-numeric:tabular-nums}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left;white-space:normal}
-thead th{color:var(--mute);font-weight:600}
-.scroll{overflow-x:auto}
-.foot{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
-.note{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:clamp(20px,4vw,56px);border-top:1px solid var(--line)}
-.toc{font-size:15px}
-.toc h2{font-size:17px;margin-bottom:8px}
-.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.toc a{display:block;padding:6px 0;color:var(--mute);text-decoration:none}
-.toc a:hover{color:var(--ink)}
-@media(min-width:1000px){.toc>div{position:sticky;top:24px}}
-.doc{max-width:46rem}
-.doc section{margin-bottom:44px}
-.doc h2{font-size:clamp(24px,3vw,30px);letter-spacing:-.01em;margin:0 0 14px}
-.doc p{margin:0 0 12px}
-.doc th,.doc td{text-align:left;white-space:normal;vertical-align:top;padding:8px}
-.doc td.r,.doc th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.doc table{margin:8px 0 14px}
-.def{border-left:3px solid var(--ink);padding:4px 0 4px 16px;margin:16px 0}
-.def.ax{border-color:var(--pos)}
-.def.th{border-color:var(--brass)}
-.def.fix{border-color:var(--neg)}
-.def>b:first-child{display:block;margin-bottom:4px}
-.def p:last-child{margin-bottom:0}
-.math{overflow-x:auto;overflow-y:hidden;padding:2px 0}
-.cap{font-size:15px;color:var(--mute);margin:8px 0 0}
-.doc a{color:var(--pos)}
-@media(max-width:999px){.note{grid-template-columns:minmax(0,1fr)}.toc ol{flex-direction:row;flex-wrap:wrap;gap:4px 14px}}
-@media(max-width:860px){.main,.game{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
-</style>
-</head>
-<body>
 <section class="band"><div class="wrap">
   <h1>4개 상자 찾기</h1>
   <p class="lede">상자 00, 01, 10, 11 중 하나에 정답이 있습니다. 일반 컴퓨터는 평균 2.25번 열어 봐야 하지만, 그로버 알고리즘은 "정답인가?" 질문을 단 한 번 쓰고 100% 찾아냅니다. 단계를 넘기며 진폭 막대가 어떻게 바뀌는지 보고, 아래 이론 노트에서 각 단계의 정의와 증명을 확인하세요.</p>
@@ -347,7 +239,7 @@ thead th{color:var(--mute);font-weight:600}
   </div>
 </div></section>
 
-<footer class="band foot"><div class="wrap">평균 기준 뒤집기는 각 진폭을 "2 × 평균 − 자기 값"으로 바꾸는 연산입니다(확산 연산). 상자가 N개면 표시와 뒤집기를 약 (π/4)·√N번 반복하는 것이 가장 좋고, N = 4이면 딱 1번입니다. "한 번 더" 단계는 너무 많이 반복하면 오히려 정답 확률이 떨어진다는 것을 보여 줍니다. 측정과 게임은 모두 이 브라우저 안에서 난수로 흉내 낸 것입니다.</div></footer>
+<aside class="band foot"><div class="wrap">평균 기준 뒤집기는 각 진폭을 "2 × 평균 − 자기 값"으로 바꾸는 연산입니다(확산 연산). 상자가 N개면 표시와 뒤집기를 약 (π/4)·√N번 반복하는 것이 가장 좋고, N = 4이면 딱 1번입니다. "한 번 더" 단계는 너무 많이 반복하면 오히려 정답 확률이 떨어진다는 것을 보여 줍니다. 측정과 게임은 모두 이 브라우저 안에서 난수로 흉내 낸 것입니다.</div></aside>
 
 <script>
 {
@@ -506,5 +398,3 @@ newGame();
 <script>
 try { renderMathInElement(document.querySelector(".doc"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false }); } catch (e) {}
 </script>
-</body>
-</html>
