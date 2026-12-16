@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4개 상자 찾기</title>
+<meta name="claude:search" content="상자 4개 중 정답 하나를 찾는 그로버 검색 알고리즘의 인터랙티브 데모입니다. 단계를 넘기며 진폭 막대가 부호 뒤집기와 평균 기준 뒤집기로 바뀌는 모습을 보고, 오류율 슬라이더로 1,000번 측정 결과를 흉내 냅니다. 일반 컴퓨터처럼 상자를 하나씩 열어 평균 횟수를 재는 게임도 있습니다. 양자 검색, 진폭 증폭, 큐비트 시뮬레이터 교육 자료입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* VOICE everyday learning: calm, exact, one clear "aha"
+   IDEA a lab bench: the quantum setup large, a hand-opened box game beside it
+   PICTURE four amplitude bars around a zero line, with the mean as a dashed line they flip across
+   COLOUR white ground, ink, blue for positive, vermilion for negative, brass for the classical game
+   TYPE IBM Plex Sans KR 700 titles + 400 text
+   LAYOUT chart wide with the measurement panel beside it; game below; on a phone, stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#14161b,#eceef2);--mute:light-dark(#5a606b,#a2a8b3);--line:light-dark(#d9dce2,#30343d);--panel:light-dark(#f4f5f7,#181b21);--brass:light-dark(#a8780f,#e2b247);--pos:light-dark(#1f4bd8,#86a2ff);--neg:light-dark(#d93a12,#ff7d57);--zero:light-dark(#b9bec8,#4a4f5a);--ok:light-dark(#0f8a4f,#4fd18f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px}
+h3{font-size:17px;margin:0 0 6px}
+.lede{max-width:68ch;margin:0;color:var(--mute)}
+.sub{margin:0;color:var(--mute);font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:20px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill,.btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1.1;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{border-color:var(--ink)}
+.btn:hover,.pill:hover{background:var(--panel)}
+.pill[aria-pressed=true]:hover{background:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pos);outline-offset:2px}
+.lab{font-size:15px;color:var(--mute);font-weight:600}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.fig{position:relative;min-height:340px;background:var(--panel);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-family:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.calc{background:var(--panel);border-radius:12px;padding:12px 14px;font-size:15px}
+.calc p{margin:0 0 6px}
+.calc p:last-child{margin:0}
+.calc b.p{color:var(--pos)}
+.calc b.n{color:var(--neg)}
+.qcount{font-weight:700}
+.row{display:grid;grid-template-columns:2.4em minmax(0,1fr) 4.4em;gap:10px;align-items:center;margin:6px 0}
+.row .k{font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.row .k.ans{color:var(--ok)}
+.bar{height:22px;background:var(--panel);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--pos);transition:width .45s ease}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.slider{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:12px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--neg);height:44px}
+.ev{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.runs{font-size:15px;color:var(--mute);margin:0;min-height:1.6em}
+.runs b{color:var(--ink);font-variant-numeric:tabular-nums}
+.game{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.box{font-family:inherit;font-size:20px;font-weight:700;aspect-ratio:1/1;min-height:64px;border-radius:12px;border:2px solid var(--brass);background:var(--bg);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.box small{font-size:13px;font-weight:600;color:var(--mute)}
+.box.miss{border-color:var(--zero);color:var(--mute);cursor:default}
+.box.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.box.deduced{border-style:dashed;border-color:var(--ok)}
+.stat{font-size:15px;margin:0}
+.stat b{font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.foot{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.note{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:clamp(20px,4vw,56px);border-top:1px solid var(--line)}
+.toc{font-size:15px}
+.toc h2{font-size:17px;margin-bottom:8px}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.toc a{display:block;padding:6px 0;color:var(--mute);text-decoration:none}
+.toc a:hover{color:var(--ink)}
+@media(min-width:1000px){.toc>div{position:sticky;top:24px}}
+.doc{max-width:46rem}
+.doc section{margin-bottom:44px}
+.doc h2{font-size:clamp(24px,3vw,30px);letter-spacing:-.01em;margin:0 0 14px}
+.doc p{margin:0 0 12px}
+.doc th,.doc td{text-align:left;white-space:normal;vertical-align:top;padding:8px}
+.doc td.r,.doc th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.doc table{margin:8px 0 14px}
+.def{border-left:3px solid var(--ink);padding:4px 0 4px 16px;margin:16px 0}
+.def.ax{border-color:var(--pos)}
+.def.th{border-color:var(--brass)}
+.def.fix{border-color:var(--neg)}
+.def>b:first-child{display:block;margin-bottom:4px}
+.def p:last-child{margin-bottom:0}
+.math{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.cap{font-size:15px;color:var(--mute);margin:8px 0 0}
+.doc a{color:var(--pos)}
+@media(max-width:999px){.note{grid-template-columns:minmax(0,1fr)}.toc ol{flex-direction:row;flex-wrap:wrap;gap:4px 14px}}
+@media(max-width:860px){.main,.game{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>4개 상자 찾기</h1>
+  <p class="lede">상자 00, 01, 10, 11 중 하나에 정답이 있습니다. 일반 컴퓨터는 평균 2.25번 열어 봐야 하지만, 그로버 알고리즘은 "정답인가?" 질문을 단 한 번 쓰고 100% 찾아냅니다. 단계를 넘기며 진폭 막대가 어떻게 바뀌는지 보고, 아래 이론 노트에서 각 단계의 정의와 증명을 확인하세요.</p>
+  <div class="ctrl">
+    <span class="lab">정답 상자 (컴퓨터는 모름)</span>
+    <div class="pills" id="ans" role="group" aria-label="정답 상자 고르기"></div>
+  </div>
+  <div class="ctrl">
+    <button type="button" class="btn" id="prev">◀ 이전</button>
+    <div class="pills" id="steps" role="group" aria-label="진행 단계"></div>
+    <button type="button" class="btn" id="next">다음 ▶</button>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap main">
+  <article class="card">
+    <div><h2>진폭</h2><p class="sub">막대가 위로 가면 양수, 아래로 가면 음수입니다. 확률은 막대 길이의 제곱입니다.</p></div>
+    <div class="fig"><svg id="chart" role="img" aria-label="네 상자의 진폭 막대그래프"></svg></div>
+    <div class="legend"><span><i style="background:var(--pos)"></i>양수 진폭</span><span><i style="background:var(--neg)"></i>음수 진폭</span><span><i style="border:2px dashed var(--mute);background:none"></i>직전 단계</span><span><i style="height:0;border-top:2px dashed var(--ink);background:none"></i>평균</span></div>
+    <div class="calc" id="calc"></div>
+  </article>
+  <article class="card">
+    <div><h2>측정하면</h2><p class="sub">지금 단계에서 측정했을 때 각 상자가 나올 확률입니다. <span class="qcount" id="qc"></span></p></div>
+    <div id="probs"></div>
+    <div>
+      <h3>오류율</h3>
+      <div class="slider"><input type="range" id="err" min="0" max="60" step="1" value="0" aria-label="오류율"><span class="ev" id="errv">0%</span></div>
+      <p class="sub">실제 장비의 오류를 아주 단순하게 흉내 냅니다. 오류율만큼 결과가 네 상자에 고르게 흩어집니다.</p>
+    </div>
+    <button type="button" class="btn" id="run">1,000번 실행</button>
+    <p class="runs" id="runs"></p>
+  </article>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap card">
+  <div><h2>일반 컴퓨터처럼 직접 열어 보기</h2><p class="sub">정답은 무작위로 숨겨져 있습니다. 상자를 눌러 하나씩 여세요. 세 개가 모두 꽝이면 마지막 상자는 열지 않아도 정답입니다.</p></div>
+  <div class="game">
+    <div>
+      <div class="boxes" id="boxes"></div>
+      <div class="ctrl">
+        <button type="button" class="btn" id="newg">새 판</button>
+        <button type="button" class="btn" id="auto">무작위 순서로 1,000판 자동</button>
+        <button type="button" class="btn" id="resetg">기록 지우기</button>
+      </div>
+    </div>
+    <div>
+      <p class="stat" id="gnow"></p>
+      <p class="stat" id="gavg" style="margin-top:6px"></p>
+      <div class="scroll" style="margin-top:12px"><table>
+        <thead><tr><th>정답 위치</th><th>확률</th><th>여는 횟수</th></tr></thead>
+        <tbody><tr><td>1번째로 연 상자</td><td>1/4</td><td>1</td></tr><tr><td>2번째로 연 상자</td><td>1/4</td><td>2</td></tr><tr><td>3번째로 연 상자</td><td>1/4</td><td>3</td></tr><tr><td>4번째 (추론으로 확정)</td><td>1/4</td><td>3</td></tr><tr><td><b>평균</b></td><td></td><td><b>9/4 = 2.25</b></td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+</div></section>
+
+
+<section class="band note"><div class="wrap" style="display:contents">
+  <nav class="toc" aria-label="이론 노트 목차"><div>
+    <h2>이론 노트</h2>
+    <ol>
+      <li><a href="#g1">1. 문제와 일반 컴퓨터의 방법</a></li>
+      <li><a href="#g2">2. 큐비트 두 개</a></li>
+      <li><a href="#g3">3. 고르게 섞기</a></li>
+      <li><a href="#g4">4. 정답 표시</a></li>
+      <li><a href="#g5">5. 평균 기준 뒤집기</a></li>
+      <li><a href="#g6">6. 기하학: 두 반사는 회전</a></li>
+      <li><a href="#g7">7. 상자가 N개일 때</a></li>
+      <li><a href="#g8">8. 오류율 슬라이더</a></li>
+      <li><a href="#g9">9. 이 데모의 의미</a></li>
+    </ol>
+  </div></nav>
+  <div class="doc">
+    <p>이 노트는 <a href="/quantum/coin-toss/">동전 두 번 던지기</a> 이론 노트의 정의(진폭, 보른 규칙, H 연산)를 그대로 쓴다. 진폭은 이번에도 실수로 제한한다.</p>
+
+    <section id="g1">
+      <h2>1. 문제와 일반 컴퓨터의 방법</h2>
+      <div class="def"><b>정의 1.1 (상자와 정답)</b><p>상자의 집합을 \(X = \{00, 01, 10, 11\}\)이라 하자. 원소는 두 자리 이진수이고, 상자 이름이다. 정답 상자 \(w \in X\)가 하나 있고, 계산하는 쪽은 \(w\)를 모른다.</p></div>
+      <div class="def"><b>정의 1.2 (질문 함수)</b><p>함수 \(f : X \to \{0,1\}\)을 \(x = w\)이면 \(f(x) = 1\), 아니면 \(f(x) = 0\)으로 정의한다. 계산하는 쪽은 \(f\)를 직접 볼 수 없고, "상자 \(x\)가 정답인가?"라고 물어 \(f(x)\)를 받을 수만 있다. 이 물음 한 번을 <b>질문</b>(query) 한 번이라 하고, 질문 횟수로 방법의 비용을 잰다. 상자를 하나 열어 보는 것이 질문 한 번이다.</p></div>
+      <div class="def th"><b>명제 1.3 (일반 컴퓨터의 평균 질문 횟수는 9/4)</b><p>\(w\)가 네 상자 중 하나로 고르게 무작위로 정해졌다고 하자. 상자를 어떤 순서로 하나씩 열되, 세 개가 모두 꽝이면 네 번째는 열지 않고 정답으로 확정한다. 이때 질문 횟수의 기댓값은 \(\tfrac94 = 2.25\)이다.</p>
+      <p><b>증명.</b> 여는 순서를 고정하면, 정답이 \(i\)번째 순서에 있을 확률은 \(i = 1,2,3,4\) 각각에 대해 \(\tfrac14\)이다. 정답이 \(i\)번째이면 질문 횟수는 \(i = 1,2,3\)일 때 \(i\)번이고, \(i=4\)일 때는 앞의 세 번이 모두 꽝이라 3번이다. 따라서</p>
+      <div class="math">$$E[\text{질문 횟수}] = \tfrac14\cdot1 + \tfrac14\cdot2 + \tfrac14\cdot3 + \tfrac14\cdot3 = \tfrac94.$$</div>
+      <p>최악의 경우는 3번이다. 정답이 무작위이므로 어떤 순서로 열어도 이 값은 같다. ∎</p></div>
+    </section>
+
+    <section id="g2">
+      <h2>2. 큐비트 두 개</h2>
+      <div class="def"><b>정의 2.1 (두 큐비트의 상태)</b><p>큐비트 두 개의 상태는 실수 네 개의 순서쌍 \(a = (a_{00}, a_{01}, a_{10}, a_{11})\)이고, 조건 \(a_{00}^2 + a_{01}^2 + a_{10}^2 + a_{11}^2 = 1\)을 만족한다. \(x \in X\)에 대해 \(a_x\)를 <b>상자 \(x\)의 진폭</b>이라 한다. 즉 상태는 \(\mathbb R^4\)의 길이 1인 벡터다. 위 데모의 막대 네 개가 이 네 진폭이다.</p>
+      <p>\(x \in X\)에 대해, 상자 \(x\)의 성분만 1이고 나머지는 0인 벡터를 \(|x\rangle\)로 쓴다. 예를 들어 \(|10\rangle = (0,0,1,0)\)이다. 그러면 \(a = \sum_{x\in X} a_x |x\rangle\)이다.</p></div>
+      <div class="def"><b>예 2.1′ (상태인 것과 상태가 아닌 것)</b><p>(1) \(a = (0.1,\ 0.1,\ 0.7,\ 0.7)\)은 \(0.01 + 0.01 + 0.49 + 0.49 = 1\)이므로 상태다. 진폭은 네 개이고, 상자 00, 01, 10, 11의 진폭이 차례로 0.1, 0.1, 0.7, 0.7이다. 측정하면 00과 01이 각각 확률 0.01, 10과 11이 각각 확률 0.49로 나온다. 이 상태는 곱 상태다. \(p = (0.1\sqrt2,\ 0.7\sqrt2)\), \(q = (\tfrac1{\sqrt2}, \tfrac1{\sqrt2})\)로 두면 \(p\otimes q = a\)이다(정의 3.0).</p>
+      <p>(2) \(b = (0.1,\ 0.1,\ 0.7,\ -0.7)\)도 같은 계산으로 상태이고, 측정 확률은 (1)과 똑같다. 그러나 곱 상태가 아니다. \(b = p\otimes q\)라면 \(p_0q_0 = p_0q_1 = 0.1\)에서 \(q_0 = q_1\)이고, \(p_1q_0 = 0.7\), \(p_1q_1 = -0.7\)에서 \(q_0 = -q_1\)이므로 \(q_0 = q_1 = 0\)이 되어 \(p_0q_0 = 0.1\)과 모순이다. 부호 하나만 다른데 (1)은 곱 상태이고 (2)는 얽힌 상태다. 두 상태는 지금 바로 측정하면 구별되지 않지만, 예를 들어 \(H_2\)(정의 3.1)를 가한 뒤 측정하면 결과의 확률이 달라진다.</p>
+      <p>(3) 실수 여섯 개 \((0.1,\ 0.1,\ 0.2,\ 0.2,\ 0.3,\ 0.9)\)는 제곱의 합이 1이지만 큐비트 세 개의 상태가 아니다. 큐비트 세 개의 측정 결과는 000부터 111까지 여덟 가지이므로 상태는 진폭 여덟 개짜리 벡터여야 한다(아래 주의). 여섯 개만 적으면 어떤 결과에 어떤 진폭이 붙는지가 정해지지 않는다. 예를 들어 뒤에 0 두 개를 붙인 \((0.1,\ 0.1,\ 0.2,\ 0.2,\ 0.3,\ 0.9,\ 0,\ 0)\)은 상태이고, 결과 110과 111이 확률 0으로 나온다는 뜻이다.</p>
+      <p><b>상태, 진폭, 확률, 측정 결과의 구분.</b> 이 상태를 측정하면 나오는 것은 숫자 여덟 개가 아니라 <b>세 자리 이진수 하나</b>, 곧 세 큐비트 각각의 0 또는 1이다. 여덟 가지 결과마다 진폭이 하나씩 붙어 있고, 그 결과가 나올 확률은 진폭의 <b>제곱</b>이다(공리 2.2). 진폭 자체는 확률이 아니다. 진폭은 음수일 수 있고, 제곱해야 확률이 된다.</p>
+      <div class="math">$$\begin{array}{c|cccccccc} \text{측정 결과 } x & 000 & 001 & 010 & 011 & 100 & 101 & 110 & 111 \\ \hline \text{진폭 } a_x & 0.1 & 0.1 & 0.2 & 0.2 & 0.3 & 0.9 & 0 & 0 \\ \text{확률 } a_x^2 & 0.01 & 0.01 & 0.04 & 0.04 & 0.09 & 0.81 & 0 & 0 \end{array}$$</div>
+      <p>한 번 측정하면 이 표의 결과 가운데 하나만 나오고(예를 들어 101), 측정 뒤 상태는 그 결과의 \(|x\rangle\)가 된다. 진폭 여덟 개는 측정으로 직접 보이지 않는다. 같은 상태를 여러 번 새로 준비해 측정을 되풀이하면 각 결과가 나오는 비율이 \(a_x^2\)에 가까워지므로, 진폭의 크기는 그렇게 추정할 수 있다. 진폭의 부호는 이 방법으로도 보이지 않는다.</p>
+      <p>(4) \(c = \tfrac1{10}(1,\ 1,\ 2,\ 2,\ 3,\ 3,\ 6,\ 6)\)은 \(\tfrac1{100}(1+1+4+4+9+9+36+36) = 1\)이므로 큐비트 세 개의 상태다. 측정하면 000과 001이 각각 0.01, 010과 011이 각각 0.04, 100과 101이 각각 0.09, 110과 111이 각각 0.36의 확률로 나온다. 이 상태는 세 큐비트의 곱 상태다. \(p = \tfrac1{\sqrt{10}}(1, 3)\), \(q = \tfrac1{\sqrt5}(1, 2)\), \(r = \tfrac1{\sqrt2}(1, 1)\)로 두고 정의 3.0을 세 큐비트로 넓혀 \((p\otimes q\otimes r)_{x_1x_2x_3} := p_{x_1}q_{x_2}r_{x_3}\)이라 하면, 예를 들어 110 성분은 \(\tfrac{3\cdot2\cdot1}{\sqrt{100}} = \tfrac6{10}\)이고, 여덟 성분이 모두 \(c\)와 일치한다. 그래서 이 상태는 큐비트마다 숫자 두 개, 모두 여섯 개로 적을 수 있는 특별한 경우다.</p>
+      <p>(5) \(d = \tfrac1{10}(1,\ 1,\ 1,\ 2,\ 2,\ 2,\ 2,\ 9)\)도 \(\tfrac1{100}(1+1+1+4+4+4+4+81) = 1\)이므로 상태다. 측정하면 000, 001, 010이 각각 0.01, 011, 100, 101, 110이 각각 0.04, 111이 0.81의 확률로 나온다. 이 상태는 곱 상태가 아니다. 곱 상태라면 앞의 두 자리 \(x_1x_2\)가 같은 두 성분의 쌍 \((d_{x_1x_20},\ d_{x_1x_21}) = p_{x_1}q_{x_2}(r_0, r_1)\)이 네 쌍 모두 같은 벡터 \(r\)의 배수여서 서로 비례해야 한다. 그런데 \(d\)의 네 쌍 \((1,1)\), \((1,2)\), \((2,2)\), \((2,9)\)(공통 인수 \(\tfrac1{10}\) 생략) 가운데 \((1,1)\)과 \((1,2)\)는 비례하지 않는다. 따라서 \(d\)는 얽힌 상태이고, 진폭 여덟 개를 모두 따로 적어야 한다.</p>
+      <p><b>왜 셋째 큐비트 쪽만 보면 되는가.</b> 곱 상태라는 것은 \(d_{x_1x_2x_3} = p_{x_1}q_{x_2}r_{x_3}\)이 <b>모든</b> 성분에서 성립한다는 주장이다. 이 주장이 참이면 "앞의 두 자리 묶음"과 "셋째 자리"로 갈라 본 \(d_{x_1x_2x_3} = (p_{x_1}q_{x_2})\cdot r_{x_3}\)도 참이어야 한다. 그러므로 이 갈라 보기 하나가 실패하면 곱 상태라는 주장 전체가 거짓이다. 반례 하나로 충분하므로 어느 쪽에서 실패를 찾아도 된다. 예를 들어 첫째 자리로 갈라 네 성분씩 묶은 \((1,1,1,2)\)와 \((2,2,2,9)\)도 비례하지 않으므로 같은 결론이 나온다. 반대로 갈라 보기 하나가 성공한다고 곱 상태가 되지는 않는다. 곱 상태임을 보이려면 (4)처럼 \(p, q, r\)을 실제로 찾아 여덟 성분을 모두 확인해야 한다.</p>
+      <p><b>각 큐비트가 1이 나올 확률.</b> 세 큐비트를 모두 측정한 뒤 큐비트 하나의 결과만 볼 때 그것이 1일 확률을 그 큐비트의 <b>주변 확률</b>이라 한다. 그 자리가 1인 결과 네 개의 확률을 더하면 된다. \(d\)에서는 첫째 큐비트가 \(0.04\cdot3 + 0.81 = 0.93\)(결과 100, 101, 110, 111), 둘째가 \(0.01 + 0.04\cdot2 + 0.81 = 0.90\)(010, 011, 110, 111), 셋째가 \(0.01 + 0.04\cdot2 + 0.81 = 0.90\)(001, 011, 101, 111)이다. \(c\)에서는 차례로 0.9, 0.8, 0.5이다.</p>
+      <p>주변 확률은 중요하다. 큐비트 하나만 들여다보는 실험이 보는 것이 바로 이 값이다. 또 이것으로도 곱 상태가 아님을 보일 수 있다. 곱 상태이면 세 결과가 서로 독립이므로(정의 3.0의 확률 계산) 모든 결과의 확률이 주변 확률의 곱이어야 한다. \(c\)는 실제로 그렇다(예: \(P(111) = 0.9\cdot0.8\cdot0.5 = 0.36\)). 그러나 \(d\)에서는 \(P(111) = 0.81\)인데 \(0.93\cdot0.90\cdot0.90 \approx 0.753\)이어서 다르고, 따라서 \(d\)는 곱 상태가 아니다.</p>
+      <p>그러나 주변 확률만으로 상태가 정해지지는 않는다. 첫째, 주변 확률 세 개는 숫자 세 개뿐이라, 큐비트끼리의 상관관계(예를 들어 "셋이 함께 1일 확률")를 담지 못한다. 둘째, 확률은 진폭의 부호를 지운다. (2)의 \(b = (0.1, 0.1, 0.7, -0.7)\)은 측정 확률이 주변 확률의 곱과 정확히 일치하지만(첫째 큐비트 0.98, 둘째 0.5, 예: \(P(10) = 0.98\cdot0.5 = 0.49\)) 얽힌 상태다. 그래서 "확률이 주변 확률의 곱과 다르면 얽힌 상태"는 참이지만, 그 역은 거짓이다.</p>
+      <p>이 노트는 단순하게 하려고 진폭을 실수로 둔다. 실제 양자역학에서 진폭은 복소수이고, 조건은 \(\sum_x |a_x|^2 = 1\)이다(동전 노트 §8).</p></div>
+      <div class="def ax"><b>공리 2.2 (측정)</b><p>상태 \(a\)를 측정하면 각 \(x \in X\)가 확률 \(a_x^2\)로 나온다. 큐비트 하나일 때의 보른 규칙과 같고, 확률의 합은 정의 2.1의 조건에 의해 1이다.</p></div>
+      <div class="def ax"><b>공리 2.3 (연산)</b><p>측정하지 않고 가하는 연산은 모든 벡터의 길이를 보존하는 \(4\times4\) 실수 행렬 \(U\)이다. 이는 \(U^{\mathsf T}U = I\)와 같다. 여기서 \(U^{\mathsf T}\)(전치 행렬)는 \(U\)의 \(i\)행 \(j\)열 성분을 \(j\)행 \(i\)열에 놓은 행렬이고, \(I\)는 대각선 성분이 1, 나머지가 0인 단위 행렬이다. 이런 행렬을 <b>직교 행렬</b>이라 한다. 길이 보존과 \(U^{\mathsf T}U = I\)가 같다는 것은 동전 노트 명제 2.4′의 (가)와 (나)의 증명이 \(4\times4\)에서도 그대로 성립하기 때문이다.</p></div>
+      <p>일반적으로 큐비트 \(n\)개의 상태는 진폭 \(2^n\)개로 이루어진 벡터다. 상자가 \(N = 2^n\)개인 문제를 큐비트 \(n\)개로 다룰 수 있다.</p>
+    </section>
+
+    <section id="g3">
+      <h2>3. 고르게 섞기 (데모의 "고르게 섞기")</h2>
+      <p>"H를 두 큐비트에 각각 적용한다"는 말은 아직 정의되지 않았다. 큐비트 두 개의 상태는 진폭 네 개짜리 벡터 하나이고(정의 2.1), "첫째 큐비트의 벡터"와 "둘째 큐비트의 벡터"로 나뉘어 있지 않기 때문이다. 그래서 먼저 두 큐비트를 따로 준비한 경우를 정의하고, 그 경우에 맞도록 연산을 정한다.</p>
+      <div class="def"><b>정의 3.0 (곱 상태)</b><p>첫째 큐비트를 상태 \(p = (p_0, p_1)\)로, 둘째 큐비트를 상태 \(q = (q_0, q_1)\)로 서로 따로 준비했을 때, 두 큐비트의 상태를</p>
+      <div class="math">$$(p\otimes q)_{x_1x_2} := p_{x_1}\,q_{x_2}\qquad(x_1, x_2 \in \{0,1\}),\qquad\text{곧}\quad p\otimes q = (p_0q_0,\ p_0q_1,\ p_1q_0,\ p_1q_1)$$</div>
+      <p>로 정의하고, \(p\)와 \(q\)의 <b>곱 상태</b>라 한다. 상자 이름 \(x_1x_2\)의 첫째 자리는 첫째 큐비트의 측정 결과, 둘째 자리는 둘째 큐비트의 측정 결과다. 이 정의를 쓰는 이유는 확률이 맞기 때문이다. 공리 2.2에 의해 상자 \(x_1x_2\)가 나올 확률은 \(p_{x_1}^2 q_{x_2}^2\)인데, 이것은 "첫째 큐비트가 \(x_1\)일 확률"과 "둘째 큐비트가 \(x_2\)일 확률"의 곱이다. 따로 준비한 두 큐비트의 결과는 서로 독립이어야 하므로 이것이 맞는 값이다(동전 두 개를 따로 던질 때 확률을 곱하는 것과 같다). 예를 들어 \(|0\rangle = (1,0)\)이므로 \(|0\rangle\otimes|1\rangle = (0,1,0,0) = |01\rangle\)이고, 일반적으로 \(|x_1x_2\rangle = |x_1\rangle\otimes|x_2\rangle\)이다.</p>
+      <p>모든 두 큐비트 상태가 곱 상태인 것은 아니다. 예를 들어 \((\tfrac1{\sqrt2}, 0, 0, \tfrac1{\sqrt2})\)가 \(p\otimes q\)라면 \(p_0q_1 = 0\)이므로 \(p_0 = 0\) 또는 \(q_1 = 0\)인데, 그러면 \(p_0q_0\) 또는 \(p_1q_1\)도 0이 되어 모순이다. 곱 상태가 아닌 상태를 <b>얽힌 상태</b>라 한다.</p>
+      <div class="def fix"><b>주의: 큐비트 \(n\)개의 진폭은 \(2n\)개가 아니라 \(2^n\)개다</b><p>진폭은 큐비트마다 붙는 것이 아니라 <b>측정 결과마다</b> 붙는다(공리 2.2). 큐비트 \(n\)개를 모두 측정하면 결과는 \(n\)자리 이진수 하나이고, 그런 결과는 \(2^n\)가지이므로 진폭도 \(2^n\)개다. 큐비트 두 개일 때는 \(2\cdot2 = 4 = 2+2\)여서 차이가 드러나지 않지만, 세 개이면 \(2+2+2 = 6\)이 아니라 \(2^3 = 8\)(결과 000부터 111까지)이고, 열 개이면 20이 아니라 1024다.</p>
+      <p>큐비트마다 숫자 두 개씩, 모두 \(2n\)개로 충분한 경우는 각 큐비트를 따로 준비한 곱 상태뿐이다. 그때도 상태 자체는 \(2^n\)개의 성분을 가진 벡터이고, 그 성분들이 \(2n\)개의 숫자의 곱으로 정해질 뿐이다(정의 3.0). 위의 얽힌 상태처럼 곱으로 쓸 수 없는 상태는 \(2^n\)개를 모두 따로 적어야 한다.</p>
+      <p>이것은 양자만의 현상이 아니다. 동전 세 개의 확률 분포도, 세 동전이 서로 독립이면 동전마다 확률 두 개씩으로 충분하지만, 예를 들어 "셋이 늘 같은 면으로 나오도록 붙여 놓은 동전"처럼 서로 연관되어 있으면 결과 여덟 가지의 확률을 모두 적어야 한다. 양자에서 다른 점은 이 \(2^n\)개가 확률이 아니라 부호를 가진 진폭이어서 서로 간섭한다는 것이다.</p></div>
+      <div class="def"><b>정의 3.1 (두 큐비트에 각각 H)</b><p>동전 노트의 \(H = \tfrac1{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix}\)의 \(j\)행 \(k\)열 성분을 \(H_{jk}\)(\(j,k\in\{0,1\}\), 동전 노트 명제 3.1′과 같이 0부터 센다)라 쓴다. \(4\times4\) 행렬 \(H_2\)를, 행과 열을 상자 이름 00, 01, 10, 11 순서로 붙이고</p>
+      <div class="math">$$(H_2)_{xy} := H_{x_1y_1}\,H_{x_2y_2}\qquad(x = x_1x_2,\ \ y = y_1y_2 \in X)$$</div>
+      <p>로 정의한다. 즉 \(x\)행 \(y\)열 성분은 "첫째 자리끼리의 H 성분"과 "둘째 자리끼리의 H 성분"의 곱이다. 예를 들어 01행 11열은 \(H_{01}H_{11} = \tfrac1{\sqrt2}\cdot(-\tfrac1{\sqrt2}) = -\tfrac12\)이고, 11행 11열은 \(H_{11}H_{11} = \tfrac12\)이다. \(H_{jk}\)는 \(j = k = 1\)일 때만 \(-\tfrac1{\sqrt2}\)이고 나머지는 \(\tfrac1{\sqrt2}\)이므로, 성분은 모두 \(\pm\tfrac12\)이고, 두 자리 가운데 "행과 열이 모두 1"인 자리가 홀수 개이면 \(-\tfrac12\)이다. 이렇게 16개를 채우면</p>
+      <div class="math">$$H_2 = \frac12\begin{pmatrix}1&1&1&1\\1&-1&1&-1\\1&1&-1&-1\\1&-1&-1&1\end{pmatrix}.$$</div></div>
+      <div class="def th"><b>명제 3.1′ (이 정의가 "각각 H"인 이유)</b><p>모든 곱 상태에 대해 \(H_2(p\otimes q) = (Hp)\otimes(Hq)\)이다. 즉 따로 준비한 두 큐비트에 \(H_2\)를 가한 결과는, 첫째 큐비트에 H를 가하고 둘째 큐비트에 H를 가한 뒤 두 결과로 곱 상태를 만든 것과 같다. 또 \(H_2\)는 직교 행렬이라 공리 2.3의 연산이다.</p>
+      <p><b>증명.</b> \(x = x_1x_2\)에 대해 오른쪽의 \(x\) 성분은 정의 3.0과 행렬 곱의 정의에 의해</p>
+      <div class="math">$$(Hp)_{x_1}(Hq)_{x_2} = \Big(\sum_{y_1} H_{x_1y_1}p_{y_1}\Big)\Big(\sum_{y_2} H_{x_2y_2}q_{y_2}\Big) = \sum_{y_1,y_2} H_{x_1y_1}H_{x_2y_2}\;p_{y_1}q_{y_2} = \sum_{y\in X}(H_2)_{xy}\,(p\otimes q)_y$$</div>
+      <p>이고, 마지막 식은 왼쪽 \(H_2(p\otimes q)\)의 \(x\) 성분이다. 직교성은 위 행렬의 네 행이 각각 길이 1(\(4\cdot\tfrac14 = 1\))이고 서로 다른 두 행의 내적이 0임을 직접 확인하면 된다. ∎</p>
+      <p>얽힌 상태에는 "첫째 큐비트의 벡터"가 따로 없으므로 \((Hp)\otimes(Hq)\)라는 식을 쓸 수 없다. 그래도 \(H_2\)는 행렬이라 모든 상태에 곱할 수 있다. 그리고 이렇게 정하는 방법은 하나뿐이다. 행렬의 \(y\)열은 \(H_2|y\rangle\)이고 \(|y\rangle = |y_1\rangle\otimes|y_2\rangle\)는 곱 상태이므로, 명제 3.1′이 성립하려면 \(y\)열은 반드시 \((H|y_1\rangle)\otimes(H|y_2\rangle)\)여야 하기 때문이다.</p></div>
+      <div class="def th"><b>명제 3.2</b><p>\(H_2|00\rangle\)은 \(H_2\)의 첫 번째 열이다. 명제 3.1′로 보면 \(|00\rangle = |0\rangle\otimes|0\rangle\)이고 \(H|0\rangle = (\tfrac1{\sqrt2}, \tfrac1{\sqrt2})\)이므로 \((H|0\rangle)\otimes(H|0\rangle)\)의 네 성분은 모두 \(\tfrac1{\sqrt2}\cdot\tfrac1{\sqrt2} = \tfrac12\)이다. 따라서</p>
+      <div class="math">$$|s\rangle := H_2|00\rangle = \big(\tfrac12, \tfrac12, \tfrac12, \tfrac12\big)$$</div>
+      <p>이다. 공리 2.2에 의해 각 상자가 확률 \(\left(\tfrac12\right)^2 = \tfrac14\)로 나온다. 이 상태를 \(|s\rangle\)라 부른다(s는 superposition, 중첩의 머리글자).</p></div>
+      <p>여기서 측정하면 4면 주사위와 똑같다. 아직 정답에 대한 정보는 하나도 들어오지 않았다.</p>
+    </section>
+
+    <section id="g4">
+      <h2>4. 정답 표시 (데모의 "정답 표시")</h2>
+      <div class="def"><b>정의 4.1 (표시 연산 \(O\))</b><p>연산 \(O\)는 각 \(x \in X\)에 대해 진폭 \(a_x\)를 \((-1)^{f(x)}a_x\)로 바꾼다. 즉 정답 상자 \(w\)의 진폭만 부호가 뒤집히고, 나머지는 그대로다. 행렬로는 \(w\)번째 대각 성분만 \(-1\)이고 나머지 대각 성분은 \(1\)인 대각 행렬이며, \(O^{\mathsf T}O = I\)이므로 공리 2.3의 연산이다.</p></div>
+      <div class="def th"><b>예 4.2</b><p>\(w = 10\)이면 \(O|s\rangle = \big(\tfrac12, \tfrac12, -\tfrac12, \tfrac12\big)\)이다. 각 확률은 여전히 \(\tfrac14\)이다. 정답 정보는 측정으로는 보이지 않는 <b>부호</b> 안에만 들어 있다.</p></div>
+      <p><b>왜 질문 한 번인가.</b> \(O\)는 \(f\)를 계산하는 회로로 만들 수 있고(이 노트는 회로 내부를 다루지 않는다), 그 회로를 한 번 실행하는 것을 질문 한 번으로 센다. \(O\)를 한 번 가하면 네 진폭 모두가 \(f\)의 값에 따라 동시에 처리된다. 그렇다고 "네 상자의 답을 한 번에 읽었다"는 뜻은 아니다. 지금 측정하면 무작위 상자 하나가 나올 뿐이다. 부호에 숨은 정보를 확률로 끌어내는 것이 다음 연산의 일이다.</p>
+      <div class="def fix"><b>주의: 정답 표시는 정답을 알아야 하는 치트키인가</b><p>이 데모에서는 그렇게 보인다. 데모의 \(O\)는 프로그램이 정해 둔 \(w\)와 같은지 비교하는 것이라, 만드는 쪽이 정답을 알고 있다. 하지만 그로버 알고리즘이 요구하는 것은 정답을 <b>아는</b> 것이 아니라, 후보 하나가 주어졌을 때 그것이 정답인지 <b>확인하는</b> 방법이다. 둘은 다르다. 스도쿠는 다 채운 판이 규칙에 맞는지 확인하기는 쉽지만, 맞는 판을 찾기는 어렵다. 암호 키도 "이 키로 풀면 알려진 평문이 나오는가"는 쉽게 확인하지만, 맞는 키를 찾기는 어렵다. 이런 문제에서 \(f\)는 확인 프로그램이고, \(O\)는 그 확인 프로그램을 양자 회로로 옮긴 것이다. 회로를 만드는 사람은 확인 규칙만 알고 정답은 모른다.</p>
+      <p><b>확인 프로그램에서 \(O\)를 만드는 방법.</b> 확인 프로그램을 되돌릴 수 있는 회로로 바꾸면 \(V : |x\rangle|c\rangle \mapsto |x\rangle|c \oplus f(x)\rangle\) 꼴이 된다.</p>
+      <p><b>기호 \(|x\rangle|c\rangle\)의 뜻.</b> 이것은 연산이 아니라 <b>상태 하나를 가리키는 이름</b>이다. 큐비트가 세 개 있다. 앞의 두 개는 상자 번호 \(x \in X = \{00, 01, 10, 11\}\)를 담고, 셋째는 <b>보조 큐비트</b>로 값 \(c \in \{0, 1\}\)를 담는다. \(|x\rangle\)는 상자 큐비트 두 개가 확실히 \(x\)인 상태, 곧 \(x\) 성분만 1이고 나머지가 0인 \(\mathbb R^4\)의 벡터다(예: \(|01\rangle = (0,1,0,0)\)). \(|c\rangle\)는 보조 큐비트가 확실히 \(c\)인 상태로 \(|0\rangle = (1,0)\) 또는 \(|1\rangle = (0,1)\)이다. 두 기호를 나란히 쓴 \(|x\rangle|c\rangle\)는 정의 3.0의 곱 상태 \(|x\rangle\otimes|c\rangle\)를 줄이지 않고 쓰기 번거로워 \(\otimes\)를 생략한 표기다. 따라서 보통의 수 곱셈이 아니라, 정의 3.0처럼 "성분끼리 모든 조합을 곱해 늘어놓는" 곱이다. 세 큐비트의 상태는 진폭 \(2^3 = 8\)개짜리 벡터이므로 \(|x\rangle|c\rangle\)는 \(\mathbb R^8\)의 벡터이고, 번호 \(xc\)(세 자리 이진수)인 성분만 1이고 나머지는 0이다. 예를 들어 \(|01\rangle|1\rangle = |011\rangle\)은 여덟 성분 \(000, 001, \dots, 111\) 가운데 \(011\) 자리만 1이다.</p>
+      <p>그러므로 \(V : |x\rangle|c\rangle \mapsto |x\rangle|c\oplus f(x)\rangle\)는 \(\mathbb R^8\)의 표준 기저 벡터 여덟 개가 각각 어디로 가는지 정한 것이고, 선형성으로 \(8\times8\) 행렬 \(V\) 하나가 정해진다. 예를 들어 정답이 \(w = 10\)이면 \(V\)는 \(|10\rangle|0\rangle\)과 \(|10\rangle|1\rangle\)을 맞바꾸고 나머지 여섯 기저 벡터는 그대로 두는 행렬이다. 이 \(V\)는 기저 벡터의 순서만 바꾸므로 길이를 보존한다. 곧 공리 2.3을 큐비트 세 개(\(8\times8\))로 넓힌 의미의 연산이다. 여기서 \(\oplus\)는 배타적 논리합(\(0\oplus0 = 1\oplus1 = 0\), \(0\oplus1 = 1\oplus0 = 1\))이다. 즉 \(f(x) = 1\)일 때만 보조 큐비트의 0과 1을 맞바꾼다. 보조 큐비트를 \(|-\rangle = \tfrac{|0\rangle - |1\rangle}{\sqrt2}\)로 준비해 두면, \(f(x) = 0\)일 때는 아무것도 바뀌지 않고, \(f(x) = 1\)일 때는 0과 1이 바뀌어 \(\tfrac{|1\rangle - |0\rangle}{\sqrt2} = -|-\rangle\)이 된다. 여기서 \(|x\rangle|-\rangle = |x\rangle\otimes|-\rangle = \tfrac{1}{\sqrt2}\big(|x\rangle|0\rangle - |x\rangle|1\rangle\big)\)이다. 따라서 \(V\)는 \(|x\rangle|-\rangle\)를 \((-1)^{f(x)}|x\rangle|-\rangle\)로 보내고, 보조 큐비트는 그대로이므로 상자 쪽에서 보면 정의 4.1의 \(O\)와 같다. \(V\)는 선형이라 중첩 상태에 한 번 가하면 모든 상자의 부호가 한꺼번에 정해진다.</p>
+      <p><b>그러면 \(f(00), f(01), f(10), f(11)\)을 네 번 계산하는 것 아닌가.</b> 아니다. "한 번 부른다"는 것은 회로 \(V\)를 <b>한 번 실행한다</b>는 뜻이다. \(V\)는 정해진 게이트들의 나열이고, 입력 큐비트가 \(|01\rangle\) 하나이든 네 상자의 중첩이든 같은 게이트를 같은 순서로 한 번 지나간다. 걸리는 시간과 게이트 수는 입력이 무엇이든 같다. 결과가 네 성분 모두에 대해 맞게 나오는 것은 회로를 네 번 돌려서가 아니라 \(V\)가 선형이기 때문이다. 곧 \(V\big(\sum_x \alpha_x|x\rangle|-\rangle\big) = \sum_x \alpha_x V|x\rangle|-\rangle\)이다.</p>
+      <p>비유하면 이렇다. 일반 컴퓨터가 동전 두 개를 던져 상자 \(x\)를 무작위로 고른 뒤 \(f(x)\)를 계산하면, 계산 전 상태는 네 상자에 대한 확률 분포다. 그래도 이것을 \(f\)를 네 번 부른 것이라 세지 않는다. 양자 쪽도 같은 방식으로 센다. 차이는 진폭에는 부호가 있어서 간섭으로 서로 지우거나 보탤 수 있다는 점 하나다.</p>
+      <p>또 한 번의 호출로 네 값을 모두 <b>읽어 내는</b> 것도 아니다. \(O\)를 가한 직후 상태는 \(\tfrac12(\pm|00\rangle \pm |01\rangle \pm |10\rangle \pm |11\rangle)\)이고, 네 값 \(f(x)\)는 부호로만 들어 있다. 이 상태를 바로 측정하면 네 상자가 각각 확률 \(\tfrac14\)로 나올 뿐이어서 아무것도 알 수 없다. 부호에 담긴 정보를 측정할 수 있는 위치로 옮겨 주는 것이 \(D\)(평균 기준 뒤집기)다. 상자가 \(N\)개이면 이렇게 옮길 수 있는 양이 한 번에 조금씩이라 약 \(\tfrac\pi4\sqrt N\)번 반복해야 한다(§7).</p>
+      <p><b>그래서 공정한 비교다.</b> 일반 컴퓨터도 양자 컴퓨터도 같은 확인 프로그램 \(f\)를 쓸 수 있고, 둘 다 그것을 몇 번 불렀는지로 비용을 잰다. 데모 아래쪽 게임에서 상자를 하나 여는 것이 \(f\)를 한 번 부르는 것이고, "정답 표시"가 \(f\)를 양자 회로로 한 번 부르는 것이다. 차이는 일반 컴퓨터는 한 번에 후보 하나를 확인하지만, 양자 컴퓨터는 중첩 상태 전체에 확인을 한 번 가한 뒤 간섭으로 답을 끌어낸다는 점이다.</p></div>
+    </section>
+
+    <section id="g5">
+      <h2>5. 평균 기준 뒤집기 (데모의 "평균 기준 뒤집기")</h2>
+      <div class="def"><b>정의 5.1 (확산 연산 \(D\))</b><p>벡터 \(a\)의 성분 평균을 \(m(a) := \tfrac14\sum_{x\in X} a_x\)라 하자. 연산 \(D\)는 각 성분 \(a_x\)를 \(2m(a) - a_x\)로 바꾼다. 이것은 수직선 위에서 점 \(a_x\)를 점 \(m(a)\)에 대해 대칭 이동한 값이다. 데모의 점선(평균선)을 기준으로 막대를 뒤집는 것이 이 연산이다.</p></div>
+      <div class="def th"><b>명제 5.2 (\(D\)는 \(|s\rangle\) 방향 직선에 대한 반사)</b><p>\(D\)는 \(|s\rangle\)를 그대로 두고, \(|s\rangle\)에 수직인 벡터는 부호를 뒤집는다. 따라서 \(D\)는 \(|s\rangle\) 방향의 직선을 거울로 하는 반사이고, 공리 2.3의 연산이다.</p>
+      <p><b>증명.</b> \(|s\rangle\)는 모든 성분이 \(\tfrac12\)라 평균이 \(\tfrac12\)이므로, 각 성분이 \(2\cdot\tfrac12 - \tfrac12 = \tfrac12\)로 그대로다. \(|s\rangle\)에 수직인 벡터 \(b\)는 내적 \(\sum_x \tfrac12 b_x = 0\)이므로 평균이 \(m(b) = 0\)이고, 각 성분이 \(2\cdot 0 - b_x = -b_x\)로 바뀐다. \(\mathbb R^4\)의 모든 벡터는 \(|s\rangle\) 방향 성분과 그에 수직인 성분의 합으로 유일하게 쓸 수 있고, \(D(a) = 2m(a)\,(1,1,1,1) - a\)는 \(a\)에 대해 선형이므로 결론이 따른다. 반사는 길이를 보존한다. ∎</p></div>
+      <div class="def th"><b>예 5.3 (질문 한 번으로 정답)</b><p>\(w=10\)이고 \(a = O|s\rangle = (\tfrac12, \tfrac12, -\tfrac12, \tfrac12)\)이면 \(m(a) = \tfrac14\)이다.</p>
+      <div class="math">$$\text{오답}: 2\cdot\tfrac14 - \tfrac12 = 0,\qquad \text{정답}: 2\cdot\tfrac14 - \big(-\tfrac12\big) = 1.$$</div>
+      <p>따라서 \(DO|s\rangle = (0,0,1,0) = |10\rangle\)이고, 측정하면 공리 2.2에 의해 10이 확률 1로 나온다. 질문은 \(O\)를 쓴 1번뿐이다.</p></div>
+      <p>왜 이렇게 되는지 말로 하면 이렇다. 표시 연산이 정답 하나를 평균 아래로 끌어내려서 평균이 \(\tfrac12\)에서 \(\tfrac14\)로 낮아진다. 평균 기준으로 뒤집으면 평균보다 조금 위에 있던 오답들은 평균 아래로 조금 내려가 0이 되고, 평균보다 한참 아래 있던 정답은 평균 위로 한참 올라가 1이 된다. 동전 노트의 간섭과 같은 현상이다. 오답 상자에 도착하는 기여들은 부호가 엇갈려 지워지고, 정답 상자에 도착하는 기여들은 부호가 같아 보강된다.</p>
+    </section>
+
+    <section id="g6">
+      <h2>6. 기하학: 두 반사는 회전</h2>
+      <p>진폭이 네 개라도, 이 알고리즘의 상태는 항상 하나의 평면 안에 머문다. 그래서 동전 노트의 원 그림처럼 화살표 하나로 그릴 수 있다.</p>
+      <div class="def"><b>정의 6.1 (정답 축과 오답 축)</b><p>\(|w\rangle\)는 정답 상자의 벡터다. \(|r\rangle\)는 오답 상자 세 개에 진폭을 고르게 나눈 길이 1인 벡터다: \(|r\rangle := \tfrac1{\sqrt3}\sum_{x\ne w}|x\rangle\). 두 벡터는 서로 수직이다.</p></div>
+      <div class="def th"><b>명제 6.2</b><p>각 \(\theta\)를 \(\sin\theta = \tfrac12\), 곧 \(\theta = 30°\)로 정하면 \(|s\rangle = \sin\theta\,|w\rangle + \cos\theta\,|r\rangle\)이다. 이 평면에서 \(|r\rangle\)를 가로축, \(|w\rangle\)를 세로축으로 그리면 다음이 성립한다.</p>
+      <ul>
+        <li>\(O\)는 가로축(\(|r\rangle\) 방향 직선)에 대한 반사다. 세로 성분, 곧 정답 진폭의 부호만 뒤집기 때문이다.</li>
+        <li>\(D\)는 \(|s\rangle\) 방향 직선에 대한 반사다(명제 5.2).</li>
+        <li>두 직선 사이의 각이 \(\theta\)이므로, \(DO\)는 각 \(2\theta = 60°\)만큼의 회전이다. 평면에서 두 반사를 이어 하면, 두 거울 사이 각의 두 배만큼 회전하기 때문이다.</li>
+      </ul>
+      <p><b>증명.</b> \(|s\rangle\)의 정답 성분은 \(\tfrac12\)이고 오답 성분 세 개는 각 \(\tfrac12\)이라, 오답 부분은 \(\tfrac12\cdot\sqrt3\,|r\rangle = \cos30°\,|r\rangle\)이다. \(O\)와 \(D\)가 이 평면의 벡터를 이 평면 안으로 보낸다는 것은 각각의 정의에서 바로 확인된다. 마지막 항목은 평면 기하의 사실이다. ∎</p></div>
+      <p>시작 화살표는 가로축에서 30°이고, 한 번 반복할 때마다 60°씩 돈다. \(k\)번 반복한 뒤 각은 \((2k+1)\cdot30°\)이고, 정답 확률은 그 높이의 제곱 \(\sin^2\big((2k+1)\cdot30°\big)\)이다.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>반복 횟수 \(k\)</th><th class="r">화살표의 각</th><th class="r">정답 확률</th><th>데모 단계</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td class="r">30°</td><td class="r">\(\sin^2 30° = \tfrac14\)</td><td>고르게 섞기</td></tr>
+          <tr><td>1</td><td class="r">90°</td><td class="r">\(\sin^2 90° = 1\)</td><td>평균 기준 뒤집기</td></tr>
+          <tr><td>2</td><td class="r">150°</td><td class="r">\(\sin^2 150° = \tfrac14\)</td><td>한 번 더 뒤집기</td></tr>
+        </tbody>
+      </table></div>
+      <svg viewBox="0 0 560 260" style="width:100%;max-width:560px;height:auto;display:block;font-size:13px" role="img" aria-label="평면 위에서 상태 화살표가 30도에서 90도, 150도로 도는 그림"><path d="M450,225 A170,170 0 0 0 110,225" fill="none" stroke="var(--line)" stroke-width="1.5"/><line x1="90" y1="225" x2="470" y2="225" stroke="var(--mute)"/><line x1="280" y1="245" x2="280" y2="35" stroke="var(--mute)"/><text x="468" y="243" text-anchor="end" fill="var(--mute)">|r⟩ (오답 쪽)</text><text x="288" y="47" fill="var(--ok)" font-weight="700">|w⟩ (정답)</text><line x1="280" y1="225" x2="453.2" y2="125.0" stroke="var(--ink)" stroke-dasharray="5 5"/><line x1="280" y1="225" x2="427.2" y2="140.0" stroke="var(--pos)" stroke-width="3"/><circle cx="427.2" cy="140.0" r="4" fill="var(--pos)"/><text x="439.3" y="133.0" text-anchor="start" fill="var(--pos)" font-weight="700">시작 |s⟩, 30°</text><line x1="280" y1="225" x2="280.0" y2="55.0" stroke="var(--ok)" stroke-width="3"/><circle cx="280.0" cy="55.0" r="4" fill="var(--ok)"/><text x="288.0" y="71.0" text-anchor="start" fill="var(--ok)" font-weight="700">한 번 반복, 90°</text><line x1="280" y1="225" x2="132.8" y2="140.0" stroke="var(--neg)" stroke-width="3"/><circle cx="132.8" cy="140.0" r="4" fill="var(--neg)"/><text x="120.7" y="129.0" text-anchor="end" fill="var(--neg)" font-weight="700">두 번 반복, 150°</text></svg>
+      <p class="cap"><b>그림 6.1.</b> 상태가 놓이는 평면. 가로축은 \(|r\rangle\), 세로축은 \(|w\rangle\)이다. 점선은 \(|s\rangle\) 방향의 직선(확산 연산의 거울)이고, 가로축이 정답 표시 연산의 거울이다. 화살표의 높이 \(\sin\varphi\)가 정답의 진폭이고, 그 제곱이 정답 확률이다. 두 번 반복한 화살표(150°)는 원 왼쪽으로 넘어가 있는데, 높이가 \(\sin150°=\tfrac12\)이라 정답 확률이 다시 \(\tfrac14\)이다.</p>
+      <p>데모의 "한 번 더" 단계에서 정답 확률이 25%로 떨어지는 이유가 이것이다. 정답 축(90°)을 지나쳐 계속 돌았기 때문이다. 반복은 많을수록 좋은 것이 아니라, 정답 축에 가장 가까이 닿는 횟수에서 멈춰야 한다.</p>
+    </section>
+
+    <section id="g7">
+      <h2>7. 상자가 N개일 때</h2>
+      <p>상자가 \(N\)개이고 정답이 하나이면, 같은 논리로 \(\sin\theta = \tfrac1{\sqrt N}\)이고, \(k\)번 반복한 뒤 정답 확률은 \(\sin^2\big((2k+1)\theta\big)\)이다. 각 \((2k+1)\theta\)가 90°에 가장 가까워지는 \(k\)를 고르면 되고, \(N\)이 클 때 \(\theta \approx \tfrac1{\sqrt N}\)(라디안)이므로</p>
+      <div class="math">$$k \approx \frac{\pi}{4}\sqrt N.$$</div>
+      <p>\(N=4\)이면 \(\theta = 30°\)이고 \(k=1\)에서 각이 정확히 90°가 되어 확률이 1이다. 일반적인 \(N\)에서는 각이 90°에 딱 맞지 않아 확률이 1보다 조금 작지만, \(N\)이 크면 1에 매우 가깝다.</p>
+      <div class="def th"><b>명제 7.1 (일반 컴퓨터의 평균 질문 횟수)</b><p>명제 1.3의 방법을 상자 \(N\)개로 일반화하면, 평균 질문 횟수는</p>
+      <div class="math">$$\sum_{i=1}^{N-1}\frac{i}{N} + \frac{N-1}{N} = \frac{(N-1)(N+2)}{2N} \approx \frac N2$$</div>
+      <p>이다. \(N=4\)를 넣으면 \(\tfrac{3\cdot6}{8} = \tfrac94\)이다.</p></div>
+      <div class="scroll"><table>
+        <thead><tr><th class="r">상자 수 \(N\)</th><th class="r">일반 컴퓨터 평균</th><th class="r">그로버 반복 횟수</th></tr></thead>
+        <tbody>
+          <tr><td class="r">4</td><td class="r">2.25</td><td class="r">1</td></tr>
+          <tr><td class="r">100</td><td class="r">약 50</td><td class="r">7</td></tr>
+          <tr><td class="r">10,000</td><td class="r">약 5,000</td><td class="r">78</td></tr>
+          <tr><td class="r">1,000,000</td><td class="r">약 500,000</td><td class="r">785</td></tr>
+        </tbody>
+      </table></div>
+      <p>일반 컴퓨터는 \(N\)에 비례하고, 그로버는 \(\sqrt N\)에 비례한다. 이것을 <b>제곱 가속</b>이라 한다. 1996년 컴퓨터 과학자 로브 그로버가 발표했고, 1997년 베넷, 번스타인, 브라사르, 바지라니는 어떤 양자 알고리즘도 이 문제를 \(\sqrt N\)에 비례하는 질문 횟수보다 적게 풀 수 없음을 증명했다. 즉 그로버 알고리즘은 질문 횟수로는 최선이다.</p>
+      <div class="def fix"><b>주의: 질문 횟수가 곧 실제 속도는 아니다</b><p>위 비교는 질문 횟수만 센 것이다. 실제 장치에서는 표시 연산 \(O\)를 회로로 만드는 비용, 반복마다 쌓이는 오류, 오류 정정에 드는 추가 비용이 붙는다. 제곱 가속은 지수적 가속보다 훨씬 작은 이득이라, 이런 비용 때문에 상당히 큰 \(N\)에서도 실제 시간 이득이 나지 않을 수 있다는 분석이 있다(예: 배버시 등, 2021, PRX Quantum, "Focus beyond quadratic speedups for error-corrected quantum advantage"). 또 "데이터베이스를 빠르게 찾는다"는 흔한 설명은 정확하지 않다. 데이터를 큐비트에 불러오는 데만 \(N\)에 비례하는 시간이 들 수 있기 때문이다. 그로버가 의미 있는 경우는 \(f\)가 데이터 목록이 아니라 계산으로 주어지는 문제(예: 조건을 만족하는 입력 찾기)다.</p></div>
+    </section>
+
+    <section id="g8">
+      <h2>8. 오류율 슬라이더</h2>
+      <p>슬라이더 값을 \(e\)(\(0 \le e \le 0.6\))라 하자. 데모는 상자 \(x\)가 나올 확률을 \(p_x\)에서 \((1-e)\,p_x + \tfrac e4\)로 바꾼다. 확률 \(1-e\)로는 알고리즘이 의도대로 실행되고, 확률 \(e\)로는 상태가 완전히 망가져 네 상자 중 아무거나 고르게 나온다는 모형이다. 예 5.3 직후에 측정하면 정답 확률이 \(1 - e + \tfrac e4 = 1 - \tfrac{3e}4\)가 된다.</p>
+      <p>이 모형은 설명을 위한 단순화다. 실제 오류는 연산마다, 큐비트마다 종류와 크기가 다르고, 동전 노트 §9.4의 결어긋남처럼 진폭의 부호 정보부터 망가뜨려 간섭을 약하게 만든다. 반복 횟수가 \(\sqrt N\)에 비례해 늘면 오류도 그만큼 쌓이므로, 큰 \(N\)의 그로버에는 오류 정정이 필요하다.</p>
+    </section>
+
+    <section id="g9">
+      <h2>9. 이 데모의 의미</h2>
+      <ul>
+        <li><b>동전 데모와 같은 원리다.</b> 진폭을 고르게 퍼뜨리고(\(H_2\)), 부호로 표시하고(\(O\)), 다시 섞어서(\(D\)) 오답 쪽 진폭이 지워지고 정답 쪽 진폭이 보강되게 한다. 차이는 상자가 2개에서 4개로 늘고, 섞는 연산 사이에 "정답 표시"가 끼어든다는 것뿐이다.</li>
+        <li><b>정보는 부호에 숨는다.</b> 표시 직후에는 확률이 모두 25%라 측정해도 아무것도 모른다. 부호를 확률로 바꾸는 것은 간섭이다.</li>
+        <li><b>측정은 끝에 한 번이다.</b> 중간에 측정하면 동전 데모 §5처럼 간섭이 사라져, 무작위로 하나를 연 것과 같아진다.</li>
+        <li><b>많이 반복한다고 좋은 것이 아니다.</b> 상태는 회전하므로, 정답 축에 닿는 횟수에서 멈춰야 한다(§6).</li>
+        <li><b>이득은 제곱 가속이다.</b> 상자 수가 커질수록 \(N\)과 \(\sqrt N\)의 차이가 커지지만, 실제 이득은 오류와 회로 비용에 달려 있다(§7 주의).</li>
+      </ul>
+      <p><b>현실과의 대응.</b> 데모의 상자 4개는 "후보 \(N\)개 가운데 확인 프로그램을 통과하는 것 찾기"라는 문제의 가장 작은 예다. 데모의 각 단계는 실제 알고리즘의 단계와 그대로 대응한다.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>데모</th><th>실제 문제에서</th></tr></thead>
+        <tbody>
+          <tr><td>상자 4개</td><td>후보 \(N = 2^n\)개(큐비트 \(n\)개). 예를 들어 128비트 암호 키라면 \(N = 2^{128}\)이다.</td></tr>
+          <tr><td>고르게 섞기 \(H_2\)</td><td>모든 큐비트에 H를 가해 \(N\)개 후보를 같은 진폭으로 만든다.</td></tr>
+          <tr><td>정답 표시 \(O\)</td><td>확인 프로그램(키 확인, 제약 조건 확인 등)을 양자 회로로 한 번 실행한다(§4 주의).</td></tr>
+          <tr><td>평균 기준 뒤집기 \(D\)</td><td>같은 연산을 큐비트 \(n\)개에서 한다.</td></tr>
+          <tr><td>한 번 반복</td><td>표시와 뒤집기를 약 \(\tfrac\pi4\sqrt N\)번 반복한다(§7).</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>쓰일 수 있는 곳.</b></p>
+      <ul>
+        <li><b>제약 조건 만족 문제.</b> 일정 짜기, 퍼즐, 논리식을 참으로 만드는 입력 찾기처럼, 답을 확인하기는 쉽고 찾기는 어려운 문제에서 무작정 대입하는 방법을 제곱만큼 줄인다. 다만 이런 문제에는 무작정 대입보다 훨씬 좋은 일반 알고리즘이 이미 있는 경우가 많아, 그 알고리즘과 비교해야 한다.</li>
+        <li><b>대칭키 암호.</b> 키가 \(k\)비트이면 무작정 대입에 약 \(2^k\)번이 들지만, 그로버로는 약 \(2^{k/2}\)번이다. 그래서 양자 컴퓨터에 대비하려면 대칭키 길이를 두 배로 늘리면 된다고 흔히 말한다(예: 128비트 대신 256비트).</li>
+        <li><b>다른 양자 알고리즘의 부품.</b> 이 데모의 "표시와 뒤집기"를 일반화한 <b>진폭 증폭</b>은, 성공 확률이 \(p\)인 어떤 양자 알고리즘이든 약 \(1/p\)번 대신 약 \(1/\sqrt p\)번 반복으로 성공시키는 방법이다. 해의 개수 세기, 최솟값 찾기 같은 알고리즘이 이것을 부품으로 쓴다.</li>
+      </ul>
+      <p>현실적인 한계는 §7 주의와 같다. 제곱 가속은 작은 이득이라, 오류 정정이 갖춰진 큰 양자 컴퓨터에서도 실제 시간으로 이기려면 문제가 매우 커야 한다. 그래서 그로버는 "당장 쓸 응용"보다 "간섭으로 답을 찾는 원리"와 "질문 횟수의 이론적 한계(\(\sqrt N\)이 최선)"를 보여 주는 기본 예로서 더 중요하다.</p>
+    </section>
+  </div>
+</div></section>
+
+<footer class="band foot"><div class="wrap">평균 기준 뒤집기는 각 진폭을 "2 × 평균 − 자기 값"으로 바꾸는 연산입니다(확산 연산). 상자가 N개면 표시와 뒤집기를 약 (π/4)·√N번 반복하는 것이 가장 좋고, N = 4이면 딱 1번입니다. "한 번 더" 단계는 너무 많이 반복하면 오히려 정답 확률이 떨어진다는 것을 보여 줍니다. 측정과 게임은 모두 이 브라우저 안에서 난수로 흉내 낸 것입니다.</div></footer>
+
+<script>
+{
+const LBL = ["00", "01", "10", "11"];
+const NAMES = ["시작", "고르게 섞기", "정답 표시", "평균 기준 뒤집기", "한 번 더 표시", "한 번 더 뒤집기"];
+const st = { ans: 2, step: 3, err: 0, runs: null };
+const g = { hide: 2, opened: [], done: false, games: 0, total: 0 };
+const f = v => { const a = Math.abs(v) < 1e-9 ? 0 : v; return (a > 0 ? "+" : a < 0 ? "−" : "") + Math.abs(a).toFixed(2).replace(/\.?0+$/, "") || "0"; };
+const fz = v => (Math.abs(v) < 1e-9 ? "0" : f(v));
+const fp = v => fz(v).replace("+", "");
+const sumStr = a => a.map((x, i) => (i === 0 ? fp(x) : (x < -1e-9 ? " − " : " + ") + fp(Math.abs(x)))).join("");
+const pct = p => Math.round(p * 100) + "%";
+
+function seq(ans) {
+  const s = [[1, 0, 0, 0]];
+  s.push([.5, .5, .5, .5]);
+  const flip = a => a.map((x, i) => (i === ans ? -x : x));
+  const diff = a => { const m = a.reduce((x, y) => x + y, 0) / 4; return a.map(x => 2 * m - x); };
+  s.push(flip(s[1])); s.push(diff(s[2])); s.push(flip(s[3])); s.push(diff(s[4]));
+  return s;
+}
+const mean = a => a.reduce((x, y) => x + y, 0) / 4;
+
+function calcText(s, k, ans) {
+  const A = LBL[ans], cur = s[k], prev = s[k - 1];
+  const list = a => a.map((x, i) => `${LBL[i]} <b class="${x < -1e-9 ? "n" : "p"}">${fz(x)}</b>`).join(", ");
+  if (k === 0) return `<p>두 큐비트가 모두 0인 상태, 즉 상자 00의 진폭이 1인 상태에서 시작합니다.</p>`;
+  if (k === 1) return `<p>두 큐비트에 각각 H를 적용해 네 상자를 고르게 섞습니다.</p><p>${list(cur)} → 모두 확률 25%. 지금은 4면 주사위와 같습니다.</p>`;
+  if (k === 2 || k === 4) return `<p>"정답인가?" 질문을 중첩 상태 전체에 한 번 던집니다. 정답 상자 ${A}의 <b>부호만</b> 뒤집힙니다.</p><p>${list(cur)}</p><p>확률은 ${k === 2 ? "여전히 모두 25%입니다. 정답 정보는 측정으로는 보이지 않는 부호 안에 숨어 있습니다." : "그대로입니다. 정답이 이미 100%였으니 부호만 바뀌었습니다."}</p>`;
+  const m = mean(prev);
+  const o = prev.findIndex((x, i) => i !== ans);
+  let t = `<p>평균 = (${sumStr(prev)}) ÷ 4 = <b>${fp(m)}</b></p>`;
+  t += `<p>오답: 2 × ${fp(m)} − (${fp(prev[o])}) = <b>${fp(cur[o])}</b></p><p>정답 ${A}: 2 × ${fp(m)} − (${fp(prev[ans])}) = <b>${fp(cur[ans])}</b></p>`;
+  t += k === 3 ? `<p>오답은 지워지고 정답만 남았습니다. 정답 확률 100%.</p>` : `<p>한 번 더 돌렸더니 모두 25%로 돌아갔습니다. 너무 많이 반복하면 정답을 지나쳐 버립니다.</p>`;
+  return t;
+}
+
+const svg = document.getElementById("chart");
+function draw() {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  const s = seq(st.ans), cur = s[st.step], prev = st.step > 0 ? s[st.step - 1] : null;
+  const ml = 46, mr = 14, mt = 26, mb = 40;
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const y = v => mt + ph * (1 - (v + 1) / 2);
+  const slot = pw / 4, bw = Math.min(64, slot * .52);
+  let o = "";
+  [1, .5, 0, -.5, -1].forEach(t => {
+    o += `<line x1="${ml}" x2="${W - mr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="${t === 0 ? 2 : 1}"/>`;
+    o += `<text x="${ml - 8}" y="${y(t) + 4}" font-size="13" fill="var(--mute)" text-anchor="end">${t === 0 ? "0" : fz(t).replace("+", "")}</text>`;
+  });
+  const showMean = st.step === 2 || st.step === 4 || st.step === 3 || st.step === 5;
+  if (showMean) {
+    const m = mean(st.step === 3 || st.step === 5 ? prev : cur);
+    o += `<line x1="${ml}" x2="${W - mr}" y1="${y(m)}" y2="${y(m)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 6"/>`;
+  }
+  cur.forEach((v, i) => {
+    const cx = ml + slot * (i + .5), x = cx - bw / 2;
+    if (prev && Math.abs(prev[i] - v) > 1e-9) {
+      const a = y(Math.max(prev[i], 0)), b = y(Math.min(prev[i], 0));
+      o += `<rect x="${x}" y="${a}" width="${bw}" height="${Math.max(b - a, 0)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4" rx="3"/>`;
+    }
+    const top = y(Math.max(v, 0)), bot = y(Math.min(v, 0));
+    const col = v < -1e-9 ? "var(--neg)" : "var(--pos)";
+    if (bot - top > .5) o += `<rect x="${x}" y="${top}" width="${bw}" height="${bot - top}" fill="${col}" rx="3"/>`;
+    const ly = v < -1e-9 ? bot + 18 : top - 8;
+    o += `<text x="${cx}" y="${ly}" font-size="15" font-weight="700" fill="${Math.abs(v) < 1e-9 ? "var(--mute)" : col}" text-anchor="middle">${fz(v)}</text>`;
+    const isA = i === st.ans;
+    o += `<text x="${cx}" y="${H - 14}" font-size="15" font-weight="700" fill="${isA ? "var(--ok)" : "var(--ink)"}" text-anchor="middle">${LBL[i]}${isA && W >= 420 ? " 정답" : ""}</text>`;
+  });
+  svg.innerHTML = o;
+}
+
+function probsNow() {
+  const p = seq(st.ans)[st.step].map(a => a * a), e = st.err / 100;
+  return p.map(x => (1 - e) * x + e / 4);
+}
+function render() {
+  document.getElementById("ans").innerHTML = LBL.map((l, i) => `<button type="button" class="pill" data-a="${i}" aria-pressed="${i === st.ans}">${l}</button>`).join("");
+  document.getElementById("steps").innerHTML = NAMES.map((n, i) => `<button type="button" class="pill" data-s="${i}" aria-pressed="${i === st.step}">${n}</button>`).join("");
+  document.getElementById("prev").disabled = st.step === 0;
+  document.getElementById("next").disabled = st.step === 5;
+  const s = seq(st.ans);
+  document.getElementById("calc").innerHTML = calcText(s, st.step, st.ans);
+  const q = st.step >= 4 ? 2 : st.step >= 2 ? 1 : 0;
+  document.getElementById("qc").textContent = `지금까지 쓴 질문: ${q}회.`;
+  const p = probsNow();
+  document.getElementById("probs").innerHTML = p.map((x, i) => `<div class="row"><span class="k${i === st.ans ? " ans" : ""}">${LBL[i]}</span><span class="bar"><i style="width:${(x * 100).toFixed(1)}%"></i></span><span class="v">${pct(x)}</span></div>`).join("");
+  document.getElementById("errv").textContent = st.err + "%";
+  document.getElementById("runs").innerHTML = st.runs ? "1,000번 중 " + st.runs.map((c, i) => `${LBL[i]} <b>${c}</b>번`).join(", ") : "";
+  draw();
+}
+function run() {
+  const p = probsNow(), c = [0, 0, 0, 0];
+  for (let n = 0; n < 1000; n++) { let r = Math.random(), i = 0; while (i < 3 && r >= p[i]) { r -= p[i]; i++; } c[i]++; }
+  st.runs = c; render();
+}
+
+const setStep = k => { st.step = Math.max(0, Math.min(5, k)); st.runs = null; render(); };
+document.getElementById("ans").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b) { st.ans = +b.dataset.a; st.runs = null; render(); } });
+document.getElementById("steps").addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) setStep(+b.dataset.s); });
+document.getElementById("prev").addEventListener("click", () => setStep(st.step - 1));
+document.getElementById("next").addEventListener("click", () => setStep(st.step + 1));
+document.getElementById("err").addEventListener("input", e => { st.err = +e.target.value; st.runs = null; render(); });
+document.getElementById("run").addEventListener("click", run);
+document.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("input")) return;
+  if (e.key === "ArrowRight") setStep(st.step + 1);
+  if (e.key === "ArrowLeft") setStep(st.step - 1);
+});
+
+/* classical game */
+function newGame() { g.hide = Math.floor(Math.random() * 4); g.opened = []; g.done = false; renderGame(); }
+function finish() { g.done = true; g.games++; g.total += g.opened.length; }
+function openBox(i) {
+  if (g.done || g.opened.includes(i)) return;
+  g.opened.push(i);
+  if (i === g.hide) finish();
+  else if (g.opened.length === 3) finish();
+  renderGame();
+}
+function renderGame() {
+  document.getElementById("boxes").innerHTML = LBL.map((l, i) => {
+    const op = g.opened.includes(i);
+    let cls = "box", note = "열기";
+    if (op && i === g.hide) { cls += " hit"; note = "정답"; }
+    else if (op) { cls += " miss"; note = "꽝"; }
+    else if (g.done && i === g.hide) { cls += " deduced"; note = "추론으로 정답"; }
+    else if (g.done) { note = ""; }
+    return `<button type="button" class="${cls}" data-b="${i}" ${op || g.done ? 'aria-disabled="true"' : ""}>${l}<small>${note}</small></button>`;
+  }).join("");
+  document.getElementById("gnow").innerHTML = g.done ? `이번 판: <b>${g.opened.length}</b>번 열어서 찾았습니다.` : `이번 판: 지금까지 <b>${g.opened.length}</b>번 열었습니다.`;
+  document.getElementById("gavg").innerHTML = g.games ? `지금까지 <b>${g.games.toLocaleString("ko-KR")}</b>판 평균 <b>${(g.total / g.games).toFixed(2)}</b>번 (이론값 2.25번, 양자는 질문 1번)` : `판을 거듭하면 평균이 2.25번에 가까워집니다. 양자는 질문 1번입니다.`;
+}
+document.getElementById("boxes").addEventListener("click", e => { const b = e.target.closest("[data-b]"); if (b) openBox(+b.dataset.b); });
+document.getElementById("newg").addEventListener("click", newGame);
+document.getElementById("resetg").addEventListener("click", () => { g.games = 0; g.total = 0; newGame(); });
+document.getElementById("auto").addEventListener("click", () => {
+  for (let n = 0; n < 1000; n++) {
+    const h = Math.floor(Math.random() * 4), order = [0, 1, 2, 3];
+    for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const pos = order.indexOf(h) + 1;
+    g.games++; g.total += Math.min(pos, 3);
+  }
+  newGame();
+});
+
+const ro = new ResizeObserver(draw);
+ro.observe(svg);
+render();
+newGame();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+try { renderMathInElement(document.querySelector(".doc"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false }); } catch (e) {}
+</script>
+</body>
+</html>
