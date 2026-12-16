@@ -2,6 +2,7 @@
 name: Maverything
 tagline: Everything-style instant file search for macOS — every file name, as you type.
 kind: macOS app
+icon: /icons/maverything.png
 order: 2
 featured: true
 links:

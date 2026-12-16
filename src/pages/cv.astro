@@ -12,10 +12,10 @@ const sections = [
 ---
 <Base title="CV" description={`Curriculum vitae of ${SITE.name}.`}>
   <article class="narrow cv">
-    <header>
+    <header class="page-head">
       <h1>{SITE.name}</h1>
       <p class="muted">
-        <a href={`mailto:${SITE.email}`}>{SITE.email}</a> · <a href={SITE.github}>github.com/kim-dongryeong</a>
+        <a href="/contact/">Contact</a> · <a href={SITE.github}>github.com/kim-dongryeong</a>
         {CV.pdf && <> · <a href={CV.pdf}>PDF</a></>}
       </p>
       {CV.summary && <p class="summary">{CV.summary}</p>}

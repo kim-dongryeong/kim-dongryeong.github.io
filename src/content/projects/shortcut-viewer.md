@@ -2,6 +2,7 @@
 name: Shortcut Viewer
 tagline: An interactive keyboard that maps over 5,000 shortcuts across all your Mac apps.
 kind: macOS app
+icon: /icons/shortcut-viewer.png
 order: 4
 featured: true
 links:

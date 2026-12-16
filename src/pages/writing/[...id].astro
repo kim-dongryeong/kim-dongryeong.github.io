@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { getPosts, formatDate } from '../../lib/content';
+import { getPosts, formatDate, readingMinutes } from '../../lib/content';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -14,17 +14,20 @@ const { Content } = await render(post);
 ---
 <Base title={title} description={description} lang={lang} math>
   <article class="narrow">
-    <p><a href="/writing/">← Writing</a></p>
-    <h1>{title}</h1>
+    <p class="back"><a href="/writing/">← Writing</a></p>
+    <h1 class="title">{title}</h1>
     <p class="muted meta">
       <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>
+      <span>· {readingMinutes(post.body, lang)} {lang === 'ko' ? '분' : 'min read'}</span>
       {updatedDate && <span> · {lang === 'ko' ? '수정' : 'updated'} {formatDate(updatedDate, lang)}</span>}
-      {tags.map((t) => <span class="chip">{t}</span>)}
+      {tags.map((t) => <span class="badge">{t}</span>)}
     </p>
     <div class="prose"><Content /></div>
   </article>
 </Base>
 
 <style>
+  .back { margin: 2.5rem 0 1.5rem; font-weight: 500; }
+  .title { font-size: clamp(2.2rem, 6vw, 3.2rem); letter-spacing: -0.045em; margin: 0 0 1rem; }
   .meta { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 0.9rem; }
 </style>

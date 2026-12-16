@@ -4,17 +4,47 @@ import ProjectCard from '../../components/ProjectCard.astro';
 import { getProjects } from '../../lib/content';
 
 const projects = await getProjects();
+const kinds = [...new Set(projects.map((p) => p.data.kind))];
+const live = projects.filter((p) => !p.data.status).length;
 ---
 <Base title="Projects" description="Apps, plugins and web tools by Kim Dongryeong.">
   <section class="wrap">
-    <h1>Projects</h1>
-    <p class="muted">Apps, plugins and web tools I've built. Most are open source on GitHub.</p>
+    <div class="page-head">
+      <h1>Projects</h1>
+      <p>Apps, plugins and web tools I've built. Most are free and open source.</p>
+      <p class="stats">{projects.length} projects · {live} available now · {kinds.length} kinds</p>
+    </div>
+    <div class="filters" role="group" aria-label="Filter by kind">
+      <button class="chip" aria-pressed="true" data-kind="">All</button>
+      {kinds.map((k) => <button class="chip" aria-pressed="false" data-kind={k}>{k}</button>)}
+    </div>
     <div class="grid">
-      {projects.map((p) => <ProjectCard project={p} />)}
+      {projects.map((p) => <div data-kind={p.data.kind}><ProjectCard project={p} /></div>)}
     </div>
   </section>
 </Base>
 
+<script>
+  const chips = document.querySelectorAll<HTMLButtonElement>('.filters .chip');
+  const items = document.querySelectorAll<HTMLElement>('.grid > [data-kind]');
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      const k = chip.dataset.kind;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      items.forEach((it) => (it.hidden = !!k && it.dataset.kind !== k));
+    }),
+  );
+</script>
+
 <style>
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; margin-top: 2rem; }
+  .stats { font-size: 0.95rem !important; color: var(--faint) !important; margin-top: 0.6rem !important; }
+  .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2.2rem; }
+  .chip {
+    font: inherit; font-size: 0.9rem; font-weight: 500; padding: 0.4rem 0.95rem; border: 0; border-radius: 999px;
+    background: var(--pill); color: var(--fg); cursor: pointer;
+  }
+  .chip[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); gap: 1rem; }
+  .grid > div { display: grid; }
+  .grid > div[hidden] { display: none; }
 </style>

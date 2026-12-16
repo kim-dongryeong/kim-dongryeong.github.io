@@ -2,6 +2,7 @@
 name: AI Session Search
 tagline: Search your Claude Code, Codex, Gemini CLI and Antigravity history — locally, in milliseconds.
 kind: macOS app
+icon: /icons/ai-session-search.png
 order: 3
 featured: true
 links:

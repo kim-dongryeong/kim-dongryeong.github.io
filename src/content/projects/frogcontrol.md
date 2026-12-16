@@ -2,6 +2,7 @@
 name: FrogControl
 tagline: Turn CapsLock into a window-management superpower for Windows.
 kind: Windows
+icon: /icons/frogcontrol.png
 order: 5
 featured: true
 links:

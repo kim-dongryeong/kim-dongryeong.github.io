@@ -1,26 +1,39 @@
 ---
-import { projectHref } from '../lib/content';
+import { projectHref, hueOf } from '../lib/content';
 const { project } = Astro.props;
-const { name, tagline, kind, status } = project.data;
+const { name, tagline, kind, status, icon } = project.data;
+const hue = hueOf(project.id);
 ---
 <a class="card" href={projectHref(project)}>
-  <div class="top">
-    <span class="chip">{kind}</span>
-    {status && <span class="status">{status}</span>}
+  {icon ? (
+    <img class="icon" src={icon} alt="" width="64" height="64" loading="lazy" />
+  ) : (
+    <span class="icon letter" style={`--h:${hue}`} aria-hidden="true">{name.charAt(0)}</span>
+  )}
+  <div class="body">
+    <h3>{name}</h3>
+    <p>{tagline}</p>
+    <div class="badges">
+      <span class="badge">{kind}</span>
+      {status && <span class="badge soon">{status.replace(/\.$/, '')}</span>}
+    </div>
   </div>
-  <h3>{name}</h3>
-  <p>{tagline}</p>
 </a>
 
 <style>
   .card {
-    display: flex; flex-direction: column; gap: 0.35rem; padding: 1.2rem 1.25rem; color: var(--fg);
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    transition: border-color 0.15s, transform 0.15s;
+    display: flex; gap: 1.1rem; align-items: flex-start; padding: 1.4rem; color: var(--fg);
+    background: var(--card); border-radius: var(--radius); transition: background 0.15s, transform 0.15s;
   }
-  .card:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); }
-  .top { display: flex; gap: 0.5rem; align-items: center; }
-  .status { font-size: 0.75rem; color: var(--muted); }
-  h3 { margin: 0.25rem 0 0; font-size: 1.1rem; }
-  p { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.55; }
+  .card:hover { text-decoration: none; background: var(--card-hover); transform: translateY(-2px); }
+  .icon { flex: none; width: 64px; height: 64px; border-radius: 22%; object-fit: cover; }
+  .letter {
+    display: grid; place-items: center; font-size: 1.9rem; font-weight: 700; color: #fff;
+    background: linear-gradient(145deg, oklch(0.72 0.15 var(--h)), oklch(0.55 0.19 calc(var(--h) + 40)));
+  }
+  .body { min-width: 0; }
+  h3 { margin: 0.15rem 0 0.3rem; font-size: 1.15rem; }
+  p { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+  .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem; }
+  .soon { background: color-mix(in oklch, #ff9f1a 18%, var(--pill)); }
 </style>

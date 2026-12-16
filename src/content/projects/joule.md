@@ -2,6 +2,7 @@
 name: Joule
 tagline: Your Mac's battery, in 3D — weeks of charging and discharging you can spin, measure and understand.
 kind: macOS app
+icon: /icons/joule.png
 order: 1
 featured: true
 links:

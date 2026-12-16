@@ -21,3 +21,17 @@ export function formatDate(d: Date, lang: 'en' | 'ko' = 'en') {
     year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Seoul',
   });
 }
+
+/** Rough reading time. English ≈ 230 words per minute; Korean ≈ 500 characters per minute. */
+export function readingMinutes(body: string | undefined, lang: 'en' | 'ko' = 'en') {
+  const text = (body ?? '').replace(/```[\s\S]*?```/g, ' ').replace(/\$\$[\s\S]*?\$\$/g, ' ');
+  const units = lang === 'ko' ? text.replace(/\s/g, '').length / 500 : text.split(/\s+/).filter(Boolean).length / 230;
+  return Math.max(1, Math.round(units));
+}
+
+/** A stable hue (0–359) from a string, used for projects that have no icon yet. */
+export function hueOf(s: string) {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.codePointAt(0)!) % 360;
+  return h;
+}

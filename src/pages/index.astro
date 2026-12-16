@@ -6,38 +6,56 @@ import { SITE } from '../data/site';
 import { getPosts, getProjects } from '../lib/content';
 
 const featured = (await getProjects()).filter((p) => p.data.featured);
-const posts = (await getPosts()).slice(0, 5);
+const posts = (await getPosts()).slice(0, 4);
 ---
 <Base>
-  <section class="wrap hero">
-    <p class="eyebrow">Hello, I'm</p>
-    <h1>{SITE.name}</h1>
+  <section class="hero">
+    <div class="avatar" aria-hidden="true">K</div>
+    <h1><span class="grad">{SITE.name}</span></h1>
     <p class="lead">{SITE.description}</p>
     <p class="actions">
-      <a class="btn primary" href="/projects/">See my projects</a>
-      <a class="btn" href="/cv/">CV</a>
-      <a class="btn" href={`mailto:${SITE.email}`}>Email</a>
+      <a class="btn blue" href="/projects/">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></svg>
+        Projects
+      </a>
+      <a class="btn dark" href={SITE.github}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+        Code
+      </a>
     </p>
   </section>
 
   <section class="wrap">
-    <div class="head"><h2>Selected projects</h2><a href="/projects/">All projects →</a></div>
+    <h2>Featured</h2>
     <div class="grid">
       {featured.map((p) => <ProjectCard project={p} />)}
     </div>
+    <p class="more"><a href="/projects/">All projects →</a></p>
   </section>
 
-  <section class="wrap">
-    <div class="head"><h2>Writing</h2><a href="/writing/">All writing →</a></div>
-    {posts.length ? <PostList posts={posts} /> : <p class="muted">First posts are on the way.</p>}
-  </section>
+  {posts.length > 0 && (
+    <section class="narrow">
+      <h2>Latest writing</h2>
+      <PostList posts={posts} />
+      <p class="more"><a href="/writing/">All writing →</a></p>
+    </section>
+  )}
 </Base>
 
 <style>
-  .hero { padding: 2rem 1.4rem 1.5rem; }
-  .hero h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); margin: 0.2rem 0 0.8rem; }
-  .lead { font-size: 1.2rem; color: var(--muted); max-width: 38rem; margin: 0; }
-  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.6rem; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+  .hero {
+    min-height: calc(100svh - 4rem); display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 2rem 1.5rem 4rem;
+  }
+  .avatar {
+    width: 6.5rem; height: 6.5rem; border-radius: 50%; display: grid; place-items: center;
+    font-size: 3rem; font-weight: 700; color: #fff; background: var(--grad);
+    box-shadow: 0 12px 40px -12px rgb(193 60 255 / 0.55); margin-bottom: 1.8rem;
+  }
+  h1 { font-size: clamp(3rem, 10vw, 4.6rem); letter-spacing: -0.05em; margin: 0; line-height: 1.05; }
+  .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: clamp(1.1rem, 2.6vw, 1.35rem); color: var(--muted); max-width: 36rem; margin: 1.2rem 0 0; }
+  .actions { display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; margin-top: 2.2rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); gap: 1rem; }
+  .more { margin-top: 1.4rem; font-weight: 500; }
 </style>

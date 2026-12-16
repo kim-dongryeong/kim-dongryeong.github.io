@@ -24,6 +24,7 @@ const projects = defineCollection({
     order: z.number(),
     featured: z.boolean().default(false),
     status: z.string().optional(),
+    icon: z.string().optional(),
     links: z
       .object({
         page: z.string().optional(),

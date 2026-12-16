@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../data/site';
+
+// The two halves are stored reversed and joined only in the browser, so the full address
+// never appears in the HTML that simple harvesting bots download.
+const [user, domain] = SITE.emailParts;
+const rev = (s: string) => [...s].reverse().join('');
+---
+<Base title="Contact" description={`How to reach ${SITE.name}.`}>
+  <section class="narrow">
+    <div class="page-head">
+      <h1>Contact</h1>
+      <p>Questions, bug reports, ideas or job opportunities — email is the best way to reach me.</p>
+    </div>
+
+    <div class="mailbox" data-u={rev(user)} data-d={rev(domain)}>
+      <span class="addr" id="addr">{user} [at] {domain.replace('.', ' [dot] ')}</span>
+      <div class="buttons">
+        <button class="btn dark" id="copy" type="button" hidden>Copy</button>
+        <a class="btn blue" id="send" hidden>Write an email</a>
+      </div>
+    </div>
+
+    <ul class="tips">
+      <li>For a bug in one of my apps, the GitHub issue tracker of that project is usually faster, and others can find the answer later.</li>
+      <li>Please include your OS version and the app version when something does not work.</li>
+      <li>I read everything, but I may take a few days to reply.</li>
+    </ul>
+  </section>
+</Base>
+
+<script>
+  const box = document.querySelector<HTMLElement>('.mailbox')!;
+  const rev = (s = '') => [...s].reverse().join('');
+  const email = `${rev(box.dataset.u)}@${rev(box.dataset.d)}`;
+  const addr = document.getElementById('addr')!;
+  const copy = document.getElementById('copy') as HTMLButtonElement;
+  const send = document.getElementById('send') as HTMLAnchorElement;
+  addr.textContent = email;
+  send.href = `mailto:${email}`;
+  send.hidden = false;
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(email);
+    copy.textContent = 'Copied';
+    setTimeout(() => (copy.textContent = 'Copy'), 1600);
+  });
+</script>
+
+<style>
+  .mailbox {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    padding: 1.4rem 1.6rem; border-radius: var(--radius); background: var(--card);
+  }
+  .addr { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
+  .buttons { display: flex; gap: 0.5rem; }
+  .btn[hidden] { display: none; }
+  .tips { color: var(--muted); margin-top: 2rem; padding-left: 1.2rem; }
+  .tips li { margin: 0.5rem 0; }
+</style>

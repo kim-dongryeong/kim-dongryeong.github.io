@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { SITE, NAV } from '../data/site';
+import { getProjects, projectHref } from '../lib/content';
 
 interface Props {
   title?: string;
@@ -12,6 +13,7 @@ const { title, description = SITE.description, lang = 'en', math = false } = Ast
 const pageTitle = title ? `${title} · ${SITE.name}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
+const footerProjects = (await getProjects()).filter((p) => p.data.featured).slice(0, 5);
 ---
 <!doctype html>
 <html lang={lang}>
@@ -33,10 +35,17 @@ const path = Astro.url.pathname;
     <header class="site-header">
       <div class="wrap bar">
         <a class="brand" href="/">{SITE.name}</a>
-        <nav>
+        <nav aria-label="Main">
           {NAV.map((n) => (
-            <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
+            <a class="nav" href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
           ))}
+          <span class="sep" aria-hidden="true"></span>
+          <a class="icon" href="/contact/" title="Contact" aria-label="Contact" aria-current={path.startsWith('/contact') ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+          </a>
+          <a class="icon" href={SITE.github} title="GitHub" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+          </a>
         </nav>
       </div>
     </header>
@@ -44,26 +53,66 @@ const path = Astro.url.pathname;
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="wrap bar">
-        <span class="muted">© {new Date().getFullYear()} {SITE.name}</span>
-        <span class="links">
-          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+      <div class="wrap cols">
+        <div>
+          <h4>Projects</h4>
+          {footerProjects.map((p) => <a href={projectHref(p)}>{p.data.name}</a>)}
+          <a href="/projects/">All projects</a>
+        </div>
+        <div>
+          <h4>Writing</h4>
+          <a href="/writing/">All posts</a>
+          <a href="/rss.xml">RSS feed</a>
+        </div>
+        <div>
+          <h4>About</h4>
+          <a href="/cv/">CV</a>
+          <a href="/contact/">Contact</a>
+        </div>
+        <div>
+          <h4>Follow</h4>
           <a href={SITE.github}>GitHub</a>
           <a href="/rss.xml">RSS</a>
-        </span>
+        </div>
+      </div>
+      <div class="wrap bottom">
+        <p>Small tools, made carefully.</p>
+        <p class="copy">© {new Date().getFullYear()} {SITE.name}</p>
       </div>
     </footer>
   </body>
 </html>
 
 <style>
-  .site-header { border-bottom: 1px solid var(--line); }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.6rem; flex-wrap: wrap; }
-  .brand { font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
-  nav { display: flex; gap: 1.3rem; font-size: 0.95rem; }
-  nav a { color: var(--muted); }
-  nav a[aria-current='page'] { color: var(--fg); font-weight: 600; }
-  main { padding: 3rem 0 4.5rem; min-height: 70vh; }
-  .site-footer { border-top: 1px solid var(--line); font-size: 0.88rem; }
-  .links { display: flex; gap: 1.1rem; }
+  .site-header {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in oklch, var(--bg) 78%, transparent);
+    backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+  }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; }
+  .brand { font-weight: 700; font-size: 1.05rem; color: var(--fg); letter-spacing: -0.02em; white-space: nowrap; }
+  .brand:hover { text-decoration: none; }
+  nav { display: flex; align-items: center; gap: 0.15rem; font-size: 0.95rem; }
+  nav a { color: var(--fg); padding: 0.4rem 0.8rem; border-radius: 999px; font-weight: 500; }
+  nav a:hover { text-decoration: none; background: var(--pill); }
+  nav a[aria-current='page'] { background: var(--pill); }
+  .sep { width: 1px; height: 1.2rem; background: var(--line); margin: 0 0.45rem; }
+  .icon { display: inline-flex; padding: 0.45rem; }
+  .icon svg { width: 1.2rem; height: 1.2rem; }
+  @media (max-width: 34rem) {
+    .brand { font-size: 0.95rem; }
+    nav a.nav { padding: 0.35rem 0.55rem; }
+    .sep { display: none; }
+  }
+  main { min-height: 70vh; padding-bottom: 5rem; }
+  .site-footer { border-top: 1px solid var(--line); padding: 3.5rem 0 2.5rem; font-size: 0.92rem; }
+  .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+  @media (max-width: 40rem) { .cols { grid-template-columns: repeat(2, 1fr); } }
+  .cols div { display: flex; flex-direction: column; gap: 0.45rem; }
+  h4 { margin: 0 0 0.3rem; font-size: 0.92rem; }
+  .cols a { color: var(--muted); }
+  .cols a:hover { color: var(--fg); text-decoration: none; }
+  .bottom { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); text-align: center; color: var(--muted); }
+  .bottom p { margin: 0.2rem 0; font-style: italic; }
+  .bottom .copy { font-style: normal; color: var(--faint); font-size: 0.85rem; }
 </style>

@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { getProjects } from '../../lib/content';
+import { getProjects, hueOf } from '../../lib/content';
 
 export async function getStaticPaths() {
   const projects = await getProjects();
@@ -9,28 +9,44 @@ export async function getStaticPaths() {
 }
 
 const { project } = Astro.props;
-const { name, tagline, kind, status, links } = project.data;
+const { name, tagline, kind, status, links, icon } = project.data;
 const { Content } = await render(project);
+const hue = hueOf(project.id);
 ---
 <Base title={name} description={tagline}>
   <article class="narrow">
-    <p><a href="/projects/">← Projects</a></p>
-    <span class="chip">{kind}</span>
-    <h1>{name}</h1>
-    <p class="lead">{tagline}</p>
-    {status && <p class="muted">{status}</p>}
-    <p class="actions">
-      {links.run && <a class="btn primary" href={links.run}>Open the tool</a>}
-      {links.page && <a class="btn primary" href={links.page}>Project homepage</a>}
-      {links.download && <a class="btn" href={links.download}>Download</a>}
-      {links.repo && <a class="btn" href={links.repo}>Source on GitHub</a>}
-    </p>
+    <header class="page-head">
+      {icon ? (
+        <img class="icon" src={icon} alt="" width="112" height="112" />
+      ) : (
+        <span class="icon letter" style={`--h:${hue}`} aria-hidden="true">{name.charAt(0)}</span>
+      )}
+      <h1>{name}</h1>
+      <p>{tagline}</p>
+      <div class="badges">
+        <span class="badge">{kind}</span>
+        {status && <span class="badge">{status.replace(/\.$/, '')}</span>}
+      </div>
+      <div class="actions">
+        {links.run && <a class="btn blue" href={links.run}>Open the tool</a>}
+        {links.page && <a class="btn blue" href={links.page}>Project homepage</a>}
+        {links.download && <a class="btn dark" href={links.download}>Download</a>}
+        {links.repo && <a class="btn" href={links.repo}>Source on GitHub</a>}
+      </div>
+    </header>
     <div class="prose"><Content /></div>
+    <p class="back"><a href="/projects/">← All projects</a></p>
   </article>
 </Base>
 
 <style>
-  h1 { margin-top: 0.6rem; }
-  .lead { font-size: 1.15rem; color: var(--muted); margin-top: 0; }
-  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 1.4rem 0 1.8rem; }
+  .page-head h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); margin-top: 1.2rem; }
+  .icon { width: 112px; height: 112px; border-radius: 22%; box-shadow: 0 14px 40px -14px rgb(0 0 0 / 0.35); }
+  .letter {
+    display: inline-grid; place-items: center; font-size: 3.2rem; font-weight: 700; color: #fff;
+    background: linear-gradient(145deg, oklch(0.72 0.15 var(--h)), oklch(0.55 0.19 calc(var(--h) + 40)));
+  }
+  .badges { display: flex; gap: 0.4rem; justify-content: center; margin-top: 1rem; }
+  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; margin-top: 1.8rem; }
+  .back { margin-top: 3rem; font-weight: 500; }
 </style>
