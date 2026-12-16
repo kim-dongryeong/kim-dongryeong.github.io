@@ -52,6 +52,7 @@ export const SERVICES: Service[] = [
       'Offline-capable pages with no server to maintain',
     ],
     proof: [
+      { label: '매칭 앱 결', href: '/portfolio/matching/' },
       { label: 'Dish Ingredients', href: '/projects/dish-ingredients/' },
       { label: 'Infomap', href: '/infomap/' },
     ],
@@ -67,6 +68,7 @@ export const SERVICES: Service[] = [
       '3D views of time series that are hard to read as a flat chart',
     ],
     proof: [
+      { label: '해는 언제 뜨고 질까', href: '/portfolio/daylight/' },
       { label: 'Infomap', href: '/infomap/' },
       { label: 'Joule (3D battery history)', href: '/projects/joule/' },
     ],
@@ -96,7 +98,12 @@ export const SERVICES: Service[] = [
       'A playful portfolio or event page built as a small world',
       'Prototypes that can later move to a game engine such as Unity',
     ],
-    proof: [{ label: 'This block showcase', href: '/showcase/' }],
+    proof: [
+      { label: '3D 제품 페이지', href: '/portfolio/product-3d/' },
+      { label: '사이버 모델하우스', href: '/portfolio/floor-plan/' },
+      { label: '3D 게임 바람 팽이', href: '/portfolio/game-3d/' },
+      { label: 'This block showcase', href: '/showcase/' },
+    ],
   },
   {
     id: 'art',
@@ -109,8 +116,8 @@ export const SERVICES: Service[] = [
       'Turning an artist’s rules or sketches into a working system',
     ],
     proof: [
+      { label: '2D 게임 반딧불 목동', href: '/portfolio/game-2d/' },
       { label: 'This block showcase', href: '/showcase/' },
-      { label: 'Joule (3D battery history)', href: '/projects/joule/' },
     ],
   },
   {
@@ -153,6 +160,12 @@ export const SERVICES: Service[] = [
       'Custom domain, HTTPS and automatic deploys set up and documented',
       'Moving an existing site to a static host to cut cost and upkeep',
     ],
-    proof: [{ label: 'This website', href: '/' }],
+    proof: [
+      { label: '펜션 홈페이지', href: '/portfolio/pension/' },
+      { label: '모바일 청첩장', href: '/portfolio/wedding/' },
+      { label: '온라인 추모관', href: '/portfolio/memorial/' },
+      { label: '생일 축하 페이지', href: '/portfolio/birthday/' },
+      { label: 'This website', href: '/' },
+    ],
   },
 ];

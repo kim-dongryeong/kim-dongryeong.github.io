@@ -1,0 +1,612 @@
+---
+// Portfolio demo: the QR table-order page a customer sees after scanning the code on table 7
+// of a fictional café "달무리 커피 & 브런치", plus the owner's kitchen screen (#kitchen).
+// No backend: orders and staff calls are kept in localStorage; the `storage` event syncs two open tabs.
+import Demo from '../../layouts/Demo.astro';
+import { CATEGORIES, MENU, STORE } from '../../portfolio/table-order/menu';
+import { foodArt } from '../../portfolio/table-order/art';
+
+const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
+const pick = MENU.find((m) => m.id === 'souffle')!;
+const noteChips = ['음료 먼저 주세요', '수저 하나 더 주세요', '얼음 따로 주세요', '덜 달게 해 주세요'];
+const callChips = ['물', '앞접시', '수저 · 포크', '물티슈', '냅킨', '아기 의자'];
+const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+---
+<Demo title={`${STORE.full} · 테이블 주문`} description="QR코드를 찍으면 열리는 가상 카페의 테이블 주문 화면과 사장님용 주방 화면 데모입니다.">
+  <div id="customer" class="cu">
+    <header class="top">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#2a3558" /><circle cx="20" cy="20" r="14" fill="none" stroke="#ffcf5c" stroke-width="1.5" stroke-dasharray="2 3" /><path d="M24 11a10 10 0 1 0 6 15 8 8 0 0 1-6-15z" fill="#ffcf5c" /></svg>
+      </div>
+      <div class="top-title">
+        <p class="store">{STORE.full}</p>
+        <p class="table-pill"><span class="live" aria-hidden="true"></span>테이블 <b>{STORE.table}</b></p>
+      </div>
+      <div class="top-actions">
+        <button class="pill-btn" id="orders-btn" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-3-2-3 2-3-2-3 2V5a1 1 0 0 1 1-1zM9 9h6M9 13h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span class="pb-label">주문 현황</span><span class="badge-n" id="orders-badge">0</span>
+        </button>
+        <button class="pill-btn call" id="call-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span id="call-label">직원 호출</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>어서 오세요!<br /><span>자리에서 편하게 주문하세요</span></h1>
+      <ul class="info">
+        <li>주문하신 메뉴는 자리로 가져다 드려요</li>
+        <li>결제는 나가실 때 카운터에서</li>
+      </ul>
+      <button class="pick" type="button" data-item={pick.id}>
+        <span class="pick-art" set:html={foodArt(pick.art)} style={`background:${pick.art.bg}`} />
+        <span class="pick-txt"><small>오늘의 추천</small><b>{pick.name}</b><span>{pick.desc}</span></span>
+        <span class="pick-price">{won(pick.price)}</span>
+      </button>
+    </section>
+
+    <div class="tabs-wrap">
+      <nav class="tabs" id="cat-tabs" aria-label="메뉴 분류">
+        {CATEGORIES.map((c) => <a href={`#cat-${c.id}`}>{c.label}</a>)}
+        <span class="tab-ink" id="tab-ink" aria-hidden="true"></span>
+      </nav>
+    </div>
+
+    <main id="menu" class="menu">
+      {CATEGORIES.map((c) => (
+        <section class="cat" id={`cat-${c.id}`} aria-labelledby={`h-${c.id}`}>
+          <h2 id={`h-${c.id}`} tabindex="-1">{c.label}</h2>
+          <ul class="items">
+            {MENU.filter((m) => m.cat === c.id).map((m) => (
+              <li>
+                <button class:list={['item', { sold: m.soldOut }]} type="button" data-item={m.id} disabled={m.soldOut} aria-label={`${m.name}, ${won(m.price)}${m.soldOut ? ', 품절' : ''}`}>
+                  <span class="it-txt">
+                    <span class="it-name">{m.name}{m.badge && <em class:list={['badge', m.badge === 'BEST' ? 'best' : m.badge === 'NEW' ? 'new' : 'sig']}>{m.badge}</em>}</span>
+                    <span class="it-desc">{m.desc}</span>
+                    <span class="it-price">{m.soldOut ? <s>{won(m.price)}</s> : won(m.price)}{m.options.length > 0 && !m.soldOut && <small>옵션 선택</small>}</span>
+                  </span>
+                  <span class="it-art" style={`background:${m.art.bg}`} set:html={foodArt(m.art)} />
+                  {m.soldOut && <span class="sold-tag">오늘 품절</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </main>
+
+    <footer class="cu-foot">
+      <p><b>{STORE.full}</b> · 가상의 카페입니다</p>
+      <p>매일 09:00 – 21:00 · 라스트 오더 20:30 · 원산지와 알레르기 정보는 직원에게 문의해 주세요.</p>
+      <p class="demo-note">데모 화면이에요. 주문은 이 브라우저 안에만 저장되고 실제로 전송되거나 결제되지 않아요.</p>
+      <div class="owner">
+        <a class="owner-link" href="#kitchen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M6 18v-6a6 6 0 0 1 12 0v6M12 6V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          사장님 화면 (주방)
+        </a>
+        <a class="owner-new" href="#kitchen" target="_blank" rel="noopener">새 탭으로 열기</a>
+      </div>
+      <p class="owner-hint">주방 화면을 새 탭에 열어 두고 이 화면에서 주문하면, 두 화면이 실시간으로 함께 바뀌어요.</p>
+    </footer>
+
+    <button class="cart-bar" id="cart-bar" type="button" aria-hidden="true" tabindex="-1">
+      <span class="cb-count" id="cart-count">0</span>
+      <span class="cb-label">장바구니 보기</span>
+      <span class="cb-sum" id="cart-sum">0원</span>
+    </button>
+  </div>
+
+  <!-- ============ kitchen ============ -->
+  <div id="kitchen" class="kt" hidden>
+    <header class="k-top">
+      <div>
+        <p class="k-brand">{STORE.name} · 주방 디스플레이</p>
+        <h1 id="k-title" tabindex="-1">실시간 주문 현황</h1>
+      </div>
+      <time class="k-clock" id="k-clock" aria-label="현재 시각"></time>
+    </header>
+    <div class="k-bar">
+      <div class="k-counts" id="k-counts"></div>
+      <div class="k-tools">
+        <label class="switch"><input type="checkbox" id="k-auto" /><span class="sw" aria-hidden="true"></span>7번 테이블 자동 진행</label>
+        <label class="switch"><input type="checkbox" id="k-sound" /><span class="sw" aria-hidden="true"></span>새 주문 알림음</label>
+        <button type="button" class="kbtn ghost" id="k-reset">데모 초기화</button>
+        <a class="kbtn ghost" href="#">← 손님 화면</a>
+      </div>
+    </div>
+    <p class="k-hint">손님 화면을 다른 탭에 열어 두고 주문하면 여기에 바로 나타나요. 3번, 5번, 12번 테이블 주문은 예시로 넣어 둔 가상 주문이에요.</p>
+    <div class="k-calls" id="k-calls" aria-live="polite"></div>
+    <div class="k-tabs" id="k-tabs" role="tablist" aria-label="주문 상태"></div>
+    <div class="k-board" id="k-board" aria-live="polite"></div>
+  </div>
+
+  <!-- ============ sheets ============ -->
+  <dialog class="sheet" id="item-sheet" aria-labelledby="is-name">
+    <div class="panel">
+      <span class="grab" aria-hidden="true"></span>
+      <button class="sheet-x" type="button" data-close aria-label="닫기" set:html={X} />
+      <div class="sheet-body">
+        <div class="is-art" id="is-art"></div>
+        <div class="is-head">
+          <em class="badge sig" id="is-badge" hidden></em>
+          <h2 id="is-name">메뉴</h2>
+          <p class="is-desc" id="is-desc"></p>
+          <p class="is-meta" id="is-meta"></p>
+        </div>
+        <div class="is-options" id="is-options"></div>
+        <div class="qty-row">
+          <span>수량</span>
+          <div class="stepper" role="group" aria-label="수량">
+            <button type="button" id="is-minus" aria-label="한 개 빼기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg></button>
+            <output id="is-qty" aria-live="polite">1</output>
+            <button type="button" id="is-plus" aria-label="한 개 더하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-foot">
+        <p class="is-summary" id="is-summary"></p>
+        <button class="btn btn-main wide" type="button" id="is-add"><span id="is-total">0원</span> 담기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="cart-sheet" aria-labelledby="cart-h">
+    <div class="panel">
+      <span class="grab" aria-hidden="true"></span>
+      <button class="sheet-x" type="button" data-close aria-label="닫기" set:html={X} />
+      <div class="sheet-body">
+        <h2 class="sh-title" id="cart-h">장바구니 <small>테이블 {STORE.table}</small></h2>
+        <ul class="cart-list" id="cart-list"></ul>
+        <button class="add-more" type="button" data-close>+ 메뉴 더 담기</button>
+        <section class="note-box">
+          <h3>요청사항</h3>
+          <div class="chips wrap" id="note-chips">
+            {noteChips.map((c) => <label class="chip"><input type="checkbox" value={c} /><span><b>{c}</b></span></label>)}
+          </div>
+          <label class="sr" for="note">직접 입력하는 요청사항</label>
+          <textarea id="note" maxlength="80" rows="2" placeholder="그 밖에 주방에 전할 말이 있다면 적어 주세요"></textarea>
+          <p class="note-count" id="note-count">0/80</p>
+        </section>
+        <dl class="sum-rows">
+          <div><dt>주문 메뉴</dt><dd id="cart-items-n">0개</dd></div>
+          <div class="total"><dt>합계</dt><dd id="cart-total">0원</dd></div>
+        </dl>
+        <p class="demo-note">데모 주문이에요. 실제로 전송·결제되지 않고, 이 브라우저에만 저장돼요.</p>
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-main wide" type="button" id="cart-submit"><span class="spin" aria-hidden="true"></span><span id="cart-submit-label">주문하기</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="status-sheet" aria-labelledby="status-h">
+    <div class="panel tall">
+      <span class="grab" aria-hidden="true"></span>
+      <button class="sheet-x" type="button" data-close aria-label="닫기" set:html={X} />
+      <div class="sheet-body">
+        <h2 class="sh-title" id="status-h">주문 현황 <small>테이블 {STORE.table}</small></h2>
+        <div class="status-list" id="status-list" aria-live="polite"></div>
+        <label class="switch light auto">
+          <input type="checkbox" id="auto-toggle" /><span class="sw" aria-hidden="true"></span>
+          <span>시간이 지나면 자동으로 진행 <small>데모용: 주방 화면을 열지 않아도 접수 → 조리 중 → 완료로 넘어가요</small></span>
+        </label>
+      </div>
+      <div class="sheet-foot">
+        <dl class="sum-rows compact"><div class="total"><dt>지금까지 주문 금액</dt><dd id="status-total">0원</dd></div></dl>
+        <div class="foot-2">
+          <button class="btn btn-soft" type="button" id="open-split">더치페이 계산</button>
+          <button class="btn btn-main" type="button" id="more-menu">메뉴 더 주문하기</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="call-sheet" aria-labelledby="call-h">
+    <div class="panel">
+      <span class="grab" aria-hidden="true"></span>
+      <button class="sheet-x" type="button" data-close aria-label="닫기" set:html={X} />
+      <div class="sheet-body">
+        <h2 class="sh-title" id="call-h">직원 호출</h2>
+        <p class="sh-sub">필요한 것을 고르면 직원이 챙겨서 갈게요. (여러 개 선택 가능)</p>
+        <div class="chips grid3" id="call-chips">
+          {callChips.map((c) => <label class="chip"><input type="checkbox" value={c} /><span><b>{c}</b></span></label>)}
+        </div>
+        <label class="field">
+          <span>그 밖에 필요한 것 (선택)</span>
+          <input id="call-etc" type="text" maxlength="30" placeholder="예: 테이블 좀 닦아 주세요" />
+        </label>
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-main wide" type="button" id="call-submit">직원 부르기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="split-sheet" aria-labelledby="split-h">
+    <div class="panel tall">
+      <span class="grab" aria-hidden="true"></span>
+      <button class="sheet-x" type="button" data-close aria-label="닫기" set:html={X} />
+      <div class="sheet-body">
+        <h2 class="sh-title" id="split-h">더치페이 계산기</h2>
+        <div class="sp-top">
+          <div><small>{STORE.table}번 테이블 합계</small><b id="sp-total">0원</b></div>
+          <div class="stepper" role="group" aria-label="인원">
+            <button type="button" id="sp-minus" aria-label="한 명 빼기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg></button>
+            <output id="sp-people" aria-live="polite">2명</output>
+            <button type="button" id="sp-plus" aria-label="한 명 더하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg></button>
+          </div>
+        </div>
+        <div class="seg" role="tablist" aria-label="나누는 방법">
+          <button type="button" role="tab" data-mode="even" aria-selected="true">N분의 1</button>
+          <button type="button" role="tab" data-mode="item" aria-selected="false">먹은 메뉴별로</button>
+        </div>
+        <div id="sp-even" role="tabpanel">
+          <div class="sp-big"><small>1인당</small><b id="sp-each">0원</b><p id="sp-rest"></p></div>
+          <fieldset class="og">
+            <legend><span>끝자리 맞추기</span></legend>
+            <div class="chips">
+              {[10, 100, 1000].map((u) => <label class="chip"><input type="radio" name="sp-unit" value={u} checked={u === 100} /><span><b>{u.toLocaleString('ko-KR')}원 단위</b></span></label>)}
+            </div>
+          </fieldset>
+          <ul class="people" id="sp-people-list"></ul>
+        </div>
+        <div id="sp-item" role="tabpanel" hidden>
+          <p class="sh-sub" id="sp-shared"></p>
+          <ul class="units" id="sp-units"></ul>
+          <ul class="people" id="sp-item-sum"></ul>
+        </div>
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-main wide" type="button" id="sp-copy">정산 내용 복사하기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</Demo>
+
+<style is:global>
+  :root {
+    --bg: #fbf7f1; --card: #fff; --ink: #231c17; --ink-2: #5b5048; --muted: #93877d; --line: rgba(35, 28, 23, .1);
+    --navy: #2a3558; --navy-2: #1d2642; --moon: #ffcf5c; --accent: #ff6b3d; --ok: #1fa971;
+    --sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  html.sheet-open { overflow: hidden; }
+  body { margin: 0; background: #ece6dd; color: var(--ink); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
+  html[data-view="kitchen"] body { background: #101218; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #3d7bff; outline-offset: 2px; border-radius: 8px; }
+  h2[tabindex]:focus, h1[tabindex]:focus { outline: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  svg { display: block; }
+
+  /* ---------- customer shell ---------- */
+  .cu { max-width: 520px; margin: 0 auto; min-height: 100svh; background: var(--bg); padding-bottom: 150px; box-shadow: 0 0 0 1px rgba(35, 28, 23, .04), 0 30px 80px -40px rgba(35, 28, 23, .4); }
+  .top { position: relative; display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; background: var(--bg); }
+  .logo svg { width: 40px; height: 40px; }
+  .top-title { flex: 1; min-width: 0; }
+  .store { margin: 0; font-weight: 800; font-size: 15px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .table-pill { display: inline-flex; align-items: center; gap: 6px; margin: 1px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  .table-pill b { color: var(--accent); font-size: 14px; }
+  .live { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(31, 169, 113, .5); animation: live 2s infinite; }
+  @keyframes live { 70% { box-shadow: 0 0 0 7px rgba(31, 169, 113, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 169, 113, 0); } }
+  .top-actions { display: flex; gap: 6px; }
+  .pill-btn { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px; border: 0; border-radius: 99px; background: #fff; font-size: 13.5px; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--line); }
+  .pill-btn svg { width: 18px; height: 18px; }
+  .pill-btn.call { background: var(--navy); color: #fff; box-shadow: none; }
+  .pill-btn.call.pending { background: var(--moon); color: var(--navy-2); }
+  .pill-btn.call.pending svg { animation: ring 1s ease-in-out infinite; transform-origin: 50% 10%; }
+  @keyframes ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(14deg); } 75% { transform: rotate(-14deg); } }
+  .badge-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11.5px; display: grid; place-items: center; }
+  .badge-n.done { background: var(--ok); }
+  @media (max-width: 370px) { .pb-label { display: none; } }
+
+  .hero { padding: 6px 16px 14px; }
+  .hero h1 { margin: 6px 0 10px; font-size: 24px; line-height: 1.3; letter-spacing: -.03em; font-weight: 850; }
+  .hero h1 span { font-size: 17px; font-weight: 600; color: var(--ink-2); }
+  .info { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; }
+  .info li { padding: 4px 10px; border-radius: 99px; background: #f1ebe2; font-size: 12.5px; color: var(--ink-2); }
+  .pick { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: 22px; text-align: left; color: #fff; background: linear-gradient(135deg, var(--navy) 0%, #3b4a7a 100%); box-shadow: 0 14px 30px -18px rgba(42, 53, 88, .9); position: relative; overflow: hidden; transition: transform .2s var(--ease); }
+  .pick::after { content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; border: 2px dashed rgba(255, 207, 92, .35); }
+  .pick:active { transform: scale(.98); }
+  .pick-art { flex: none; width: 76px; height: 76px; border-radius: 18px; padding: 4px; }
+  .pick-txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
+  .pick-txt small { color: var(--moon); font-weight: 800; font-size: 12px; }
+  .pick-txt b { font-size: 16.5px; }
+  .pick-txt span { font-size: 12.5px; opacity: .8; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .pick-price { font-weight: 800; color: var(--moon); align-self: flex-end; z-index: 1; }
+
+  /* sticky tabs */
+  .tabs-wrap { position: sticky; top: 0; z-index: 20; background: var(--bg); transition: box-shadow .2s; }
+  .tabs-wrap.stuck { box-shadow: 0 8px 16px -12px rgba(35, 28, 23, .35); }
+  .tabs { position: relative; display: flex; gap: 4px; padding: 8px 12px 10px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { position: relative; z-index: 1; flex: none; padding: 8px 14px; border-radius: 99px; font-weight: 700; font-size: 14.5px; color: var(--ink-2); text-decoration: none; transition: color .25s; white-space: nowrap; }
+  .tabs a.on { color: #fff; }
+  .tab-ink { position: absolute; left: 0; top: 8px; height: calc(100% - 18px); border-radius: 99px; background: var(--ink); transition: transform .35s var(--ease), width .35s var(--ease); }
+
+  /* menu list */
+  .menu { padding: 0 16px; }
+  .cat { padding-top: 14px; scroll-margin-top: 70px; }
+  .cat h2 { margin: 8px 0 6px; font-size: 19px; letter-spacing: -.02em; }
+  .items { list-style: none; margin: 0; padding: 0; }
+  .items li + li { border-top: 1px solid var(--line); }
+  .item { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 0; border: 0; background: none; text-align: left; transition: transform .15s; }
+  .item:active { transform: scale(.985); }
+  .it-txt { flex: 1; min-width: 0; display: grid; gap: 3px; }
+  .it-name { display: flex; align-items: center; gap: 6px; font-weight: 750; font-size: 16px; }
+  .it-desc { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .it-price { font-weight: 800; font-size: 15.5px; margin-top: 2px; display: flex; align-items: baseline; gap: 8px; }
+  .it-price small { font-weight: 500; font-size: 12px; color: var(--muted); }
+  .it-art { flex: none; width: 92px; height: 92px; border-radius: 20px; padding: 6px; transition: transform .3s var(--ease); }
+  .item:hover .it-art { transform: rotate(-3deg) scale(1.03); }
+  .item.sold { cursor: not-allowed; }
+  .item.sold .it-art, .item.sold .it-txt { opacity: .45; filter: grayscale(.6); }
+  .sold-tag { position: absolute; right: 14px; top: 50%; transform: translateY(-50%) rotate(-8deg); padding: 4px 10px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; }
+  .badge { font-style: normal; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; }
+  .badge.best { background: #ffe8de; color: #d94c1f; }
+  .badge.new { background: #e2f6ec; color: #138a59; }
+  .badge.sig { background: #e8ebf7; color: var(--navy); }
+
+  .cu-foot { margin: 28px 16px 0; padding: 20px 0 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .cu-foot p { margin: 0 0 6px; }
+  .cu-foot b { color: var(--ink-2); }
+  .demo-note { padding: 10px 12px; border-radius: 12px; background: #f1ebe2; color: var(--ink-2); font-size: 12.5px; }
+  .owner { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+  .owner-link { display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 14px; background: #23262f; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; }
+  .owner-link svg { width: 18px; height: 18px; }
+  .owner-new { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+  .owner-hint { margin-top: 8px !important; font-size: 12px; }
+
+  /* cart bar */
+  .cart-bar { position: fixed; z-index: 30; left: 50%; bottom: calc(68px + env(safe-area-inset-bottom)); width: min(488px, calc(100% - 32px)); display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 18px 0 10px; border: 0; border-radius: 18px; background: var(--accent); color: #fff; font-weight: 800; font-size: 16px; box-shadow: 0 16px 30px -14px rgba(255, 107, 61, .9); transform: translate(-50%, 140%); opacity: 0; transition: transform .45s var(--ease), opacity .3s; }
+  .cart-bar.show { transform: translate(-50%, 0); opacity: 1; }
+  .cb-count { min-width: 36px; height: 36px; padding: 0 8px; border-radius: 12px; background: #fff; color: var(--accent); display: grid; place-items: center; }
+  .cb-label { flex: 1; text-align: left; }
+
+  /* buttons & controls */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 16px; font-weight: 800; font-size: 16px; transition: transform .15s, background .2s, opacity .2s; }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-main { background: var(--accent); color: #fff; }
+  .btn-soft { background: #f1ebe2; color: var(--ink); }
+  .btn.wide { width: 100%; }
+  .spin { display: none; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: spin .7s linear infinite; }
+  .btn.loading .spin { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stepper { display: inline-flex; align-items: center; border-radius: 14px; background: #f1ebe2; padding: 3px; }
+  .stepper button { width: 40px; height: 40px; border: 0; border-radius: 11px; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 2px rgba(35, 28, 23, .12); }
+  .stepper button svg { width: 18px; height: 18px; }
+  .stepper button:disabled { opacity: .35; box-shadow: none; background: transparent; cursor: default; }
+  .stepper output { min-width: 44px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stepper.small button { width: 32px; height: 32px; border-radius: 9px; }
+  .stepper.small button svg { width: 16px; height: 16px; }
+  .stepper.small output { min-width: 30px; }
+
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+  .chips.wrap { display: flex; flex-wrap: wrap; }
+  .chips.grid3 { grid-template-columns: repeat(3, 1fr); }
+  .chip { position: relative; display: block; }
+  .chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .chip span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 8px 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); text-align: center; transition: all .18s; }
+  .chip b { font-weight: 700; font-size: 14px; }
+  .chip small { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .chip input:checked + span { background: #fff4ef; box-shadow: inset 0 0 0 2px var(--accent); color: #c2410c; }
+  .chip input:checked + span small { color: #c2410c; }
+  .chip input:focus-visible + span { outline: 3px solid #3d7bff; outline-offset: 2px; }
+  .chips.wrap .chip span { min-height: 40px; border-radius: 99px; padding: 6px 14px; }
+
+  /* ---------- sheets ---------- */
+  dialog.sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(22, 16, 12, 0); display: flex; align-items: flex-end; justify-content: center; transition: background .26s; overscroll-behavior: contain; }
+  dialog.sheet:not([open]) { display: none; }
+  dialog.sheet::backdrop { background: transparent; }
+  dialog.sheet.in { background: rgba(22, 16, 12, .5); }
+  .panel { position: relative; overflow: hidden; width: 100%; max-width: 520px; max-height: min(92svh, 860px); display: flex; flex-direction: column; background: var(--bg); border-radius: 26px 26px 0 0; transform: translateY(100%); transition: transform .3s var(--ease); box-shadow: 0 -10px 40px rgba(0, 0, 0, .2); }
+  .panel.tall { height: min(92svh, 860px); }
+  dialog.sheet.in .panel { transform: none; }
+  .grab { position: absolute; left: 50%; top: 8px; width: 40px; height: 5px; margin-left: -20px; border-radius: 99px; background: rgba(35, 28, 23, .18); z-index: 2; }
+  .sheet-x { position: absolute; right: 12px; top: 12px; z-index: 3; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .9); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+  .sheet-x svg { width: 18px; height: 18px; }
+  .sheet-body { flex: 1; overflow-y: auto; padding: 22px 18px 16px; overscroll-behavior: contain; }
+  .sheet-foot { padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .sh-title { margin: 6px 0 14px; font-size: 21px; letter-spacing: -.02em; }
+  .sh-title small { margin-left: 6px; font-size: 13px; font-weight: 700; color: var(--accent); }
+  .sh-sub { margin: -6px 0 14px; color: var(--ink-2); font-size: 13.5px; }
+
+  /* item sheet */
+  #item-sheet .sheet-body { padding-top: 0; }
+  .is-art { margin: 0 -18px; height: 230px; display: grid; place-items: center; border-radius: 26px 26px 0 0; }
+  .is-art svg { width: 210px; height: 210px; }
+  .is-art.swap svg { animation: swap .45s var(--ease); }
+  @keyframes swap { from { opacity: 0; transform: scale(.85) rotate(-6deg); } }
+  .is-head { padding: 16px 0 4px; }
+  .is-head h2 { margin: 4px 0 4px; font-size: 22px; letter-spacing: -.02em; }
+  .is-desc { margin: 0; color: var(--ink-2); }
+  .is-meta { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .og { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
+  .og legend { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 8px; padding: 0; font-weight: 800; font-size: 15.5px; }
+  .og legend em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 2px 7px; border-radius: 6px; background: #f1ebe2; }
+  .og legend em.req { color: #c2410c; background: #fff0e8; }
+  .no-opt { margin: 16px 0 0; color: var(--muted); font-size: 13.5px; }
+  .qty-row { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); font-weight: 800; font-size: 15.5px; }
+  .is-summary { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #is-total { display: inline-block; }
+
+  /* cart sheet */
+  .cart-list { list-style: none; margin: 0; padding: 0; }
+  .cl { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); animation: fadeUp .3s var(--ease) both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } }
+  .cl-art { flex: none; width: 60px; height: 60px; border-radius: 14px; padding: 4px; }
+  .cl-main { flex: 1; min-width: 0; }
+  .cl-name { margin: 0; font-weight: 750; }
+  .cl-opts { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); }
+  .cl-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  .cart-list .empty { text-align: center; padding: 30px 0; color: var(--muted); list-style: none; }
+  .add-more { width: 100%; margin: 10px 0 0; padding: 12px; border: 1.5px dashed rgba(35, 28, 23, .2); border-radius: 14px; background: none; font-weight: 700; color: var(--ink-2); }
+  .note-box { margin-top: 22px; }
+  .note-box h3 { margin: 0 0 8px; font-size: 15.5px; }
+  textarea, .field input { width: 100%; margin-top: 10px; padding: 12px 14px; border: 0; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); resize: none; font-size: 14.5px; }
+  textarea:focus, .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .note-count { margin: 4px 2px 0; text-align: right; font-size: 12px; color: var(--muted); }
+  .sum-rows { margin: 18px 0 12px; display: grid; gap: 6px; }
+  .sum-rows div { display: flex; justify-content: space-between; color: var(--ink-2); }
+  .sum-rows dt, .sum-rows dd { margin: 0; }
+  .sum-rows .total { font-weight: 800; font-size: 18px; color: var(--ink); }
+  .sum-rows .total dd { color: var(--accent); }
+  .sum-rows.compact { margin: 0 0 10px; }
+  .sum-rows.compact .total { font-size: 16px; }
+  .field { display: block; margin-top: 18px; font-weight: 700; font-size: 14px; }
+
+  /* status */
+  .status-list { display: grid; gap: 12px; }
+  .status-list .empty { text-align: center; padding: 40px 0; color: var(--muted); }
+  .ord { position: relative; padding: 16px; border-radius: 20px; background: #fff; box-shadow: 0 10px 24px -18px rgba(35, 28, 23, .5); overflow: hidden; }
+  .ord.fresh { animation: pop .5s var(--ease); }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } }
+  .ord-ok { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; }
+  .ord-ok svg { width: 100%; height: 100%; }
+  .ord-ok circle { fill: none; stroke: var(--ok); stroke-width: 3; stroke-dasharray: 151; stroke-dashoffset: 151; animation: draw .6s var(--ease) forwards; }
+  .ord-ok path { fill: none; stroke: var(--ok); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .4s .5s var(--ease) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .ord-h { display: flex; gap: 8px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .ord-no { color: var(--accent); font-weight: 800; }
+  .ord-t { margin: 4px 0 2px; font-size: 19px; letter-spacing: -.02em; }
+  .ord-d { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+  .steps { position: relative; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 4px; padding: 0; }
+  .steps::before, .steps .track { content: ''; position: absolute; top: 15px; left: 16.66%; height: 4px; border-radius: 4px; background: #eee6dc; width: 66.66%; }
+  .steps .track { background: var(--accent); width: calc(66.66% * var(--p)); transition: width .8s var(--ease); }
+  .st-done .steps .track, .st-served .steps .track { background: var(--ok); }
+  .steps li { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+  .steps .dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #f1ebe2; color: var(--muted); font-weight: 800; font-size: 13px; transition: all .3s; }
+  .steps .dot svg { width: 18px; height: 18px; }
+  .steps li.past .dot { background: var(--accent); color: #fff; }
+  .steps li.now .dot { background: var(--accent); color: #fff; box-shadow: 0 0 0 6px rgba(255, 107, 61, .18); animation: pulse 1.6s infinite; }
+  .st-done .steps li .dot, .st-served .steps li .dot { background: var(--ok); color: #fff; animation: none; box-shadow: none; }
+  .steps li.now { color: var(--ink); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(255, 107, 61, .06); } }
+  .ord-items { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .ord-items summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
+  .ord-items ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+  .ord-items li { display: flex; justify-content: space-between; gap: 10px; }
+  .ord-items small { display: block; color: var(--muted); font-size: 12px; }
+  .ord-note { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); padding: 8px 10px; background: #fff7e6; border-radius: 10px; }
+  .foot-2 { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+
+  .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13.5px; font-weight: 700; position: relative; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .sw { flex: none; width: 42px; height: 26px; border-radius: 99px; background: rgba(255, 255, 255, .2); position: relative; transition: background .2s; }
+  .sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .25s var(--ease); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+  .switch input:checked + .sw { background: var(--ok); }
+  .switch input:checked + .sw::after { transform: translateX(16px); }
+  .switch input:focus-visible + .sw { outline: 3px solid #3d7bff; outline-offset: 2px; }
+  .switch.light .sw { background: #ddd4c8; }
+  .switch.light.auto { margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: #f1ebe2; align-items: flex-start; }
+  .switch.light.auto small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  /* split */
+  .sp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #fff; }
+  .sp-top small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .sp-top b { font-size: 20px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0; padding: 4px; border-radius: 14px; background: #f1ebe2; }
+  .seg button { height: 40px; border: 0; border-radius: 11px; background: none; font-weight: 700; color: var(--ink-2); }
+  .seg button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(35, 28, 23, .12); }
+  .sp-big { text-align: center; padding: 16px 0 4px; }
+  .sp-big small { color: var(--muted); font-weight: 700; }
+  .sp-big b { display: block; font-size: 36px; letter-spacing: -.03em; color: var(--accent); }
+  .sp-big p { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+  .people { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+  .people li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #fff; font-weight: 700; font-size: 14px; }
+  .people li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .pav { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #fff; background: hsl(var(--h) 55% 55%); }
+  .units { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .units li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 14px; background: #fff; font-size: 14px; font-weight: 600; }
+  .units small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+  .who { flex: none; min-width: 58px; height: 36px; border: 0; border-radius: 10px; font-weight: 800; font-size: 13px; color: #fff; background: hsl(var(--h) 55% 55%); transition: transform .15s; }
+  .who.shared { background: #e9e2d8; color: var(--ink-2); }
+  .who:active { transform: scale(.94); }
+
+  /* toast */
+  .toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); z-index: 2147483600; max-width: min(440px, calc(100% - 32px)); padding: 12px 16px; border-radius: 14px; background: rgba(35, 28, 23, .94); color: #fff; font-size: 14px; font-weight: 600; transform: translate(-50%, -30px); opacity: 0; pointer-events: none; transition: all .3s var(--ease); }
+  .toast[data-kind="ok"] { background: rgba(19, 120, 80, .96); }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  .fly { position: fixed; z-index: 2147483500; border-radius: 18px; padding: 4px; pointer-events: none; box-shadow: 0 10px 20px rgba(0, 0, 0, .2); }
+
+  /* ---------- kitchen ---------- */
+  .kt { min-height: 100svh; padding: calc(16px + env(safe-area-inset-top)) 16px 90px; color: #e9ebf1; background: #101218; }
+  .k-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .k-brand { margin: 0; color: var(--moon); font-weight: 700; font-size: 13px; }
+  .k-top h1 { margin: 2px 0 0; font-size: 24px; letter-spacing: -.02em; }
+  .k-clock { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; }
+  .k-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .k-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kc { padding: 6px 10px; border-radius: 10px; background: #1c1f28; font-size: 13px; color: #a9afbf; }
+  .kc b { color: #fff; margin-left: 2px; }
+  .kc-received b { color: #ffc24b; } .kc-cooking b { color: #6aa8ff; } .kc-done b { color: #3fd39a; }
+  .k-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .k-tools .switch { color: #cfd3de; font-weight: 600; }
+  .kbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: #111; font-weight: 800; font-size: 14px; text-decoration: none; transition: transform .15s, filter .2s; }
+  .kbtn:active { transform: scale(.97); }
+  .kbtn.ghost { background: #232733; color: #dfe3ec; font-weight: 700; }
+  .kbtn.received { background: #ffc24b; }
+  .kbtn.cooking { background: #6aa8ff; }
+  .kbtn.done { background: #3fd39a; }
+  .k-hint { margin: 12px 0 0; font-size: 12.5px; color: #8a90a0; }
+  .k-calls { display: grid; gap: 8px; margin-top: 12px; }
+  .kcall { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 16px; background: linear-gradient(90deg, #4a2b0f, #2b1d10); box-shadow: inset 0 0 0 1.5px #ffb02e; animation: callIn .4s var(--ease); }
+  @keyframes callIn { from { opacity: 0; transform: translateY(-8px); } }
+  .kcall-bell { width: 36px; height: 36px; border-radius: 50%; background: #ffb02e; color: #2b1d10; display: grid; place-items: center; flex: none; }
+  .kcall-bell svg { width: 20px; height: 20px; animation: ring 1s ease-in-out infinite; transform-origin: 50% 10%; }
+  .kcall-main { flex: 1; display: grid; font-size: 13px; color: #f3d9b5; }
+  .kcall-main b { color: #fff; font-size: 15px; }
+  .k-tabs { display: none; }
+  .k-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; align-items: start; }
+  .kcol { min-width: 0; }
+  .kcol h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; color: #cfd3de; }
+  .kcol h2 span { padding: 1px 9px; border-radius: 99px; background: #232733; font-size: 13px; }
+  .kcol-received h2 { color: #ffc24b; } .kcol-cooking h2 { color: #6aa8ff; } .kcol-done h2 { color: #3fd39a; }
+  .tk { margin-bottom: 10px; padding: 14px; border-radius: 16px; background: #1b1e27; box-shadow: inset 4px 0 0 #ffc24b; }
+  .kcol-cooking .tk { box-shadow: inset 4px 0 0 #6aa8ff; }
+  .kcol-done .tk { box-shadow: inset 4px 0 0 #3fd39a; opacity: .92; }
+  .tk.new { animation: newTk 1.6s var(--ease); }
+  @keyframes newTk { 0% { transform: scale(.9); opacity: 0; } 20% { transform: scale(1.02); opacity: 1; background: #3a3220; } 100% { background: #1b1e27; } }
+  .tk.late .tk-age { color: #ff7a6b; }
+  .tk.mine .tk-table { background: var(--accent); color: #fff; }
+  .tk header { display: flex; align-items: center; gap: 10px; }
+  .tk-table { width: 46px; height: 46px; border-radius: 12px; background: #fff; color: #111; display: grid; place-items: center; font-size: 22px; font-weight: 900; line-height: 1; grid-auto-flow: column; align-content: center; }
+  .tk-table small { font-size: 11px; font-weight: 700; margin-left: 1px; }
+  .tk-no { flex: 1; display: grid; font-weight: 800; }
+  .tk-no small { font-weight: 500; color: #8a90a0; font-size: 12px; }
+  .tk-age { font-variant-numeric: tabular-nums; font-weight: 700; color: #cfd3de; font-size: 13px; }
+  .tk ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  .tk li { display: flex; gap: 10px; font-size: 15px; font-weight: 700; }
+  .tk li > b { flex: none; width: 26px; height: 26px; border-radius: 8px; background: #2b303d; display: grid; place-items: center; font-size: 14px; }
+  .tk li small { display: block; font-size: 12.5px; font-weight: 500; color: #9aa1b2; }
+  .tk-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #3a2d12; color: #ffd58a; font-size: 13px; font-weight: 600; }
+  .tk footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #2a2e3a; font-size: 12.5px; color: #8a90a0; }
+  .k-empty { margin: 0; padding: 26px 10px; border-radius: 16px; border: 1.5px dashed #2a2e3a; text-align: center; color: #6b7183; font-size: 13.5px; }
+  @media (max-width: 760px) {
+    .k-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 14px; padding: 4px; border-radius: 14px; background: #1c1f28; position: sticky; top: 8px; z-index: 5; }
+    .k-tabs button { height: 42px; border: 0; border-radius: 11px; background: none; color: #a9afbf; font-weight: 700; }
+    .k-tabs button[aria-selected="true"] { background: #2e3342; color: #fff; }
+    .k-board { grid-template-columns: 1fr; }
+    .kcol { display: none; }
+    .kcol.cur { display: block; }
+    .kcol h2 { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+
+<script>
+  import { initTableOrder } from '../../portfolio/table-order/main';
+  initTableOrder();
+</script>

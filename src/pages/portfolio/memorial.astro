@@ -1,0 +1,477 @@
+---
+// Portfolio demo: an online memorial for a fictional retired schoolteacher who loved her garden.
+// Every person, place and number on this page is invented. Nothing is sent anywhere: candles, flowers and
+// guestbook entries live in this browser's localStorage only.
+import Demo from '../../layouts/Demo.astro';
+import { portrait, memories, glyph, chrysanthemum } from '../../portfolio/memorial/art';
+
+const timeline = [
+  { year: '1934', age: '', title: '은빛강 마을에서 태어나다', glyph: glyph.birth, text: '봄비가 그친 4월의 아침, 강가 작은 집의 셋째 딸로 태어났습니다. 꽃을 좋아하던 어머니가 "빛깔 고운 꽃처럼 살라"며 채화(彩花)라는 이름을 지어 주셨습니다.' },
+  { year: '1955', age: '21세', title: '첫 교단에 서다', glyph: glyph.school, text: '사범학교를 마치고 솔빛국민학교 2학년 담임이 되었습니다. 마흔두 명 아이들의 이름을 한 달 만에 다 외웠다는 이야기는 평생의 자랑이었습니다.' },
+  { year: '1959', age: '25세', title: '박도윤 님과 혼인하다', glyph: glyph.ring, text: '같은 학교 과학 선생님이던 박도윤 님과 혼인했습니다. 두 분은 퇴근길마다 학교 뒷산 길을 함께 걸으며 그날 아이들 이야기를 나누었다고 합니다.' },
+  { year: '1962', age: '28세', title: '두 아이의 어머니가 되다', glyph: glyph.baby, text: '1962년 딸 선희를, 1965년 아들 선우를 얻었습니다. 아이들 도시락 뚜껑 안쪽에 짧은 쪽지를 붙여 주던 습관은 손주들 대까지 이어졌습니다.' },
+  { year: '1974', age: '40세', title: '마당 있는 집, 정원의 시작', glyph: glyph.home, text: '작은 마당이 딸린 집으로 이사하며 정원을 가꾸기 시작했습니다. 수국, 봉숭아, 백일홍, 그리고 해마다 늘어나는 채소 이랑이 그곳을 채웠습니다.' },
+  { year: '1993', age: '59세', title: '서른여덟 해의 교직을 마치다', glyph: glyph.bell, text: '마지막 수업 날, 졸업한 제자들이 교실 뒤편을 가득 채웠습니다. "가르친 것보다 배운 것이 더 많았다"는 퇴임사는 지금도 학교 문집에 남아 있습니다.' },
+  { year: '2005', age: '71세', title: '작은 꽃밭 교실을 열다', glyph: glyph.sprout, text: '토요일 오전마다 동네 아이들에게 마당을 열어 씨앗 심기와 물 주기를 가르쳤습니다. 아이들이 붙인 이름은 "할머니 선생님 꽃밭"이었습니다.' },
+  { year: '2014', age: '80세', title: '정원에서 맞은 팔순', glyph: glyph.cake, text: '식당 대신 당신의 정원에서 잔치를 열고 싶어 하셨습니다. 증손주까지 스물세 명이 수국 옆 긴 상에 둘러앉았습니다.' },
+  { year: '2026', age: '92세', title: '가을 끝자락, 평안히 잠들다', glyph: glyph.star, text: '11월 28일 새벽, 가족들이 곁을 지키는 가운데 조용히 눈을 감으셨습니다. 마당의 국화가 마지막까지 피어 있던 날이었습니다.' },
+];
+
+const nav = [
+  ['story', '살아온 이야기'],
+  ['timeline', '발자취'],
+  ['memories', '기억'],
+  ['tribute', '마음 전하기'],
+  ['guestbook', '방명록'],
+  ['service', '추모 모임'],
+];
+---
+<Demo title="故 임채화 선생님을 기억하며" description="평생 아이들을 가르치고 꽃을 가꾼 가상의 인물, 故 임채화 선생님을 기리는 온라인 추모관 데모입니다.">
+  <script is:inline slot="head">document.documentElement.classList.add('js');</script>
+  <div class="mm">
+    <header class="mm-top">
+      <a class="mm-brand" href="#top">임채화 <span>1934 – 2026</span></a>
+      <nav aria-label="섹션 이동">
+        {nav.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+      </nav>
+      <button class="mm-petal-toggle" id="petal-toggle" type="button" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 C 15 6 15 12 10 18 C 5 12 5 6 10 2 Z"/></svg>
+        <span>꽃잎 내리기</span>
+      </button>
+    </header>
+
+    <canvas class="mm-petals" id="petals" aria-hidden="true"></canvas>
+
+    <main id="top">
+      <section class="mm-hero">
+        <div class="mm-portrait reveal" set:html={portrait} />
+        <div class="mm-hero-text reveal">
+          <p class="mm-kicker">평생 아이들을 가르치고 꽃을 가꾼 사람</p>
+          <h1><span class="mm-ko">故 임채화</span><span class="mm-hanja">林彩花</span></h1>
+          <p class="mm-dates"><time datetime="1934-04-09">1934. 4. 9.</time><i aria-hidden="true"></i><time datetime="2026-11-28">2026. 11. 28.</time></p>
+          <blockquote>
+            “꽃은 재촉한다고 빨리 피지 않는다.<br />아이도, 사람도 그렇단다.”
+          </blockquote>
+          <a class="mm-btn" href="#tribute">마음 전하러 가기</a>
+        </div>
+      </section>
+
+      <section class="mm-section mm-story" id="story">
+        <div class="mm-head reveal">
+          <p class="mm-eyebrow">살아온 이야기</p>
+          <h2>꽃처럼, 천천히 그리고 단단하게</h2>
+        </div>
+        <div class="mm-story-body reveal">
+          <p class="mm-lead">임채화 선생님은 1934년 봄 은빛강 마을에서 태어나, 서른여덟 해 동안 초등학교 교단을 지켰습니다. 그가 가르친 아이들은 지금 할아버지와 할머니가 되었지만, 여전히 받아쓰기 공책 귀퉁이에 그려 주던 작은 꽃을 기억합니다.</p>
+          <p>교직에서 물러난 뒤에는 마당 정원이 그의 두 번째 교실이 되었습니다. 해마다 수국의 꽃송이를 세어 공책에 적었고, 봉숭아 꽃잎을 찧어 손주들 손톱을 물들였으며, 토요일 아침이면 동네 아이들에게 씨앗 심는 법을 가르쳤습니다. 서두르지 않되 멈추지 않는 것, 그것이 그가 꽃과 아이들에게서 배운 삶의 방식이었습니다.</p>
+          <p>2026년 11월 28일, 마당의 마지막 국화가 지기 전 가족들 곁에서 평안히 눈을 감으셨습니다. 이곳은 선생님을 기억하는 모든 분이 조용히 들러 안부를 남길 수 있도록 가족이 마련한 자리입니다.</p>
+          <p class="mm-sign">— 딸 박선희, 아들 박선우 그리고 가족 일동</p>
+        </div>
+      </section>
+
+      <section class="mm-section mm-timeline" id="timeline">
+        <div class="mm-head reveal">
+          <p class="mm-eyebrow">발자취</p>
+          <h2>아흔두 해의 계절</h2>
+          <p class="mm-sub">연도를 누르거나 좌우 방향키로 한 해씩 넘겨 보세요.</p>
+        </div>
+        <div class="tl reveal">
+          <div class="tl-rail-wrap">
+            <div class="tl-rail" role="tablist" aria-label="연도별 발자취">
+              <div class="tl-line" aria-hidden="true"><div class="tl-fill" id="tl-fill"></div></div>
+              {timeline.map((t, i) => (
+                <button class="tl-dot" role="tab" type="button" id={`tl-tab-${i}`} aria-controls={`tl-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-i={i}>
+                  <i aria-hidden="true"></i><span>{t.year}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div class="tl-stage">
+            {timeline.map((t, i) => (
+              <article class="tl-panel" role="tabpanel" id={`tl-panel-${i}`} aria-labelledby={`tl-tab-${i}`} hidden={i !== 0}>
+                <div class="tl-glyph" set:html={t.glyph} />
+                <div>
+                  <p class="tl-year">{t.year}{t.age && <small>{t.age}</small>}</p>
+                  <h3>{t.title}</h3>
+                  <p>{t.text}</p>
+                </div>
+              </article>
+            ))}
+            <div class="tl-nav">
+              <button type="button" id="tl-prev" aria-label="이전 해">←</button>
+              <span id="tl-count" aria-live="polite">1 / {timeline.length}</span>
+              <button type="button" id="tl-next" aria-label="다음 해">→</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mm-section mm-memories" id="memories">
+        <div class="mm-head reveal">
+          <p class="mm-eyebrow">기억</p>
+          <h2>가족이 간직한 장면들</h2>
+          <p class="mm-sub">사진 대신, 가족의 이야기를 바탕으로 그린 그림입니다. 눌러서 크게 보고 사연을 읽어 보세요.</p>
+        </div>
+        <ul class="mem-grid">
+          {memories.map((m, i) => (
+            <li class="reveal" style={`--d:${i * 70}ms`}>
+              <button class="mem-card" type="button" data-mem={i} data-year={m.year} data-title={m.title} data-long={m.long} aria-label={`${m.year}년, ${m.title}. 크게 보기`}>
+                <span class="mem-art" set:html={m.svg} />
+                <span class="mem-cap"><b>{m.year}</b><strong>{m.title}</strong><span>{m.short}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <dialog class="mem-dialog" id="mem-dialog" aria-labelledby="mem-d-title">
+          <div class="mem-d-art" id="mem-d-art"></div>
+          <div class="mem-d-text">
+            <p class="mem-d-year" id="mem-d-year"></p>
+            <h3 id="mem-d-title"></h3>
+            <p id="mem-d-body"></p>
+            <div class="mem-d-nav">
+              <button type="button" id="mem-d-prev">← 이전 장면</button>
+              <button type="button" id="mem-d-next">다음 장면 →</button>
+            </div>
+          </div>
+          <button class="mem-d-close" type="button" id="mem-d-close" aria-label="닫기">×</button>
+        </dialog>
+      </section>
+
+      <section class="mm-section mm-tribute" id="tribute">
+        <div class="mm-head reveal">
+          <p class="mm-eyebrow">마음 전하기</p>
+          <h2>촛불 하나, 꽃 한 송이</h2>
+          <p class="mm-sub">멀리 계셔도 이곳에서 조용히 마음을 놓아 주세요.</p>
+        </div>
+        <div class="altar reveal">
+          <div class="altar-scene" aria-hidden="true">
+            <div class="altar-candles" id="candles"></div>
+            <div class="altar-flowers" id="flowers"></div>
+            <div class="altar-cloth"></div>
+          </div>
+          <div class="altar-actions">
+            <button class="tribute-btn" type="button" id="light-candle">
+              <span class="tb-icon candle-icon" aria-hidden="true"><i></i></span>
+              <span><b>촛불 밝히기</b><small><span id="candle-count">0</span>개의 촛불이 켜져 있어요</small></span>
+            </button>
+            <button class="tribute-btn" type="button" id="lay-flower">
+              <span class="tb-icon" aria-hidden="true" set:html={chrysanthemum} />
+              <span><b>국화 놓기</b><small><span id="flower-count">0</span>송이의 꽃이 놓여 있어요</small></span>
+            </button>
+          </div>
+          <p class="altar-note" id="tribute-note" aria-live="polite">마음을 전해 주시면 이곳에 조용히 놓입니다.</p>
+          <template id="flower-svg" set:html={chrysanthemum} />
+        </div>
+      </section>
+
+      <section class="mm-section mm-guest" id="guestbook">
+        <div class="mm-head reveal">
+          <p class="mm-eyebrow">방명록</p>
+          <h2>남겨 주신 말씀</h2>
+          <p class="mm-sub">선생님과의 추억이나 가족에게 전하고 싶은 위로를 적어 주세요.</p>
+        </div>
+        <div class="gb reveal">
+          <form class="gb-form" id="gb-form" novalidate>
+            <div class="gb-row">
+              <label>성함<input name="name" maxlength="20" autocomplete="name" required placeholder="예: 김하늘" /></label>
+              <label><span>고인과의 관계 <em>(선택)</em></span>
+                <select name="rel">
+                  <option value="">선택하지 않음</option>
+                  <option>제자</option><option>동료 교사</option><option>이웃</option><option>가족·친척</option><option>친구</option><option>그 밖의 인연</option>
+                </select>
+              </label>
+            </div>
+            <label>남기실 말씀<textarea name="msg" rows="4" maxlength="400" required placeholder="선생님과의 기억, 가족분들께 전하는 위로를 적어 주세요."></textarea></label>
+            <div class="gb-foot">
+              <span class="gb-counter" id="gb-counter">0 / 400</span>
+              <button class="mm-btn" type="submit">말씀 남기기</button>
+            </div>
+            <p class="gb-error" id="gb-error" role="alert"></p>
+            <p class="demo-note">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 9 v5 M10 6 v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              데모 페이지입니다. 작성하신 글은 지금 쓰시는 브라우저에만 저장되며, 어디로도 전송되지 않습니다.
+            </p>
+          </form>
+          <div class="gb-list-wrap">
+            <p class="gb-total"><span id="gb-total">3</span>개의 말씀</p>
+            <ol class="gb-list" id="gb-list"></ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="mm-section mm-service" id="service">
+        <div class="mm-head reveal">
+          <p class="mm-eyebrow">추모 모임 안내</p>
+          <h2>함께 기억하는 시간</h2>
+        </div>
+        <div class="svc reveal">
+          <div class="svc-card svc-done">
+            <p class="svc-tag">마침</p>
+            <h3>장례</h3>
+            <dl>
+              <div><dt>발인</dt><dd>2026년 11월 30일 (월) 오전 8시</dd></div>
+              <div><dt>장지</dt><dd>솔빛 추모정원 수목장 (가상)</dd></div>
+            </dl>
+            <p class="svc-text">함께해 주신 모든 분께 깊이 감사드립니다. 선생님은 생전 바람대로 수국 나무 곁에 잠드셨습니다.</p>
+          </div>
+          <div class="svc-card svc-next">
+            <p class="svc-tag">예정</p>
+            <h3>49일 추모 모임</h3>
+            <dl>
+              <div><dt>일시</dt><dd>2027년 1월 15일 (금) 오후 2시</dd></div>
+              <div><dt>장소</dt><dd>솔빛 추모정원 별관 ‘쉼의 방’</dd></div>
+              <div><dt>주소</dt><dd><span id="svc-addr">가람시 숲길로 108 (가상 주소)</span></dd></div>
+              <div><dt>문의</dt><dd>장남 박선우 · 010-0000-1934 (가상 번호)</dd></div>
+            </dl>
+            <div class="svc-actions">
+              <button class="mm-btn mm-btn-ghost" type="button" id="copy-addr">주소 복사</button>
+              <button class="mm-btn mm-btn-ghost" type="button" id="add-cal">내 캘린더에 추가</button>
+            </div>
+            <p class="svc-toast" id="svc-toast" aria-live="polite"></p>
+          </div>
+          <div class="svc-wish">
+            <p>조화와 부의는 정중히 사양합니다.<br />대신 어머니가 사랑하신 꽃 한 송이를 가까운 이웃과 나누어 주세요.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mm-foot">
+      <p>이 페이지는 김동령이 만든 포트폴리오 데모입니다. 등장하는 인물, 학교, 장소, 연락처는 모두 지어낸 것입니다.</p>
+    </footer>
+  </div>
+</Demo>
+
+<style is:global>
+  :root {
+    --paper: #f5f1ea; --paper-2: #ece5d8; --card: #fbf9f5; --ink: #2f2a25; --ink-2: #5d554b; --muted: #8b8174;
+    --sage: #7f8f7a; --sage-d: #5b6a57; --rose: #b48a80; --gold: #a8895c; --line: rgba(47, 42, 37, .13);
+    --serif: 'Nanum Myeongjo', 'AppleMyungjo', 'Noto Serif KR', 'Source Han Serif K', 'Batang', 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.8 var(--sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+  body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+    background: radial-gradient(1200px 600px at 85% -10%, #e9dfd0 0, transparent 60%), radial-gradient(900px 600px at -10% 40%, #e6e8df 0, transparent 60%); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .mm { position: relative; z-index: 1; }
+
+  /* top bar */
+  .mm-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 20px; padding: 12px clamp(16px, 4vw, 40px);
+    background: rgba(245, 241, 234, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .mm-brand { font-family: var(--serif); font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .mm-brand span { font-family: var(--sans); font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; letter-spacing: .04em; }
+  .mm-top nav { display: flex; gap: 4px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
+  .mm-top nav::-webkit-scrollbar { display: none; }
+  .mm-top nav a { padding: 6px 12px; border-radius: 99px; font-size: 14px; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
+  .mm-top nav a:hover, .mm-top nav a.on { background: rgba(127, 143, 122, .15); color: var(--sage-d); }
+  .mm-petal-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: transparent; font-size: 13px; color: var(--ink-2); cursor: pointer; white-space: nowrap; transition: all .2s; }
+  .mm-petal-toggle svg { width: 14px; height: 14px; fill: none; stroke: var(--rose); stroke-width: 1.6; transition: fill .2s; }
+  .mm-petal-toggle[aria-pressed='true'] { background: #efe0da; border-color: #dcc0b8; color: #7f5a51; }
+  .mm-petal-toggle[aria-pressed='true'] svg { fill: var(--rose); }
+  .mm-petal-toggle:disabled { opacity: .55; cursor: not-allowed; }
+  @media (max-width: 820px) {
+    .mm-top { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px 8px; }
+    .mm-top nav { order: 3; width: 100%; margin: 0 -16px; padding: 0 12px; }
+    .mm-petal-toggle { margin-left: auto; }
+  }
+  .mm-petals { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+
+  /* hero */
+  .mm-hero { max-width: 1080px; margin: 0 auto; padding: clamp(40px, 8vw, 96px) clamp(20px, 5vw, 40px) clamp(48px, 8vw, 96px);
+    display: grid; grid-template-columns: minmax(240px, 380px) 1fr; gap: clamp(32px, 6vw, 80px); align-items: center; }
+  .mm-portrait svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 24px 40px rgba(90, 70, 50, .14)); }
+  .mm-kicker { margin: 0 0 12px; color: var(--sage-d); font-size: 15px; letter-spacing: .02em; }
+  .mm-hero h1 { margin: 0; font-family: var(--serif); font-weight: 700; line-height: 1.2; }
+  .mm-ko { display: block; font-size: clamp(40px, 7vw, 64px); letter-spacing: .04em; }
+  .mm-hanja { display: block; margin-top: 6px; font-size: clamp(16px, 2vw, 20px); font-weight: 400; color: var(--muted); letter-spacing: .5em; }
+  .mm-dates { display: flex; align-items: center; gap: 14px; margin: 22px 0 28px; font-family: var(--serif); font-size: 18px; color: var(--ink-2); }
+  .mm-dates i { display: block; width: 40px; height: 1px; background: var(--gold); }
+  .mm-hero blockquote { margin: 0 0 32px; padding: 4px 0 4px 20px; border-left: 2px solid var(--rose); font-family: var(--serif); font-size: clamp(17px, 2vw, 20px); line-height: 1.9; color: var(--ink-2); }
+  @media (max-width: 720px) {
+    .mm-hero { grid-template-columns: 1fr; text-align: center; }
+    .mm-portrait { max-width: 260px; margin: 0 auto; }
+    .mm-dates { justify-content: center; }
+    .mm-hero blockquote { border-left: 0; padding: 0; }
+  }
+
+  .mm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border: 0; border-radius: 99px; background: var(--sage-d); color: #fbf9f5; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background .2s, transform .2s; }
+  .mm-btn:hover { background: #4b5948; }
+  .mm-btn:active { transform: scale(.98); }
+  .mm-btn-ghost { background: transparent; color: var(--sage-d); border: 1px solid #c4cbbd; padding: 9px 18px; font-size: 14px; }
+  .mm-btn-ghost:hover { background: rgba(127, 143, 122, .12); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  /* sections */
+  .mm-section { max-width: 1080px; margin: 0 auto; padding: clamp(56px, 9vw, 110px) clamp(20px, 5vw, 40px); border-top: 1px solid var(--line); }
+  .mm-head { text-align: center; margin-bottom: clamp(32px, 5vw, 56px); }
+  .mm-eyebrow { margin: 0 0 8px; font-size: 13px; letter-spacing: .28em; color: var(--gold); }
+  .mm-head h2 { margin: 0; font-family: var(--serif); font-size: clamp(26px, 4vw, 36px); font-weight: 700; line-height: 1.4; }
+  .mm-sub { margin: 12px auto 0; max-width: 520px; color: var(--muted); font-size: 15px; }
+
+  .mm-story-body { max-width: 680px; margin: 0 auto; color: var(--ink-2); font-size: 17px; line-height: 2; }
+  .mm-story-body p { margin: 0 0 1.2em; }
+  .mm-lead { font-family: var(--serif); font-size: clamp(19px, 2.4vw, 22px); color: var(--ink); line-height: 1.9; }
+  .mm-sign { text-align: right; font-family: var(--serif); color: var(--muted); }
+
+  /* timeline */
+  .tl { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: clamp(20px, 4vw, 40px); box-shadow: 0 20px 60px -30px rgba(80, 60, 40, .25); }
+  .tl-rail-wrap { overflow-x: auto; margin: 0 -8px; padding: 0 8px 6px; scrollbar-width: thin; }
+  .tl-rail { position: relative; display: flex; justify-content: space-between; min-width: 640px; padding-top: 4px; }
+  .tl-line { position: absolute; left: 22px; right: 22px; top: 15px; height: 2px; background: var(--paper-2); border-radius: 2px; }
+  .tl-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--sage), var(--gold)); border-radius: 2px; transition: width .6s cubic-bezier(.2, .7, .2, 1); }
+  .tl-dot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 46px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .tl-dot i { width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; background: var(--card); border: 2px solid #cfc6b6; transition: all .3s; }
+  .tl-dot.past i { border-color: var(--sage); background: var(--sage); }
+  .tl-dot[aria-selected='true'] { color: var(--ink); font-weight: 700; }
+  .tl-dot[aria-selected='true'] i { width: 20px; height: 20px; margin-top: 0; border-color: var(--gold); background: var(--card); box-shadow: 0 0 0 5px rgba(168, 137, 92, .18); }
+  .tl-dot:hover i { border-color: var(--gold); }
+  .tl-stage { position: relative; margin-top: 28px; min-height: 220px; }
+  .tl-panel { display: grid; grid-template-columns: 140px 1fr; gap: 32px; align-items: center; padding: 8px 4px 56px; animation: tlIn .5s cubic-bezier(.2, .7, .2, 1); }
+  .tl-panel[hidden] { display: none; }
+  @keyframes tlIn { from { opacity: 0; transform: translateY(10px); } }
+  .tl-glyph { width: 140px; height: 140px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; }
+  .tl-glyph svg { width: 100px; height: 100px; }
+  .tl-year { margin: 0; font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--sage-d); line-height: 1.1; }
+  .tl-year small { margin-left: 10px; font-family: var(--sans); font-size: 14px; font-weight: 500; color: var(--muted); }
+  .tl-panel h3 { margin: 6px 0 10px; font-family: var(--serif); font-size: 22px; }
+  .tl-panel p:last-child { margin: 0; color: var(--ink-2); max-width: 560px; }
+  .tl-nav { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tl-nav button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); cursor: pointer; transition: background .2s; }
+  .tl-nav button:hover:not(:disabled) { background: var(--paper-2); }
+  .tl-nav button:disabled { opacity: .35; cursor: default; }
+  @media (max-width: 600px) {
+    .tl-panel { grid-template-columns: 1fr; gap: 16px; text-align: center; }
+    .tl-glyph { width: 110px; height: 110px; margin: 0 auto; }
+    .tl-glyph svg { width: 80px; height: 80px; }
+    .tl-panel p:last-child { margin: 0 auto; }
+    .tl-nav { left: 0; justify-content: center; }
+  }
+
+  /* memories */
+  .mem-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: clamp(16px, 2.5vw, 28px); }
+  .mem-card { display: block; width: 100%; padding: 12px 12px 18px; border: 0; border-radius: 6px; background: #fdfcf9; text-align: left; cursor: pointer;
+    box-shadow: 0 1px 2px rgba(60, 45, 30, .08), 0 14px 30px -18px rgba(60, 45, 30, .3); transition: transform .35s cubic-bezier(.2, .7, .2, 1), box-shadow .35s; }
+  .mem-card:hover { transform: translateY(-4px) rotate(-.4deg); box-shadow: 0 2px 4px rgba(60, 45, 30, .08), 0 24px 40px -20px rgba(60, 45, 30, .35); }
+  .mem-art { display: block; border-radius: 3px; overflow: hidden; aspect-ratio: 4 / 3; }
+  .mem-art svg { width: 100%; height: 100%; display: block; }
+  .mem-cap { display: grid; gap: 2px; padding: 14px 6px 0; }
+  .mem-cap b { font-size: 12px; letter-spacing: .14em; color: var(--gold); font-weight: 600; }
+  .mem-cap strong { font-family: var(--serif); font-size: 18px; }
+  .mem-cap span { font-size: 14px; color: var(--muted); }
+  .mem-dialog { width: min(880px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); overflow: auto; box-shadow: 0 40px 100px rgba(30, 20, 10, .35); }
+  .mem-dialog[open] { display: grid; grid-template-columns: 1.3fr 1fr; animation: dlgIn .35s cubic-bezier(.2, .7, .2, 1); }
+  .mem-dialog::backdrop { background: rgba(40, 34, 28, .55); backdrop-filter: blur(3px); }
+  @keyframes dlgIn { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+  .mem-d-art svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .mem-d-text { padding: 36px 32px 28px; display: flex; flex-direction: column; }
+  .mem-d-year { margin: 0; color: var(--gold); letter-spacing: .14em; font-size: 13px; }
+  .mem-d-text h3 { margin: 4px 0 16px; font-family: var(--serif); font-size: 26px; }
+  .mem-d-text p:not(.mem-d-year) { margin: 0; color: var(--ink-2); line-height: 1.95; }
+  .mem-d-nav { margin-top: auto; padding-top: 24px; display: flex; justify-content: space-between; gap: 8px; }
+  .mem-d-nav button { border: 0; background: none; padding: 6px 0; color: var(--sage-d); font-size: 14px; cursor: pointer; }
+  .mem-d-close { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(251, 249, 245, .9); font-size: 22px; line-height: 1; cursor: pointer; }
+  @media (max-width: 700px) { .mem-dialog[open] { grid-template-columns: 1fr; } .mem-d-text { padding: 24px 22px; } }
+
+  /* tribute */
+  .altar { max-width: 760px; margin: 0 auto; text-align: center; }
+  .altar-scene { position: relative; height: 230px; margin: 0 auto 28px; border-radius: 22px; overflow: hidden;
+    background: radial-gradient(420px 200px at 50% 100%, rgba(242, 196, 122, .25), transparent 70%), linear-gradient(#3a3631, #2b2824); box-shadow: inset 0 0 60px rgba(0, 0, 0, .35); }
+  .altar-scene::before { content: ''; position: absolute; inset: 0; background: radial-gradient(calc(120px + var(--glow, 0) * 18px) 120px at 50% 62%, rgba(255, 208, 140, calc(.08 + var(--glow, 0) * .015)), transparent 70%); transition: background 1s; }
+  .altar-cloth { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; background: linear-gradient(#ece5d8, #d9cfbe); }
+  .altar-cloth::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: rgba(0, 0, 0, .12); }
+  .altar-candles { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 14px; z-index: 2; }
+  .candle { position: relative; width: 14px; height: var(--h, 56px); border-radius: 3px 3px 2px 2px; background: linear-gradient(90deg, #efe6d6, #fffaf0 40%, #e6dccb); }
+  .candle::after { content: ''; position: absolute; left: 50%; top: -6px; width: 1.5px; height: 7px; background: #3a3229; transform: translateX(-50%); }
+  .flame { position: absolute; left: 50%; bottom: calc(100% + 4px); width: 10px; height: 20px; margin-left: -5px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+    background: radial-gradient(ellipse at 50% 80%, #fff 0, #ffe9a8 30%, #f6b052 70%, rgba(246, 120, 40, 0) 100%); transform-origin: 50% 100%; animation: flick 1.6s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px rgba(255, 190, 90, .9)); }
+  .flame::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%; background: radial-gradient(rgba(255, 200, 110, .28), transparent 65%); }
+  .candle.new .flame { animation: ignite .9s ease-out, flick 1.6s ease-in-out .9s infinite alternate; }
+  .candle.new { animation: rise .6s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes flick { 0% { transform: scale(1, 1) rotate(-1deg); } 50% { transform: scale(.94, 1.06) rotate(1.5deg); } 100% { transform: scale(1.03, .95) rotate(-.5deg); } }
+  @keyframes ignite { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.25, 1.35); opacity: 1; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  .altar-flowers { position: absolute; left: 0; right: 0; bottom: 8px; height: 90px; z-index: 3; }
+  .altar-flowers .fl { position: absolute; bottom: 0; width: 34px; transform-origin: 50% 100%; transform: rotate(var(--r)); }
+  .altar-flowers .fl svg { width: 100%; display: block; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .18)); }
+  .altar-flowers .fl.new { animation: lay .9s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes lay { from { opacity: 0; transform: translateY(-50px) rotate(calc(var(--r) - 20deg)); } }
+  .altar-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .tribute-btn { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); text-align: left; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .tribute-btn:hover { transform: translateY(-2px); border-color: #d3c6b1; box-shadow: 0 14px 30px -18px rgba(80, 60, 40, .4); }
+  .tribute-btn b { display: block; font-size: 16px; }
+  .tribute-btn small { display: block; color: var(--muted); font-size: 13px; }
+  .tribute-btn small span { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 600; }
+  .tb-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--paper); }
+  .tb-icon svg { width: 24px; height: 36px; }
+  .candle-icon i { position: relative; width: 8px; height: 20px; margin-top: 10px; border-radius: 2px; background: #e4d9c6; }
+  .candle-icon i::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 8px; height: 12px; margin-left: -4px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%; background: #f0b45a; }
+  .altar-note { min-height: 1.8em; margin: 18px 0 0; color: var(--muted); font-family: var(--serif); }
+  @media (max-width: 560px) { .altar-actions { grid-template-columns: 1fr; } .altar-scene { height: 200px; } }
+
+  /* guestbook */
+  .gb { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 48px); align-items: start; }
+  .gb-form { position: sticky; top: 90px; display: grid; gap: 16px; padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+  .gb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .gb-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .gb-form label em { font-style: normal; font-weight: 400; color: var(--muted); }
+  .gb-form input, .gb-form select, .gb-form textarea { width: 100%; padding: 11px 14px; border: 1px solid #d9d0c1; border-radius: 10px; background: #fff; font-weight: 400; font-size: 15px; transition: border-color .2s, box-shadow .2s; }
+  .gb-form textarea { resize: vertical; min-height: 110px; line-height: 1.7; }
+  .gb-form input:focus, .gb-form select:focus, .gb-form textarea:focus { outline: none; border-color: var(--sage); box-shadow: 0 0 0 3px rgba(127, 143, 122, .2); }
+  .gb-form [aria-invalid='true'] { border-color: #b9675c; }
+  .gb-foot { display: flex; align-items: center; justify-content: space-between; }
+  .gb-counter { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .gb-error { margin: -4px 0 0; min-height: 0; color: #a2564c; font-size: 14px; }
+  .gb-error:empty { display: none; }
+  .demo-note { display: flex; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 10px; background: #f1ece2; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+  .demo-note svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--gold); }
+  .gb-total { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  .gb-total span { font-weight: 700; color: var(--ink); }
+  .gb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .gb-item { position: relative; padding: 22px 24px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+  .gb-item.new { animation: rise .6s cubic-bezier(.2, .7, .2, 1); border-color: #cdd4c6; }
+  .gb-item header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+  .gb-item strong { font-family: var(--serif); font-size: 17px; }
+  .gb-rel { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: rgba(127, 143, 122, .14); color: var(--sage-d); }
+  .gb-item time { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .gb-item p { margin: 0; color: var(--ink-2); white-space: pre-line; line-height: 1.85; }
+  .gb-del { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  @media (max-width: 860px) { .gb { grid-template-columns: 1fr; } .gb-form { position: static; } }
+  @media (max-width: 460px) { .gb-row { grid-template-columns: 1fr; } .gb-form { padding: 20px; } }
+
+  /* service */
+  .svc { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+  .svc-card { position: relative; padding: 28px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+  .svc-next { border-color: #cfd6c8; box-shadow: 0 20px 50px -30px rgba(80, 100, 70, .45); }
+  .svc-done { background: transparent; }
+  .svc-tag { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 99px; font-size: 12px; background: var(--paper-2); color: var(--muted); }
+  .svc-next .svc-tag { background: rgba(127, 143, 122, .18); color: var(--sage-d); }
+  .svc-card h3 { margin: 0 0 16px; font-family: var(--serif); font-size: 22px; }
+  .svc-card dl { margin: 0; display: grid; gap: 10px; }
+  .svc-card dl div { display: grid; grid-template-columns: 48px 1fr; gap: 12px; }
+  .svc-card dt { color: var(--muted); font-size: 14px; }
+  .svc-card dd { margin: 0; }
+  .svc-text { margin: 18px 0 0; color: var(--ink-2); font-size: 15px; }
+  .svc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .svc-toast { min-height: 1.6em; margin: 10px 0 0; font-size: 13px; color: var(--sage-d); }
+  .svc-wish { grid-column: 1 / -1; padding: 28px; text-align: center; font-family: var(--serif); font-size: 17px; color: var(--ink-2); line-height: 2; }
+  .svc-wish p { margin: 0; }
+  @media (max-width: 760px) { .svc { grid-template-columns: 1fr; } }
+
+  .mm-foot { padding: 40px 20px 90px; text-align: center; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+
+  /* reveal on scroll */
+  .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .9s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms), transform .9s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .js .reveal { opacity: 1; transform: none; transition: none; }
+    .flame, .candle.new .flame, .candle.new, .altar-flowers .fl.new, .tl-panel, .gb-item.new, .mem-dialog[open] { animation: none !important; }
+  }
+</style>
+
+<script>
+  import { initMemorial } from '../../portfolio/memorial/main';
+  initMemorial();
+</script>

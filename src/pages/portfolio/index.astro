@@ -1,0 +1,51 @@
+---
+// Portfolio gallery: one card per demo. Each demo is a stand-alone site for a fictional client.
+import Base from '../../layouts/Base.astro';
+import { DEMOS } from '../../data/portfolio';
+---
+<Base title="Portfolio" description="Working demos of sites, apps, games and interactive pieces I can build for you — all made for fictional clients so you can try them.">
+  <section class="wrap">
+    <div class="page-head">
+      <h1>Portfolio</h1>
+      <p>Working demos made for fictional clients: homepages, invitations, memorials, 3D product pages, games, apps and data sites. Open any of them and try it — then tell me what you would like built.</p>
+      <p class="cta">
+        <a class="btn blue" href="/contact/">Get in touch</a>
+        <a class="btn dark" href="/work/">What I take on</a>
+      </p>
+    </div>
+
+    <ul class="demos">
+      {DEMOS.map((d) => (
+        <li>
+          <a href={`/portfolio/${d.slug}/`}>
+            <div class="thumb"><img src={`/portfolio/thumbs/${d.slug}.jpg`} alt="" loading="lazy" width="1200" height="750" /></div>
+            <div class="body">
+              <span class="kind">{d.kind}</span>
+              <h2>{d.title}</h2>
+              <p>{d.summary}</p>
+              <ul class="tech">{d.tech.map((t) => <li>{t}</li>)}</ul>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <p class="note">All names, places, numbers and messages in these demos are made up. Nothing you type into them is sent anywhere; some demos remember it in your own browser only.</p>
+  </section>
+</Base>
+
+<style>
+  .cta { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; margin-top: 1.6rem !important; }
+  .demos { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+  .demos > li > a { display: flex; flex-direction: column; height: 100%; border-radius: var(--radius); background: var(--card); overflow: hidden; color: inherit; text-decoration: none; transition: transform 0.2s ease; }
+  .demos > li > a:hover { transform: translateY(-3px); }
+  .thumb { aspect-ratio: 16 / 10; background: var(--line); overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .body { padding: 1.1rem 1.3rem 1.3rem; }
+  .kind { font-size: 0.82rem; font-weight: 600; color: #2f7bff; }
+  h2 { font-size: 1.25rem; letter-spacing: -0.02em; margin: 0.2rem 0 0; }
+  .body > p { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.95rem; }
+  .tech { list-style: none; padding: 0; margin: 0.8rem 0 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .tech li { font-size: 0.78rem; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--bg); color: var(--muted); }
+  .note { text-align: center; color: var(--muted); font-size: 0.9rem; max-width: 36rem; margin: 2.2rem auto 0; }
+</style>

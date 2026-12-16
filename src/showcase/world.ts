@@ -329,7 +329,7 @@ export function startShowcase(stage: HTMLElement, canvas: HTMLCanvasElement, pro
     label.position.set(p.x, p.labelY, p.z);
     scene.add(label);
   }
-  const title = makeLabel('Kim Dongryeong', 'Inner ring: projects · Towers: work with me', '#3d6fd8');
+  const title = makeLabel('Kim Dongryeong', 'Inner ring: projects · Towers: portfolio', '#3d6fd8');
   title.position.set(CENTER + 0.5, PLAZA_Y + 9, CENTER + 0.5);
   scene.add(title);
 

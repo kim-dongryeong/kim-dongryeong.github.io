@@ -1,0 +1,295 @@
+---
+import Demo from '../../layouts/Demo.astro';
+import { FLOORS, PLAN, WALLS, area, exclusiveArea, fmt, serviceArea, toPyeong } from '../../portfolio/floor-plan/plan';
+
+const title = '하람 리버하임 84A — 사이버 모델하우스';
+const description = '같은 평면 데이터로 2D 평면도와 3D 모형, 1인칭 둘러보기를 함께 보여 주는 아파트 평면 뷰어 데모입니다.';
+const excl = exclusiveArea();
+const serv = serviceArea();
+const rooms = PLAN.rooms;
+const beds = rooms.filter((r) => r.kind === 'bed').length;
+const baths = rooms.filter((r) => r.kind === 'wet').length;
+const floorSwatch: Record<string, string> = {
+  oak: 'repeating-linear-gradient(0deg, #d6b284 0 7px, #c9a070 7px 8px, #dcb98c 8px 15px, #c49b6c 15px 16px)',
+  walnut: 'repeating-linear-gradient(0deg, #7a543a 0 7px, #5c3e2a 7px 8px, #86603f 8px 15px, #5c3e2a 15px 16px)',
+  chevron: 'repeating-linear-gradient(45deg, #e2c498 0 6px, #c9a676 6px 7px), #e2c498',
+  tile: 'linear-gradient(#bdb9b3 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, #bdb9b3 1px, transparent 1px) 0 0 / 14px 14px, #e2dfda',
+};
+---
+<Demo title={title} description={description} lang="ko">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><path d="M4 26V13L16 5l12 8v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11 26v-8h10v8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+      </span>
+      <div>
+        <b>하람 리버하임</b>
+        <small>사이버 모델하우스</small>
+      </div>
+    </div>
+    <nav aria-label="타입 선택">
+      <a href="#" class="type">59A</a>
+      <a href="#" class="type" aria-current="page">84A</a>
+      <a href="#" class="type">84B</a>
+      <a href="#" class="type">114</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="viewer" id="viewer" data-view="2d" aria-label="평면 뷰어">
+      <div class="tabs" id="tabs" role="tablist" aria-label="보기 방식">
+        <button type="button" role="tab" data-view-btn="2d" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h9V3M12 12v9"/></svg>2D 평면도
+        </button>
+        <button type="button" role="tab" data-view-btn="3d" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>3D 모형
+        </button>
+        <button type="button" role="tab" data-view-btn="walk" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m8 22 3-7 3 3v4M10 9l3-2 2 4 3 1M11 15l-1-5-3 3"/></svg>걸어보기
+        </button>
+      </div>
+
+      <div class="plan2d" id="plan2d"></div>
+
+      <div class="view3d" id="view3d">
+        <canvas id="canvas3d" aria-label="84A 타입 3D 모형. 드래그해서 돌리고, 휠이나 두 손가락으로 확대합니다."></canvas>
+        <div class="labels3d" id="labels3d" aria-hidden="true"></div>
+        <div class="spinner" aria-hidden="true"><span></span>3D 모형을 준비하고 있어요</div>
+        <button type="button" class="home-btn" id="btn-home" aria-label="처음 시점으로">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        </button>
+        <p class="walk-hint">드래그해서 둘러보고, 바닥을 누르면 그 자리로 이동합니다 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></p>
+        <div class="minimap" id="minimap" aria-hidden="true"></div>
+        <div class="tour" id="tour">
+          <button type="button" id="tour-prev" aria-label="이전 장소">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <button type="button" id="tour-play" class="play" aria-label="투어 재생">
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+          </button>
+          <button type="button" id="tour-next" aria-label="다음 장소">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          <div class="tour-text">
+            <small id="tour-step">1 / 7</small>
+            <p id="tour-text" aria-live="polite">현관에서 출발합니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="room-info" id="room-info" aria-live="polite"></div>
+    </section>
+
+    <aside class="side" aria-label="평면 정보">
+      <p class="eyebrow">아파트 · 84A 타입 · 남향 3베이</p>
+      <h1>{PLAN.name}</h1>
+
+      <dl class="summary">
+        <div><dt>전용면적</dt><dd><b>{fmt(excl)}㎡</b><span>{fmt(toPyeong(excl), 1)}평</span></dd></div>
+        <div><dt>서비스면적</dt><dd><b>{fmt(serv)}㎡</b><span>발코니</span></dd></div>
+        <div><dt>구성</dt><dd><b>방 {beds} · 욕실 {baths}</b><span>드레스룸 포함</span></dd></div>
+      </dl>
+
+      <h2>공간별 면적</h2>
+      <ul class="rooms">
+        {rooms.map((r) => (
+          <li>
+            <button type="button" class="room-row" data-id={r.id} aria-pressed="false">
+              <i style={`background:${r.color}`}></i>
+              <span class="nm">{r.name}{!r.exclusive && <em>서비스</em>}</span>
+              <span class="m2">{fmt(area(r))}㎡</span>
+              <span class="py">{fmt(toPyeong(area(r)), 1)}평</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p class="note">면적은 벽 중심선 기준입니다. 1평 = 3.3058㎡로 계산했습니다.</p>
+
+      <h2>마감재 <small>3D 모형에 바로 반영돼요</small></h2>
+      <div class="opt-head"><span>바닥재</span><b id="sel-floor">내추럴 오크</b></div>
+      <div class="floors" role="radiogroup" aria-label="바닥재">
+        {FLOORS.map((f, i) => (
+          <button type="button" role="radio" data-floor={f.id} aria-checked={i === 0 ? 'true' : 'false'}>
+            <i style={`background:${floorSwatch[f.id]}`}></i>
+            <b>{f.name}</b>
+            <small>{f.sub}</small>
+          </button>
+        ))}
+      </div>
+      <div class="opt-head"><span>벽 색상</span><b id="sel-wall">퓨어 화이트</b></div>
+      <div class="walls" role="radiogroup" aria-label="벽 색상">
+        {WALLS.map((w, i) => (
+          <button type="button" role="radio" data-wall={w.id} aria-checked={i === 0 ? 'true' : 'false'} aria-label={w.name} title={w.name} style={`--c:${w.color}`}></button>
+        ))}
+      </div>
+
+      <h2>3D 보기 설정</h2>
+      <div class="toggles">
+        <button type="button" role="switch" id="opt-cut" aria-checked="false"><span>벽 낮춰서 보기</span><i></i></button>
+        <button type="button" role="switch" id="opt-zone" aria-checked="false"><span>바닥을 공간별 색으로</span><i></i></button>
+      </div>
+
+      <p class="fineprint">하람 리버하임은 이 데모를 위해 만든 가상의 단지입니다. 평면도와 3D 모형은 같은 평면 데이터 하나로 코드에서 함께 만들어집니다.</p>
+    </aside>
+  </main>
+
+  <script>
+    import { initFloorPlan } from '../../portfolio/floor-plan/main';
+    initFloorPlan();
+  </script>
+
+  <style is:global>
+    :root {
+      --ink: #20242a; --muted: #69707a; --line: #e3e6ea; --bg: #f3f4f6; --card: #ffffff; --accent: #2f6b5a;
+      --font: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid #3b6fd8; outline-offset: 2px; }
+
+    .top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 62px; padding: 0 clamp(16px, 3vw, 32px); background: rgba(255,255,255,0.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand .mark { color: var(--accent); display: grid; }
+    .brand b { display: block; font-size: 16px; letter-spacing: -0.01em; }
+    .brand small { display: block; font-size: 11.5px; color: var(--muted); }
+    .top nav { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #eef0f2; }
+    .type { padding: 6px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; }
+    .type[aria-current] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: calc(100vh - 62px); }
+    .viewer { position: sticky; top: 62px; height: calc(100vh - 62px); overflow: hidden; background: #f7f6f3; }
+    .tabs { position: absolute; z-index: 5; left: 50%; top: 16px; transform: translateX(-50%); display: flex; gap: 3px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 4px 18px rgba(20,30,40,0.12); }
+    .tabs button { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 8px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+    .tabs button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .tabs button[aria-selected='true'] { background: var(--ink); color: #fff; }
+
+    .plan2d { position: absolute; inset: 0; padding: 72px 24px 24px; }
+    .plan-svg { display: block; width: 100%; height: 100%; overflow: visible; font-family: var(--font); }
+    .plan-svg.mini { height: auto; }
+    .plan-svg .room { cursor: pointer; outline: none; }
+    .plan-svg .room rect { fill-opacity: 0.55; transition: fill-opacity 0.2s; }
+    .plan-svg .room.hot rect, .plan-svg .room:focus-visible rect { fill-opacity: 1; }
+    .plan-svg .room.pinned rect { fill-opacity: 1; stroke: #e08a1e; stroke-width: 0.05; }
+    .plan-svg .lbl-name { font-weight: 700; fill: #2b2d31; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 0.06px; stroke-linejoin: round; }
+    .plan-svg .lbl-area { fill: #5d636b; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 0.05px; stroke-linejoin: round; font-variant-numeric: tabular-nums; }
+    .plan-svg .label.hot .lbl-name { fill: #000; }
+    .plan-svg .dim { fill: #8d8478; font-variant-numeric: tabular-nums; }
+    .plan-svg.mini .room rect { fill-opacity: 0.85; }
+    .plan-svg.mini .room.hot rect { fill: #ffd27a; }
+
+    .view3d { position: absolute; inset: 0; display: none; }
+    .viewer[data-view='3d'] .view3d, .viewer[data-view='walk'] .view3d { display: block; }
+    .viewer[data-view='3d'] .plan2d, .viewer[data-view='walk'] .plan2d { display: none; }
+    .view3d canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+    .spinner { position: absolute; inset: 0; display: none; place-items: center; align-content: center; gap: 12px; font-size: 13px; color: var(--muted); background: #eef0f2; }
+    .spinner span { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(0,0,0,0.08); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+    .viewer.loading3d .spinner { display: grid; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .labels3d { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.3s; }
+    .labels3d.hidden { opacity: 0; }
+    .label3d { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; padding: 4px 9px; border-radius: 9px; background: rgba(255,255,255,0.86); box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 12px; line-height: 1.25; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+    .label3d span { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .label3d.hot { background: var(--ink); color: #fff; }
+    .label3d.hot span { color: rgba(255,255,255,0.75); }
+
+    .home-btn { position: absolute; right: 16px; top: 16px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 12px; background: rgba(255,255,255,0.92); box-shadow: 0 4px 14px rgba(20,30,40,0.12); cursor: pointer; }
+    .home-btn svg, .tour svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .viewer[data-view='walk'] .home-btn { display: none; }
+
+    .walk-hint { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); margin: 0; padding: 7px 14px; border-radius: 99px; background: rgba(20,24,30,0.6); color: #fff; font-size: 12.5px; white-space: nowrap; display: none; pointer-events: none; }
+    .walk-hint kbd { display: inline-block; min-width: 18px; margin-left: 3px; padding: 0 4px; border-radius: 4px; background: rgba(255,255,255,0.2); font: 600 11px/18px var(--font); text-align: center; }
+    .minimap { position: absolute; right: 16px; top: 16px; width: 180px; padding: 8px; border-radius: 14px; background: rgba(255,255,255,0.9); box-shadow: 0 4px 18px rgba(20,30,40,0.14); display: none; }
+    .minimap svg { display: block; width: 100%; height: auto; }
+    .tour { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); display: none; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; border-radius: 18px; background: rgba(255,255,255,0.94); box-shadow: 0 8px 28px rgba(20,30,40,0.18); }
+    .tour button { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 12px; background: #f0f2f4; cursor: pointer; }
+    .tour .play { background: var(--ink); color: #fff; }
+    .tour .play svg.i-play { fill: currentColor; stroke: none; }
+    .tour .i-pause { display: none; }
+    .tour.playing .i-pause { display: block; }
+    .tour.playing .i-play { display: none; }
+    .tour-text { margin-left: 6px; min-width: 0; }
+    .tour-text small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .tour-text p { margin: 1px 0 0; font-size: 13.5px; line-height: 1.45; }
+    .viewer[data-view='walk'] .walk-hint, .viewer[data-view='walk'] .minimap { display: block; }
+    .viewer[data-view='walk'] .tour { display: flex; }
+
+    .room-info { position: absolute; left: 16px; bottom: 16px; z-index: 4; display: flex; gap: 12px; max-width: min(360px, calc(100% - 32px)); padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.95); box-shadow: 0 8px 28px rgba(20,30,40,0.16); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+    .room-info.show { opacity: 1; transform: none; }
+    .room-info .dot { flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+    .room-info h3 { margin: 0; font-size: 16px; }
+    .room-info h3 em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); padding: 1px 6px; border-radius: 6px; background: #eef0f2; vertical-align: 2px; }
+    .room-info p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: #4c535c; }
+    .room-info .nums { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .room-info .nums span { color: var(--muted); margin-left: 6px; font-size: 12px; }
+    .viewer[data-view='walk'] .room-info { bottom: 92px; }
+
+    .side { padding: 28px clamp(18px, 2.4vw, 30px) 80px; background: var(--card); border-left: 1px solid var(--line); }
+    .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
+    h1 { margin: 0 0 18px; font-size: 26px; letter-spacing: -0.02em; }
+    h2 { margin: 28px 0 10px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; }
+    h2 small { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+    .summary div { padding: 12px; border-radius: 14px; background: #f4f6f5; }
+    .summary dt { font-size: 11.5px; color: var(--muted); }
+    .summary dd { margin: 4px 0 0; display: flex; flex-direction: column; }
+    .summary b { font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    .summary span { font-size: 12px; color: var(--muted); }
+
+    .rooms { list-style: none; margin: 0; padding: 0; }
+    .room-row { width: 100%; display: grid; grid-template-columns: 14px 1fr auto 52px; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; font-size: 13.5px; transition: background 0.15s; }
+    .room-row i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); }
+    .room-row em { font-style: normal; font-size: 10.5px; color: var(--muted); margin-left: 6px; padding: 1px 5px; border-radius: 5px; background: #eef0f2; }
+    .room-row .m2 { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .room-row .py { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; font-size: 12.5px; }
+    .room-row.hot { background: #f2f4f6; }
+    .room-row[aria-pressed='true'] { background: #fff4e2; box-shadow: inset 0 0 0 1.5px #e9a447; }
+    .note { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); }
+
+    .opt-head { display: flex; justify-content: space-between; margin: 14px 0 8px; font-size: 13px; color: var(--muted); }
+    .opt-head b { color: var(--ink); font-weight: 600; }
+    .floors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .floors button { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 8px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; text-align: left; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+    .floors button i { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
+    .floors b { font-size: 13px; }
+    .floors small { font-size: 11px; color: var(--muted); }
+    .floors button[aria-checked='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+    .walls { display: flex; gap: 10px; }
+    .walls button { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); cursor: pointer; }
+    .walls button::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent; }
+    .walls button[aria-checked='true']::after { border-color: var(--ink); }
+
+    .toggles { display: grid; gap: 6px; }
+    .toggles button { display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; border: 0; border-radius: 12px; background: #f4f6f5; cursor: pointer; font-size: 13.5px; text-align: left; }
+    .toggles i { position: relative; width: 38px; height: 22px; border-radius: 11px; background: #cfd4d9; transition: background 0.2s; }
+    .toggles i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.2s; }
+    .toggles button[aria-checked='true'] i { background: var(--accent); }
+    .toggles button[aria-checked='true'] i::after { transform: translateX(16px); }
+    .fineprint { margin-top: 26px; font-size: 11.5px; line-height: 1.6; color: #9aa0a7; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .viewer { position: relative; top: 0; height: min(68svh, 620px); }
+      .side { border-left: 0; border-top: 1px solid var(--line); padding-bottom: 96px; }
+      .plan2d { padding: 64px 8px 8px; }
+    }
+    @media (max-width: 560px) {
+      .top nav .type:not([aria-current]) { display: none; }
+      .tabs { top: 10px; }
+      .tabs button { padding: 8px 10px; font-size: 13px; }
+      .tabs button svg { display: none; }
+      .walk-hint { top: 60px; font-size: 11.5px; }
+      .walk-hint kbd { display: none; }
+      .minimap { width: 112px; top: auto; bottom: 88px; right: 10px; padding: 5px; }
+      .home-btn { top: 60px; right: 10px; }
+      .room-info { left: 10px; bottom: 10px; max-width: calc(100% - 20px); }
+      .viewer[data-view='walk'] .room-info { display: none; }
+      .tour { bottom: 10px; width: calc(100% - 20px); padding-right: 10px; }
+      .tour-text p { font-size: 12.5px; }
+      .summary { grid-template-columns: 1fr 1fr; }
+      .summary div:last-child { grid-column: span 2; }
+    }
+  </style>
+</Demo>

@@ -1,0 +1,840 @@
+---
+import Demo from '../../layouts/Demo.astro';
+import { gallery, spray, flower, leaf } from '../../portfolio/wedding/art';
+
+const title = '하준 ♥ 지아 결혼합니다';
+const description = '2027년 4월 17일 토요일 낮 12시 30분, 가상의 커플 정하준과 윤지아의 모바일 청첩장 데모입니다.';
+
+const WEDDING = { y: 2027, m: 4, d: 17 };
+const first = new Date(WEDDING.y, WEDDING.m - 1, 1);
+const daysInMonth = new Date(WEDDING.y, WEDDING.m, 0).getDate();
+const calCells: (number | null)[] = [...Array(first.getDay()).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+
+const accounts = [
+  {
+    side: '신랑측',
+    key: 'groom',
+    rows: [
+      { role: '신랑', name: '정하준', bank: '○○은행', no: '000-000000-00-001' },
+      { role: '아버지', name: '정민호', bank: '○○은행', no: '000-000000-00-002' },
+      { role: '어머니', name: '김은영', bank: '△△은행', no: '000-00-000000-3' },
+    ],
+  },
+  {
+    side: '신부측',
+    key: 'bride',
+    rows: [
+      { role: '신부', name: '윤지아', bank: '○○은행', no: '000-000000-00-004' },
+      { role: '아버지', name: '윤재석', bank: '□□은행', no: '000-0000-0000-05' },
+      { role: '어머니', name: '박미정', bank: '○○은행', no: '000-000000-00-006' },
+    ],
+  },
+];
+
+const story = [
+  { year: '2021. 봄', text: '친구의 결혼식에서 같은 테이블에 앉았어요. 축가가 나올 때 둘 다 조금 울었던 게 시작이었습니다.' },
+  { year: '2022. 가을', text: '비 오는 날 우산 하나를 나눠 쓰고 걸은 뒤, 사귀자는 말을 꺼냈어요.' },
+  { year: '2026. 겨울', text: '처음 만났던 계절이 다섯 번 돌아오는 동안 함께 웃고, 같은 집을 꿈꾸게 되었습니다.' },
+  { year: '2027. 봄', text: '이제 평생을 약속하려 합니다. 그 자리에 함께해 주세요.' },
+];
+
+const coverSvg = gallery[8].svg;
+---
+<Demo title={title} description={description}>
+  <div class="wd">
+    <aside class="wd-side left" aria-hidden="true"><p>HAJUN &amp; JIA</p><p>2027 · 04 · 17</p></aside>
+    <aside class="wd-side right" aria-hidden="true"><p>휴대폰으로 열면 더 예쁘게 보여요</p></aside>
+    <canvas class="wd-petals" data-petals aria-hidden="true"></canvas>
+    <main class="wd-col">
+
+      <section class="wd-cover" data-cover>
+        <div class="wd-spray tl" set:html={spray()} />
+        <div class="wd-spray br" set:html={spray(true)} />
+        <p class="wd-cover-top">WE ARE GETTING MARRIED</p>
+        <div class="wd-arch"><div class="wd-arch-in" set:html={coverSvg} /></div>
+        <h1 class="wd-names"><span>정하준</span><i>&amp;</i><span>윤지아</span></h1>
+        <p class="wd-cover-date">2027. 04. 17. 토요일 낮 12시 30분</p>
+        <p class="wd-cover-venue">라온가든 웨딩홀 3층 소담홀</p>
+        <div class="wd-scroll" aria-hidden="true"><span></span></div>
+      </section>
+
+      <section class="wd-sec wd-invite">
+        <p class="wd-kicker" data-r>INVITATION</p>
+        <h2 class="wd-h2" data-r>소중한 분들을 초대합니다</h2>
+        <div class="wd-flower-div" aria-hidden="true" data-r set:html={`<svg viewBox="0 0 120 30">${leaf(44, 18, 22, -70)}${leaf(76, 18, 22, 70)}${flower(60, 14, 14, '#f3c1c6', '#f1d9a0')}</svg>`} />
+        <p class="wd-poem" data-r>
+          봄바람이 꽃잎을 데려오듯<br />
+          서로에게 스며든 두 사람이<br />
+          이제 한 길을 함께 걸어가려 합니다.<br /><br />
+          서툴지만 다정하게,<br />
+          오래도록 서로의 편이 되겠습니다.<br />
+          저희의 첫걸음을 따뜻한 눈길로<br />
+          지켜봐 주시면 감사하겠습니다.
+        </p>
+        <div class="wd-parents" data-r>
+          <p><span>정민호 · 김은영</span><small>의 장남</small><b>하준</b></p>
+          <p><span>윤재석 · 박미정</span><small>의 장녀</small><b>지아</b></p>
+        </div>
+        <button type="button" class="wd-btn wd-btn-line" data-contact-open data-r>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+          연락하기
+        </button>
+      </section>
+
+      <section class="wd-sec wd-couple">
+        <p class="wd-kicker" data-r>GROOM &amp; BRIDE</p>
+        <h2 class="wd-h2" data-r>저희를 소개합니다</h2>
+        <div class="wd-pair">
+          <article class="wd-person" data-r>
+            <div class="wd-avatar groom" aria-hidden="true"><span>하준</span></div>
+            <p class="wd-role">신랑</p>
+            <h3>정하준</h3>
+            <p>주말마다 드립 커피를 내리는 소프트웨어 개발자. 지아의 웃음소리를 세상에서 제일 좋아합니다.</p>
+          </article>
+          <article class="wd-person" data-r>
+            <div class="wd-avatar bride" aria-hidden="true"><span>지아</span></div>
+            <p class="wd-role">신부</p>
+            <h3>윤지아</h3>
+            <p>꽃과 그림을 사랑하는 초등학교 선생님. 하준이 내려 주는 커피로 아침을 시작해요.</p>
+          </article>
+        </div>
+        <ol class="wd-story">
+          {story.map((s) => <li data-r><b>{s.year}</b><p>{s.text}</p></li>)}
+        </ol>
+      </section>
+
+      <section class="wd-sec wd-date">
+        <p class="wd-kicker" data-r>WEDDING DAY</p>
+        <h2 class="wd-h2" data-r>2027년 4월 17일 토요일<br /><small>낮 12시 30분</small></h2>
+        <div class="wd-cal" data-r>
+          <p class="wd-cal-title">April</p>
+          <div class="wd-cal-grid">
+            {['일', '월', '화', '수', '목', '금', '토'].map((d, i) => <span class={`dow ${i === 0 ? 'sun' : ''}`}>{d}</span>)}
+            {calCells.map((c, i) => (
+              <span class={[c === WEDDING.d ? 'day the' : 'day', i % 7 === 0 ? 'sun' : ''].join(' ')}>{c ?? ''}</span>
+            ))}
+          </div>
+        </div>
+        <div class="wd-count" data-r aria-live="off">
+          <div><b data-cd="d">0</b><span>DAYS</span></div>
+          <div><b data-cd="h">00</b><span>HOUR</span></div>
+          <div><b data-cd="m">00</b><span>MIN</span></div>
+          <div><b data-cd="s">00</b><span>SEC</span></div>
+        </div>
+        <p class="wd-dday" data-dday data-r>하준 ♥ 지아의 결혼식까지 며칠 남았는지 세는 중이에요.</p>
+      </section>
+
+      <section class="wd-sec wd-gallery">
+        <p class="wd-kicker" data-r>GALLERY</p>
+        <h2 class="wd-h2" data-r>우리의 순간들</h2>
+        <p class="wd-note" data-r>사진 대신 직접 그린 일러스트입니다. 눌러서 크게 보세요.</p>
+        <ul class="wd-grid">
+          {gallery.map((g, i) => (
+            <li data-r style={`--d:${(i % 3) * 70}ms`}>
+              <button type="button" data-photo={i} aria-label={`${g.caption} 크게 보기`} set:html={g.svg} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="wd-sec wd-venue">
+        <p class="wd-kicker" data-r>LOCATION</p>
+        <h2 class="wd-h2" data-r>오시는 길</h2>
+        <p class="wd-venue-name" data-r>라온가든 웨딩홀 3층 소담홀</p>
+        <p class="wd-venue-addr" data-r>서울특별시 ○○구 봄날로 00 (가상 주소)<br /><span>Tel. 02-000-0000</span></p>
+        <figure class="wd-map" data-r>
+          <svg viewBox="0 0 360 260" role="img" aria-label="웨딩홀 주변 약도: 봄날역 2번 출구에서 걸어서 3분, 웨딩홀 지하 주차장 이용 가능">
+            <rect width="360" height="260" fill="#f6f0e8"/>
+            <path d="M0 70 H360" stroke="#fff" stroke-width="22"/><path d="M0 70 H360" stroke="#efe4d6" stroke-width="1"/>
+            <path d="M230 0 V260" stroke="#fff" stroke-width="18"/>
+            <path d="M0 190 C 80 180 140 200 230 196 S 330 186 360 190" stroke="#fff" stroke-width="12" fill="none"/>
+            <rect x="30" y="100" width="80" height="60" rx="10" fill="#e3ead9"/>
+            <circle cx="52" cy="122" r="10" fill="#c9d6ba"/><circle cx="80" cy="136" r="13" fill="#c9d6ba"/><circle cx="98" cy="116" r="8" fill="#c9d6ba"/>
+            <text x="70" y="176" class="t sm" text-anchor="middle">봄날 근린공원</text>
+            <rect x="120" y="100" width="90" height="70" rx="6" fill="#ebe1d4"/>
+            <text x="165" y="156" class="t sm" text-anchor="middle">봄날 우체국</text>
+            <g transform="translate(150 70)"><rect x="-38" y="-12" width="76" height="24" rx="12" fill="#7d8f74"/><text y="5" class="t w" text-anchor="middle">봄날역</text></g>
+            <g transform="translate(184 84)"><circle r="9" fill="#fff" stroke="#7d8f74" stroke-width="2"/><text y="4" class="t xs" text-anchor="middle">2</text></g>
+            <path class="wd-walk" d="M184 94 V120 Q184 132 196 132 H248" fill="none" stroke="#c98b86" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>
+            <rect x="250" y="92" width="90" height="80" rx="8" fill="#fff" stroke="#c98b86" stroke-width="2"/>
+            <text x="295" y="142" class="t b" text-anchor="middle">라온가든</text>
+            <text x="295" y="158" class="t xs" text-anchor="middle">웨딩홀</text>
+            <g transform="translate(295 124)" class="wd-pin"><circle r="16" class="pulse" fill="#c98b86"/><path d="M0 0 C -9 -10 -11 -15 -11 -19 A11 11 0 0 1 11 -19 C 11 -15 9 -10 0 0Z" fill="#c98b86" stroke="#fff" stroke-width="2"/><circle cy="-19" r="4" fill="#fff"/></g>
+            <g transform="translate(30 230)"><rect x="-8" y="-12" width="96" height="22" rx="4" fill="#fff" stroke="#e3d5c4"/><text x="40" y="3" class="t xs" text-anchor="middle">P 지하 1~3층 주차</text></g>
+          </svg>
+          <figcaption>실제 지도가 아닌 일러스트 약도입니다.</figcaption>
+        </figure>
+        <div class="wd-actions" data-r>
+          <button type="button" class="wd-btn wd-btn-line" data-copy="서울특별시 ○○구 봄날로 00 (가상 주소)" data-copy-msg="주소를 복사했어요.">주소 복사</button>
+          <button type="button" class="wd-btn wd-btn-line" data-demo-msg="데모에서는 지도 앱이 열리지 않아요.">지도 앱으로 보기</button>
+        </div>
+        <dl class="wd-trans">
+          <div data-r><dt><i class="sub">지하철</i></dt><dd>○○선 <b>봄날역 2번 출구</b>로 나와 우체국 옆길을 따라 걸으면 3분 만에 도착합니다.</dd></div>
+          <div data-r><dt><i class="bus">버스</i></dt><dd><b>봄날역 정류장</b> 하차 · 간선 000번, 지선 0000번, 마을버스 00번 (가상 노선)</dd></div>
+          <div data-r><dt><i class="car">자가용</i></dt><dd>내비게이션에 ‘라온가든 웨딩홀’ 입력 · 건물 지하 1~3층 주차장 2시간 무료 (안내 데스크에서 주차권을 받아 가세요)</dd></div>
+          <div data-r><dt><i class="shuttle">셔틀</i></dt><dd>봄날역 1번 출구 앞에서 11시 30분부터 15분 간격으로 셔틀버스를 운행합니다.</dd></div>
+        </dl>
+      </section>
+
+      <section class="wd-sec wd-gift">
+        <p class="wd-kicker" data-r>WITH YOUR HEART</p>
+        <h2 class="wd-h2" data-r>마음 전하실 곳</h2>
+        <p class="wd-note" data-r>참석이 어려우신 분들을 위해 계좌번호를 안내드립니다.<br />너그러운 마음으로 양해 부탁드립니다.</p>
+        {accounts.map((a) => (
+          <details class={`wd-acc ${a.key}`} data-r>
+            <summary>{a.side} 계좌번호 보기<i aria-hidden="true"></i></summary>
+            <ul>
+              {a.rows.map((r) => (
+                <li>
+                  <div><span>{r.role} {r.name}</span><b>{r.bank} {r.no}</b></div>
+                  <button type="button" class="wd-copy" data-copy={`${r.bank} ${r.no} ${r.name}`} data-copy-msg={`${r.role} 계좌번호를 복사했어요.`}>복사</button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+        <p class="wd-fine" data-r>표시된 은행과 계좌번호는 모두 가상의 예시입니다.</p>
+      </section>
+
+      <section class="wd-sec wd-rsvp" id="rsvp">
+        <p class="wd-kicker" data-r>RSVP</p>
+        <h2 class="wd-h2" data-r>참석 의사 전달</h2>
+        <p class="wd-note" data-r>원활한 식사 준비를 위해 4월 3일까지 알려 주시면 감사하겠습니다.</p>
+        <form class="wd-form" data-rsvp novalidate data-r>
+          <fieldset class="wd-seg">
+            <legend>어느 쪽 하객이신가요?</legend>
+            <label><input type="radio" name="side" value="신랑측" checked /><span>신랑측</span></label>
+            <label><input type="radio" name="side" value="신부측" /><span>신부측</span></label>
+          </fieldset>
+          <fieldset class="wd-seg">
+            <legend>참석 여부</legend>
+            <label><input type="radio" name="attend" value="yes" checked /><span>참석할게요</span></label>
+            <label><input type="radio" name="attend" value="no" /><span>마음만 전할게요</span></label>
+          </fieldset>
+          <label class="wd-field"><span>성함</span><input name="name" autocomplete="name" placeholder="성함을 입력해 주세요" /><em></em></label>
+          <div class="wd-if-attend" data-if-attend>
+            <div class="wd-field">
+              <span>본인 포함 참석 인원</span>
+              <div class="wd-stepper">
+                <button type="button" data-step="-1" aria-label="인원 줄이기">−</button>
+                <output data-count>1</output>
+                <button type="button" data-step="1" aria-label="인원 늘리기">+</button>
+              </div>
+            </div>
+            <fieldset class="wd-seg">
+              <legend>식사 여부</legend>
+              <label><input type="radio" name="meal" value="식사 예정" checked /><span>식사할게요</span></label>
+              <label><input type="radio" name="meal" value="식사 안 함" /><span>안 할게요</span></label>
+              <label><input type="radio" name="meal" value="식사 미정" /><span>미정</span></label>
+            </fieldset>
+          </div>
+          <p class="wd-demo">데모 안내 · 입력하신 내용은 어디로도 전송되지 않고 이 브라우저에만 저장됩니다.</p>
+          <button type="submit" class="wd-btn wd-btn-fill">참석 의사 보내기</button>
+        </form>
+        <div class="wd-rsvp-done" data-rsvp-done hidden tabindex="-1">
+          <div class="wd-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>
+          <p data-rsvp-text></p>
+          <p class="wd-fine">데모이므로 실제로 전송된 내용은 없습니다.</p>
+          <button type="button" class="wd-btn wd-btn-line" data-rsvp-edit>수정하기</button>
+        </div>
+      </section>
+
+      <section class="wd-sec wd-book">
+        <p class="wd-kicker" data-r>GUESTBOOK</p>
+        <h2 class="wd-h2" data-r>축하 한마디</h2>
+        <form class="wd-form wd-book-form" data-book novalidate data-r>
+          <div class="wd-row">
+            <label class="wd-field"><span>이름</span><input name="name" maxlength="12" placeholder="이름" /><em></em></label>
+            <label class="wd-field"><span>비밀번호 <small>(삭제용 숫자 4자리)</small></span><input name="pw" type="password" inputmode="numeric" maxlength="4" placeholder="••••" /><em></em></label>
+          </div>
+          <label class="wd-field"><span>메시지</span><textarea name="msg" rows="3" maxlength="200" placeholder="두 사람에게 축하의 말을 남겨 주세요."></textarea><em></em></label>
+          <p class="wd-demo">방명록은 이 브라우저에만 저장되는 데모입니다. 다른 사람에게는 보이지 않아요.</p>
+          <button type="submit" class="wd-btn wd-btn-fill">남기기</button>
+        </form>
+        <ul class="wd-entries" data-entries aria-live="polite"></ul>
+        <button type="button" class="wd-btn wd-btn-ghost" data-more hidden>더 보기</button>
+      </section>
+
+      <section class="wd-sec wd-end">
+        <div class="wd-spray center" set:html={spray()} aria-hidden="true" />
+        <p class="wd-end-msg" data-r>함께해 주시는 모든 분께<br />진심으로 감사드립니다.</p>
+        <p class="wd-end-sign" data-r>하준 · 지아 드림</p>
+        <div class="wd-actions" data-r>
+          <button type="button" class="wd-btn wd-btn-fill" data-share>청첩장 공유하기</button>
+          <button type="button" class="wd-btn wd-btn-line" data-copy-link>링크 복사</button>
+        </div>
+        <p class="wd-fine">이 청첩장은 포트폴리오용 데모이며, 등장하는 인물·장소·연락처·계좌는 모두 가상입니다.</p>
+      </section>
+    </main>
+
+    <div class="wd-lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="갤러리 크게 보기">
+      <button type="button" class="wd-lb-close" data-lb-close aria-label="닫기">×</button>
+      <button type="button" class="wd-lb-nav prev" data-lb-prev aria-label="이전 사진">‹</button>
+      <figure>
+        <div class="wd-lb-img" data-lb-img></div>
+        <figcaption><span data-lb-cap></span><small data-lb-count></small></figcaption>
+      </figure>
+      <button type="button" class="wd-lb-nav next" data-lb-next aria-label="다음 사진">›</button>
+    </div>
+
+    <div class="wd-sheet" data-contact hidden role="dialog" aria-modal="true" aria-label="연락하기">
+      <div class="wd-sheet-card">
+        <h3>축하 인사 전하기</h3>
+        <ul>
+          <li><span>신랑 정하준</span><em>010-0000-0001</em><button type="button" data-demo-msg="데모에서는 전화가 연결되지 않아요.">전화</button><button type="button" data-demo-msg="데모에서는 문자가 보내지지 않아요.">문자</button></li>
+          <li><span>신부 윤지아</span><em>010-0000-0002</em><button type="button" data-demo-msg="데모에서는 전화가 연결되지 않아요.">전화</button><button type="button" data-demo-msg="데모에서는 문자가 보내지지 않아요.">문자</button></li>
+          <li class="sub"><span>신랑 혼주</span><em>010-0000-0003</em><button type="button" data-demo-msg="데모에서는 전화가 연결되지 않아요.">전화</button></li>
+          <li class="sub"><span>신부 혼주</span><em>010-0000-0004</em><button type="button" data-demo-msg="데모에서는 전화가 연결되지 않아요.">전화</button></li>
+        </ul>
+        <p class="wd-fine">모두 가상의 번호입니다.</p>
+        <button type="button" class="wd-btn wd-btn-line" data-contact-close>닫기</button>
+      </div>
+    </div>
+
+    <div class="wd-toast" data-toast role="status" aria-live="polite"></div>
+  </div>
+</Demo>
+
+<style is:global>
+  :root { color-scheme: light; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #ece6df; }
+  .wd {
+    --ivory: #fbf8f3; --paper: #fffdf9; --blush: #f3dcd6; --rose: #c98b86; --rose-d: #a9706c; --sage: #9aa98f; --ink: #3b3433; --muted: #847876; --line: #ece2d8; --gold: #b9975b;
+    --serif: 'Nanum Myeongjo', 'AppleMyungjo', 'Noto Serif KR', 'Batang', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    min-height: 100vh; font-family: var(--sans); color: var(--ink); line-height: 1.7; word-break: keep-all; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(circle at 20% 10%, #f6ebe5 0, transparent 40%), radial-gradient(circle at 80% 90%, #e9eee4 0, transparent 40%), #ece6df;
+  }
+  .wd *, .wd *::before, .wd *::after { box-sizing: border-box; }
+  .wd h1, .wd h2, .wd h3 { margin: 0; font-weight: 400; }
+  .wd-col { position: relative; z-index: 1; width: 100%; max-width: 460px; margin: 0 auto; background: var(--ivory); box-shadow: 0 0 60px rgba(80, 60, 50, .12); overflow: hidden; }
+  .wd-petals { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+
+  [data-r] { opacity: 0; transform: translateY(22px); transition: opacity 1s ease, transform 1s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
+  [data-r].in { opacity: 1; transform: none; }
+
+  /* cover */
+  .wd-cover { position: relative; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 28px 80px; text-align: center; background: linear-gradient(180deg, #fbf3ee 0%, var(--ivory) 100%); }
+  .wd-spray { position: absolute; width: 150px; opacity: .95; pointer-events: none; }
+  .wd-spray svg { display: block; width: 100%; height: auto; }
+  .wd-spray.tl { top: -6px; left: -16px; }
+  .wd-spray.br { bottom: 10px; right: -16px; }
+  .wd-cover-top { margin: 0 0 22px; font-size: 11px; letter-spacing: .38em; color: var(--rose); animation: wdFade 1.4s .1s both; }
+  .wd-arch { width: min(270px, 74vw); aspect-ratio: 3 / 4; padding: 7px; border-radius: 200px 200px 14px 14px; border: 1px solid #e7cfc8; animation: wdFade 1.4s .3s both; }
+  .wd-arch-in { width: 100%; height: 100%; border-radius: 200px 200px 10px 10px; overflow: hidden; }
+  .wd-arch-in svg { display: block; width: 100%; height: 100%; }
+  .wd-names { display: flex; align-items: center; gap: 14px; margin-top: 30px !important; font-family: var(--serif); font-size: 30px; letter-spacing: .12em; animation: wdFade 1.4s .6s both; }
+  .wd-names i { font-style: normal; font-size: 20px; color: var(--rose); }
+  .wd-cover-date { margin: 14px 0 2px; font-size: 15px; letter-spacing: .06em; animation: wdFade 1.4s .8s both; }
+  .wd-cover-venue { margin: 0; font-size: 13.5px; color: var(--muted); animation: wdFade 1.4s .9s both; }
+  @keyframes wdFade { from { opacity: 0; transform: translateY(14px); } }
+  .wd-scroll { position: absolute; bottom: 22px; left: 50%; width: 1px; height: 40px; background: linear-gradient(var(--rose), transparent); overflow: hidden; }
+  .wd-scroll span { position: absolute; top: -40%; left: 0; width: 1px; height: 40%; background: #fff; animation: wdDrop 2s ease-in-out infinite; }
+  @keyframes wdDrop { to { top: 100%; } }
+
+  /* common */
+  .wd-sec { padding: 84px 28px; text-align: center; border-top: 1px solid var(--line); }
+  .wd-kicker { margin: 0 0 8px; font-size: 11px; letter-spacing: .34em; color: var(--rose); }
+  .wd-h2 { font-family: var(--serif); font-size: 22px; line-height: 1.5; letter-spacing: .02em; }
+  .wd-h2 small { font-size: 16px; color: var(--muted); }
+  .wd-note { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+  .wd-fine { margin: 18px 0 0; font-size: 12px; color: #a89c99; }
+  .wd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 22px; border-radius: 999px; font: 600 14.5px var(--sans); cursor: pointer; transition: background .2s, color .2s, transform .2s; border: 1px solid transparent; }
+  .wd-btn:active { transform: scale(.98); }
+  .wd-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  .wd-btn-line { background: var(--paper); border-color: #e2cfc6; color: var(--rose-d); }
+  .wd-btn-line:hover { background: #fbefeb; }
+  .wd-btn-fill { width: 100%; background: var(--rose); color: #fff; }
+  .wd-btn-fill:hover { background: var(--rose-d); }
+  .wd-btn-ghost { margin-top: 14px; background: none; color: var(--muted); border-color: var(--line); }
+  .wd :focus-visible { outline: 3px solid rgba(201,139,134,.5); outline-offset: 2px; }
+  .wd-actions { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
+  .wd-actions .wd-btn { flex: 1; }
+
+  /* invite */
+  .wd-flower-div { width: 120px; margin: 18px auto 10px; }
+  .wd-flower-div svg { display: block; width: 100%; }
+  .wd-poem { margin: 0; font-family: var(--serif); font-size: 15.5px; line-height: 2.05; }
+  .wd-parents { margin: 34px 0 26px; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .wd-parents p { margin: 4px 0; display: flex; justify-content: center; align-items: baseline; gap: 6px; font-size: 15px; }
+  .wd-parents small { color: var(--muted); font-size: 13px; }
+  .wd-parents b { min-width: 44px; font-family: var(--serif); font-size: 17px; text-align: left; }
+
+  /* couple */
+  .wd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 30px; }
+  .wd-person { padding: 22px 14px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); }
+  .wd-person h3 { font-family: var(--serif); font-size: 19px; }
+  .wd-person p { margin: 8px 0 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .wd-person .wd-role { margin: 12px 0 0; font-size: 11px; letter-spacing: .2em; color: var(--rose); }
+  .wd-avatar { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; font-family: var(--serif); font-size: 19px; color: #fff; position: relative; }
+  .wd-avatar.groom { background: radial-gradient(circle at 30% 25%, #b9c7ae, #7f927a); }
+  .wd-avatar.bride { background: radial-gradient(circle at 30% 25%, #f2cfd0, #c98b86); }
+  .wd-avatar::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px dashed currentColor; opacity: .35; color: var(--rose); }
+  .wd-story { position: relative; margin: 38px 0 0; padding: 0 0 0 22px; list-style: none; text-align: left; }
+  .wd-story::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 1px; background: linear-gradient(var(--blush), var(--rose), var(--blush)); }
+  .wd-story li { position: relative; padding: 0 0 22px; }
+  .wd-story li::before { content: ''; position: absolute; left: -21px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--ivory); border: 2px solid var(--rose); }
+  .wd-story b { font-family: var(--serif); font-size: 14px; color: var(--rose-d); }
+  .wd-story p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+
+  /* date */
+  .wd-date { background: var(--paper); }
+  .wd-h2 small { display: inline-block; margin-top: 2px; }
+  .wd-cal { margin: 28px auto 0; padding: 22px 16px; max-width: 340px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .wd-cal-title { margin: 0 0 12px; font-family: var(--serif); font-size: 22px; font-style: italic; color: var(--rose); }
+  .wd-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; font-size: 14px; }
+  .wd-cal-grid .dow { font-size: 12px; color: var(--muted); padding-bottom: 6px; }
+  .wd-cal-grid .sun { color: #d06a63; }
+  .wd-cal-grid .day { display: grid; place-items: center; height: 36px; }
+  .wd-cal-grid .the { position: relative; color: #fff; font-weight: 700; z-index: 0; }
+  .wd-cal-grid .the::before { content: ''; position: absolute; width: 34px; height: 34px; border-radius: 50%; background: var(--rose); z-index: -1; animation: wdBeat 2.4s ease-in-out infinite; }
+  @keyframes wdBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.12); } 30% { transform: scale(1); } 45% { transform: scale(1.08); } }
+  .wd-count { display: flex; justify-content: center; gap: 8px; margin-top: 28px; }
+  .wd-count div { width: 66px; padding: 12px 0 8px; border-radius: 14px; background: var(--ivory); border: 1px solid var(--line); }
+  .wd-count b { display: block; font-family: var(--serif); font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .wd-count span { font-size: 10px; letter-spacing: .2em; color: var(--muted); }
+  .wd-dday { margin: 20px 0 0; font-size: 14.5px; }
+  .wd-dday em { font-style: normal; color: var(--rose); font-weight: 700; }
+
+  /* gallery */
+  .wd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 26px 0 0; padding: 0; list-style: none; }
+  .wd-grid li:nth-child(1) { grid-column: span 2; grid-row: span 2; }
+  .wd-grid button { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: zoom-in; background: #eee; }
+  .wd-grid li:nth-child(1) button { aspect-ratio: auto; }
+  .wd-grid svg { display: block; width: 100%; height: 100%; transition: transform .6s ease; }
+  .wd-grid button:hover svg { transform: scale(1.05); }
+
+  .wd-lightbox { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(28, 22, 22, .92); animation: wdIn .25s ease; touch-action: pan-y; }
+  .wd-lightbox[hidden] { display: none; }
+  @keyframes wdIn { from { opacity: 0; } }
+  .wd-lightbox figure { margin: 0; width: min(88vw, 440px); }
+  .wd-lb-img { aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.4); transition: transform .3s ease, opacity .3s ease; }
+  .wd-lb-img svg { display: block; width: 100%; height: 100%; }
+  .wd-lb-img.swap { opacity: 0; transform: scale(.97); }
+  .wd-lightbox figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; color: #f4ece8; font-family: var(--serif); font-size: 15px; }
+  .wd-lightbox figcaption small { font-family: var(--sans); color: #b9aaa6; }
+  .wd-lb-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); color: #fff; font-size: 26px; cursor: pointer; }
+  .wd-lb-nav { position: absolute; top: 50%; width: 44px; height: 64px; margin-top: -32px; border: 0; background: none; color: #fff; font-size: 40px; cursor: pointer; opacity: .75; }
+  .wd-lb-nav:hover { opacity: 1; }
+  @media (max-width: 560px) { .wd-lb-nav { width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: rgba(0,0,0,.35); font-size: 28px; line-height: 1; } }
+  .wd-lb-nav.prev { left: max(4px, calc(50% - 300px)); }
+  .wd-lb-nav.next { right: max(4px, calc(50% - 300px)); }
+
+  /* venue */
+  .wd-venue-name { margin: 18px 0 4px; font-family: var(--serif); font-size: 18px; }
+  .wd-venue-addr { margin: 0; font-size: 14px; color: var(--muted); }
+  .wd-venue-addr span { font-size: 13px; }
+  .wd-map { margin: 22px -8px 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #f6f0e8; }
+  .wd-map svg { display: block; width: 100%; height: auto; }
+  .wd-map figcaption { padding: 8px; font-size: 11.5px; color: var(--muted); background: var(--paper); }
+  .wd-map .t { font: 600 11px var(--sans); fill: #7a6e6b; }
+  .wd-map .t.sm { font-size: 10.5px; }
+  .wd-map .t.xs { font-size: 9.5px; }
+  .wd-map .t.w { fill: #fff; font-size: 11.5px; }
+  .wd-map .t.b { fill: var(--rose-d); font-size: 12px; font-weight: 800; }
+  .wd-walk { animation: wdDash 1.4s linear infinite; }
+  @keyframes wdDash { to { stroke-dashoffset: -22; } }
+  .wd-pin .pulse { transform-origin: 0 0; animation: wdPulse 2s ease-out infinite; }
+  @keyframes wdPulse { from { transform: scale(.3); opacity: .55; } to { transform: scale(1.6); opacity: 0; } }
+  .wd-trans { margin: 30px 0 0; text-align: left; }
+  .wd-trans div { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .wd-trans dt i { display: inline-block; padding: 2px 9px; border-radius: 999px; font-style: normal; font-size: 12px; font-weight: 600; background: #f3e6e2; color: var(--rose-d); }
+  .wd-trans dt i.bus { background: #e5ece0; color: #5f7457; }
+  .wd-trans dt i.car { background: #e9e6f0; color: #5e5a7a; }
+  .wd-trans dt i.shuttle { background: #f4ecd9; color: #8a6d35; }
+  .wd-trans dd { margin: 0; font-size: 14px; color: var(--muted); }
+  .wd-trans dd b { color: var(--ink); font-weight: 600; }
+
+  /* gift */
+  .wd-gift { background: var(--paper); }
+  .wd-acc { margin-top: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--ivory); text-align: left; overflow: hidden; }
+  .wd-gift .wd-note + .wd-acc { margin-top: 26px; }
+  .wd-acc summary { position: relative; padding: 16px 48px 16px 18px; font-weight: 600; font-size: 15px; cursor: pointer; list-style: none; }
+  .wd-acc summary::-webkit-details-marker { display: none; }
+  .wd-acc summary i { position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .3s; }
+  .wd-acc[open] summary i { transform: rotate(-135deg); margin-top: -2px; }
+  .wd-acc.groom summary { color: #5f7457; } .wd-acc.bride summary { color: var(--rose-d); }
+  .wd-acc ul { margin: 0; padding: 0 18px 8px; list-style: none; animation: wdFade .4s ease; }
+  .wd-acc li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .wd-acc li span { display: block; font-size: 12.5px; color: var(--muted); }
+  .wd-acc li b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .wd-copy { flex: none; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid #e2cfc6; background: #fff; color: var(--rose-d); font: 600 13px var(--sans); cursor: pointer; }
+  .wd-copy.ok { background: var(--rose); color: #fff; border-color: var(--rose); }
+
+  /* forms */
+  .wd-form { margin-top: 26px; padding: 22px 18px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); text-align: left; }
+  .wd-seg { display: flex; gap: 6px; margin: 0 0 16px; padding: 0; border: 0; }
+  .wd-seg legend { margin-bottom: 8px; font-size: 13px; font-weight: 600; float: left; width: 100%; }
+  .wd-seg label { flex: 1; }
+  .wd-seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .wd-seg span { display: grid; place-items: center; min-height: 44px; padding: 0 6px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 14px; color: var(--muted); cursor: pointer; transition: .2s; text-align: center; }
+  .wd-seg input:checked + span { border-color: var(--rose); background: #fbefeb; color: var(--rose-d); font-weight: 600; }
+  .wd-seg input:focus-visible + span { outline: 3px solid rgba(201,139,134,.5); }
+  .wd-field { display: block; margin-bottom: 8px; }
+  .wd-field > span { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+  .wd-field small { font-weight: 400; color: var(--muted); }
+  .wd-field input, .wd-field textarea { width: 100%; min-height: 46px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: 16px var(--sans); color: var(--ink); }
+  .wd-field textarea { resize: vertical; }
+  .wd-field input:focus, .wd-field textarea:focus { outline: 0; border-color: var(--rose); box-shadow: 0 0 0 4px rgba(201,139,134,.15); }
+  .wd-field.bad input, .wd-field.bad textarea { border-color: #d06a63; }
+  .wd-field em { display: block; min-height: 16px; font-style: normal; font-size: 12px; color: #c4574f; }
+  .wd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wd-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: #fff; margin-bottom: 16px; }
+  .wd-stepper button { width: 44px; height: 42px; border: 0; background: none; font-size: 20px; color: var(--rose-d); cursor: pointer; }
+  .wd-stepper button:disabled { opacity: .3; }
+  .wd-stepper output { min-width: 40px; text-align: center; font-weight: 700; }
+  .wd-if-attend { transition: opacity .3s; }
+  .wd-if-attend[hidden] { display: none; }
+  .wd-demo { margin: 6px 0 14px; padding: 10px 12px; border-radius: 10px; background: #f8efe6; font-size: 12.5px; color: #8a6d55; }
+  .wd-rsvp-done { margin-top: 26px; padding: 28px 18px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); }
+  .wd-rsvp-done p { white-space: pre-line; font-size: 14.5px; }
+  .wd-check svg { width: 60px; height: 60px; fill: none; stroke: var(--rose); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .wd-check circle { stroke-dasharray: 151; stroke-dashoffset: 151; animation: wdDraw .7s ease forwards; }
+  .wd-check path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: wdDraw .4s .6s ease forwards; }
+  @keyframes wdDraw { to { stroke-dashoffset: 0; } }
+
+  /* guestbook */
+  .wd-entries { margin: 22px 0 0; padding: 0; list-style: none; text-align: left; }
+  .wd-entries li { position: relative; margin-bottom: 10px; padding: 16px 18px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); animation: wdFade .5s ease; }
+  .wd-entries .who { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .wd-entries .who b { font-family: var(--serif); font-size: 15px; }
+  .wd-entries .who time { font-size: 11.5px; color: #a89c99; }
+  .wd-entries p { margin: 6px 0 0; font-size: 14px; color: #5d5250; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wd-entries .del { position: absolute; right: 10px; bottom: 8px; border: 0; background: none; font-size: 12px; color: #b0a3a0; cursor: pointer; text-decoration: underline; }
+  .wd-entries .mine { border-color: #ead0c9; }
+  .wd-entries .tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; background: #fbefeb; color: var(--rose-d); }
+
+  /* end */
+  .wd-end { position: relative; padding-bottom: 110px; background: linear-gradient(180deg, var(--ivory), #f7ece6); }
+  .wd-spray.center { position: static; width: 120px; margin: 0 auto 14px; }
+  .wd-end-msg { margin: 0; font-family: var(--serif); font-size: 17px; line-height: 1.9; }
+  .wd-end-sign { margin: 10px 0 6px; font-size: 13px; color: var(--muted); letter-spacing: .1em; }
+
+  /* sheet */
+  .wd-sheet { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgba(40, 30, 30, .45); animation: wdIn .25s ease; }
+  .wd-sheet[hidden] { display: none; }
+  .wd-sheet-card { width: 100%; max-width: 460px; padding: 26px 22px 30px; border-radius: 22px 22px 0 0; background: var(--paper); text-align: center; animation: wdUp .35s cubic-bezier(.2,.7,.2,1); }
+  @keyframes wdUp { from { transform: translateY(100%); } }
+  .wd-sheet h3 { font-family: var(--serif); font-size: 19px; }
+  .wd-sheet ul { margin: 16px 0 0; padding: 0; list-style: none; text-align: left; }
+  .wd-sheet li { display: flex; align-items: center; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .wd-sheet li span { flex: 1; font-weight: 600; }
+  .wd-sheet li.sub span { font-weight: 400; color: var(--muted); }
+  .wd-sheet li em { font-style: normal; font-size: 12.5px; color: var(--muted); margin-right: 4px; }
+  .wd-sheet li button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #e2cfc6; background: #fff; color: var(--rose-d); font: 600 12.5px var(--sans); cursor: pointer; }
+  .wd-sheet .wd-btn { margin-top: 16px; width: 100%; }
+
+  .wd-toast { position: fixed; left: 50%; bottom: 90px; z-index: 120; max-width: calc(100% - 40px); padding: 11px 18px; border-radius: 999px; background: rgba(59, 52, 51, .94); color: #fff; font-size: 13.5px; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: .3s; }
+  .wd-toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  .wd-side { display: none; }
+  @media (min-width: 1000px) {
+    .wd-side { display: flex; gap: 28px; position: fixed; top: 50%; z-index: 0; writing-mode: vertical-rl; transform: translateY(-50%); font-family: var(--serif); color: #b49a92; letter-spacing: .4em; font-size: 13px; }
+    .wd-side p { margin: 0; }
+    .wd-side.left { left: calc(50% - 360px); }
+    .wd-side.right { right: calc(50% - 350px); font-family: var(--sans); font-size: 12px; letter-spacing: .25em; color: #bdaaa3; }
+  }
+  @media (min-width: 520px) {
+    .wd-col { margin: 0 auto; }
+    .wd-cover { min-height: min(100svh, 900px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .wd *, .wd *::before, .wd *::after { animation: none !important; transition: none !important; }
+    [data-r] { opacity: 1; transform: none; }
+  }
+</style>
+
+<script>
+  import { gallery } from '../../portfolio/wedding/art';
+
+  const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
+  const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- toast & clipboard ---------- */
+  const toastEl = $('[data-toast]');
+  let tt = 0;
+  function toast(msg: string) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(tt);
+    tt = window.setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      ta.remove();
+      return ok;
+    }
+  }
+  $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    const ok = await copy(b.dataset.copy!);
+    toast(ok ? b.dataset.copyMsg || '복사했어요.' : '복사하지 못했어요. 길게 눌러 직접 복사해 주세요.');
+    if (ok && b.classList.contains('wd-copy')) {
+      b.classList.add('ok'); b.textContent = '완료';
+      setTimeout(() => { b.classList.remove('ok'); b.textContent = '복사'; }, 1600);
+    }
+  }));
+  $$('[data-demo-msg]').forEach((b) => b.addEventListener('click', () => toast(b.dataset.demoMsg!)));
+
+  /* ---------- reveal ---------- */
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: 0.15, rootMargin: '0px 0px -30px 0px' });
+  $$('[data-r]').forEach((el) => io.observe(el));
+
+  /* ---------- falling petals on the cover ---------- */
+  const canvas = $<HTMLCanvasElement>('[data-petals]');
+  const ctx = canvas.getContext('2d');
+  if (ctx && !reduced) {
+    let w = 0, h = 0, running = true, raf = 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => { w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    resize();
+    window.addEventListener('resize', resize);
+    const colors = ['#f2aebb', '#f6c6cf', '#fbdde2', '#eea2b2'];
+    const ps = Array.from({ length: 22 }, () => ({
+      x: Math.random() * w, y: Math.random() * h - h, r: 4 + Math.random() * 4, vy: 0.35 + Math.random() * 0.55,
+      sway: Math.random() * Math.PI * 2, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.03, c: colors[Math.floor(Math.random() * 4)],
+    }));
+    const tick = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const p of ps) {
+        p.y += p.vy; p.sway += 0.012; p.x += Math.sin(p.sway) * 0.5; p.rot += p.vr;
+        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.globalAlpha = 0.75; ctx.fillStyle = p.c;
+        ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      if (running) raf = requestAnimationFrame(tick);
+    };
+    tick();
+    // only animate while the cover is on screen, then fade the layer out
+    new IntersectionObserver(([e]) => {
+      running = e.isIntersecting;
+      canvas.style.transition = 'opacity .8s';
+      canvas.style.opacity = running ? '1' : '0';
+      if (running) { cancelAnimationFrame(raf); tick(); }
+    }, { threshold: 0.05 }).observe($('[data-cover]'));
+  }
+
+  /* ---------- countdown ---------- */
+  const target = new Date('2027-04-17T12:30:00+09:00').getTime();
+  const cd = (k: string) => $(`[data-cd="${k}"]`);
+  const ddayEl = $('[data-dday]');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  function updateCountdown() {
+    const diff = target - Date.now();
+    const abs = Math.max(0, diff);
+    const d = Math.floor(abs / 864e5), h = Math.floor(abs / 36e5) % 24, m = Math.floor(abs / 6e4) % 60, s = Math.floor(abs / 1e3) % 60;
+    cd('d').textContent = String(d); cd('h').textContent = pad(h); cd('m').textContent = pad(m); cd('s').textContent = pad(s);
+    if (diff > 0) {
+      const dday = Math.ceil(diff / 864e5);
+      ddayEl.innerHTML = `하준 <span aria-hidden="true">♥</span> 지아의 결혼식이 <em>${dday}일</em> 남았습니다.`;
+    } else {
+      const since = Math.floor(-diff / 864e5) + 1;
+      ddayEl.innerHTML = `하준 <span aria-hidden="true">♥</span> 지아가 함께한 지 <em>${since}일</em>째입니다. 축하해 주셔서 감사합니다.`;
+    }
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  /* ---------- gallery lightbox ---------- */
+  const lb = $('[data-lightbox]');
+  const lbImg = $('[data-lb-img]');
+  const lbCap = $('[data-lb-cap]');
+  const lbCount = $('[data-lb-count]');
+  let idx = 0;
+  let lastFocus: HTMLElement | null = null;
+  function show(i: number, animate = true) {
+    idx = (i + gallery.length) % gallery.length;
+    const apply = () => {
+      lbImg.innerHTML = gallery[idx].svg;
+      lbCap.textContent = gallery[idx].caption;
+      lbCount.textContent = `${idx + 1} / ${gallery.length}`;
+      lbImg.classList.remove('swap');
+    };
+    if (animate && !reduced) { lbImg.classList.add('swap'); setTimeout(apply, 180); } else apply();
+  }
+  function openLb(i: number) {
+    lastFocus = document.activeElement as HTMLElement;
+    show(i, false);
+    lb.hidden = false;
+    document.body.style.overflow = 'hidden';
+    $<HTMLButtonElement>('[data-lb-close]').focus();
+  }
+  function closeLb() {
+    lb.hidden = true;
+    document.body.style.overflow = '';
+    lastFocus?.focus();
+  }
+  $$('[data-photo]').forEach((b) => b.addEventListener('click', () => openLb(Number(b.dataset.photo))));
+  $('[data-lb-close]').addEventListener('click', closeLb);
+  $('[data-lb-prev]').addEventListener('click', () => show(idx - 1));
+  $('[data-lb-next]').addEventListener('click', () => show(idx + 1));
+  lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+  document.addEventListener('keydown', (e) => {
+    if (!lb.hidden) {
+      if (e.key === 'Escape') closeLb();
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    } else if (!sheet.hidden && e.key === 'Escape') closeSheet();
+  });
+  let sx = 0, sy = 0;
+  lb.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  lb.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) show(idx + (dx < 0 ? 1 : -1));
+    else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) closeLb();
+  });
+
+  /* ---------- contact sheet ---------- */
+  const sheet = $('[data-contact]');
+  function closeSheet() { sheet.hidden = true; document.body.style.overflow = ''; }
+  $('[data-contact-open]').addEventListener('click', () => { sheet.hidden = false; document.body.style.overflow = 'hidden'; $<HTMLButtonElement>('[data-contact-close]').focus(); });
+  $('[data-contact-close]').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+
+  /* ---------- storage helpers ---------- */
+  const load = <T,>(k: string, fallback: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) as T : fallback; } catch { return fallback; } };
+  const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+
+  function setErr(form: HTMLFormElement, name: string, msg: string) {
+    const f = (form.elements.namedItem(name) as HTMLElement).closest('.wd-field')!;
+    f.classList.toggle('bad', !!msg);
+    f.querySelector('em')!.textContent = msg;
+  }
+
+  /* ---------- RSVP ---------- */
+  type Rsvp = { side: string; attend: string; name: string; count: number; meal: string; at: string };
+  const rsvpForm = $<HTMLFormElement>('[data-rsvp]');
+  const rsvpDone = $('[data-rsvp-done]');
+  const ifAttend = $('[data-if-attend]');
+  const countOut = $('[data-count]');
+  let count = 1;
+  const radios = (name: string) => rsvpForm.elements.namedItem(name) as RadioNodeList;
+  function syncCount() {
+    countOut.textContent = String(count);
+    $<HTMLButtonElement>('[data-step="-1"]').disabled = count <= 1;
+    $<HTMLButtonElement>('[data-step="1"]').disabled = count >= 10;
+  }
+  $$('[data-step]').forEach((b) => b.addEventListener('click', () => { count = Math.min(10, Math.max(1, count + Number(b.dataset.step))); syncCount(); }));
+  rsvpForm.addEventListener('change', () => { ifAttend.hidden = radios('attend').value !== 'yes'; });
+  rsvpForm.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.name === 'name') setErr(rsvpForm, 'name', ''); });
+
+  function showRsvp(r: Rsvp) {
+    $('[data-rsvp-text]').textContent = r.attend === 'yes'
+      ? `${r.name}님, 참석 의사를 전해 주셔서 감사합니다.\n${r.side} · ${r.count}명 · ${r.meal}\n4월 17일에 반갑게 뵙겠습니다.`
+      : `${r.name}님, 마음을 전해 주셔서 감사합니다.\n함께하지 못하셔도 그 마음 오래 기억하겠습니다.`;
+    rsvpForm.hidden = true;
+    rsvpDone.hidden = false;
+  }
+  rsvpForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = (rsvpForm.elements.namedItem('name') as HTMLInputElement).value.trim();
+    if (name.length < 2) { setErr(rsvpForm, 'name', '성함을 두 글자 이상 입력해 주세요.'); (rsvpForm.elements.namedItem('name') as HTMLInputElement).focus(); return; }
+    const r: Rsvp = { side: radios('side').value, attend: radios('attend').value, name, count, meal: radios('meal').value, at: new Date().toISOString() };
+    save('wd-rsvp', r);
+    showRsvp(r);
+    rsvpDone.focus();
+    toast('참석 의사가 저장되었어요. (데모: 전송되지 않음)');
+  });
+  $('[data-rsvp-edit]').addEventListener('click', () => {
+    rsvpDone.hidden = true;
+    rsvpForm.hidden = false;
+    (rsvpForm.elements.namedItem('name') as HTMLInputElement).focus();
+  });
+  const savedRsvp = load<Rsvp | null>('wd-rsvp', null);
+  if (savedRsvp) {
+    (rsvpForm.elements.namedItem('name') as HTMLInputElement).value = savedRsvp.name;
+    radios('side').value = savedRsvp.side; radios('attend').value = savedRsvp.attend; radios('meal').value = savedRsvp.meal;
+    count = savedRsvp.count; ifAttend.hidden = savedRsvp.attend !== 'yes';
+    showRsvp(savedRsvp);
+  }
+  syncCount();
+
+  /* ---------- guestbook ---------- */
+  type Entry = { id: string; name: string; msg: string; at: string; pw?: string; seed?: boolean };
+  const KEY = 'wd-guestbook';
+  const seeds: Entry[] = [
+    { id: 's1', name: '수민', msg: '지아야 드디어! 하준 님 우리 지아 잘 부탁드려요. 두 사람 늘 지금처럼 웃으며 살기를 💐', at: '2026-12-02T10:12:00', seed: true },
+    { id: 's2', name: '하준 회사 동기 태오', msg: '결혼 진심으로 축하해! 커피 내리는 실력만큼 좋은 남편이 될 거라 믿는다.', at: '2026-11-28T21:40:00', seed: true },
+    { id: 's3', name: '지아 고모', msg: '우리 지아가 벌써 시집을 가는구나. 두 사람 앞날에 봄볕 같은 날만 가득하길 바란다.', at: '2026-11-20T08:05:00', seed: true },
+  ];
+  const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h >>> 0); };
+  let entries = load<Entry[]>(KEY, []);
+  let shown = 5;
+  const list = $('[data-entries]');
+  const moreBtn = $<HTMLButtonElement>('[data-more]');
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  const fmtDate = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`; };
+  function renderBook() {
+    const all = [...entries, ...seeds].sort((a, b) => b.at.localeCompare(a.at));
+    list.innerHTML = all.slice(0, shown).map((e) => `
+      <li class="${e.seed ? '' : 'mine'}">
+        <div class="who"><b>${esc(e.name)}${e.seed ? '' : '<span class="tag">내가 쓴 글</span>'}</b><time datetime="${e.at}">${fmtDate(e.at)}</time></div>
+        <p>${esc(e.msg)}</p>
+        ${e.seed ? '' : `<button type="button" class="del" data-del="${e.id}">삭제</button>`}
+      </li>`).join('');
+    moreBtn.hidden = all.length <= shown;
+  }
+  const book = $<HTMLFormElement>('[data-book]');
+  const bf = (n: string) => book.elements.namedItem(n) as HTMLInputElement;
+  book.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === 'pw') t.value = t.value.replace(/\D/g, '').slice(0, 4);
+    setErr(book, t.name, '');
+  });
+  book.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = bf('name').value.trim(), pw = bf('pw').value, msg = (book.elements.namedItem('msg') as HTMLTextAreaElement).value.trim();
+    let ok = true;
+    if (!name) { setErr(book, 'name', '이름을 입력해 주세요.'); ok = false; }
+    if (!/^\d{4}$/.test(pw)) { setErr(book, 'pw', '숫자 4자리를 입력해 주세요.'); ok = false; }
+    if (msg.length < 2) { setErr(book, 'msg', '축하 메시지를 남겨 주세요.'); ok = false; }
+    if (!ok) return;
+    entries.unshift({ id: Date.now().toString(36), name, msg, pw: hash(pw), at: new Date().toISOString() });
+    save(KEY, entries);
+    book.reset();
+    renderBook();
+    toast('방명록이 등록되었어요.');
+  });
+  list.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-del]');
+    if (!btn) return;
+    const entry = entries.find((x) => x.id === btn.dataset.del);
+    if (!entry) return;
+    const pw = window.prompt('글을 쓸 때 입력한 비밀번호 4자리를 입력해 주세요.');
+    if (pw === null) return;
+    if (hash(pw) !== entry.pw) { toast('비밀번호가 맞지 않아요.'); return; }
+    entries = entries.filter((x) => x.id !== entry.id);
+    save(KEY, entries);
+    renderBook();
+    toast('삭제했어요.');
+  });
+  moreBtn.addEventListener('click', () => { shown += 5; renderBook(); });
+  renderBook();
+
+  /* ---------- share ---------- */
+  $('[data-share]').addEventListener('click', async () => {
+    const data = { title: '하준 ♥ 지아 결혼합니다', text: '2027년 4월 17일 토요일 낮 12시 30분, 라온가든 웨딩홀에서 저희 결혼식에 초대합니다.', url: location.href };
+    if (navigator.share) {
+      try { await navigator.share(data); } catch { /* user cancelled */ }
+      return;
+    }
+    toast((await copy(location.href)) ? '이 브라우저는 공유하기를 지원하지 않아 링크를 복사했어요.' : '링크를 복사하지 못했어요.');
+  });
+  $('[data-copy-link]').addEventListener('click', async () => {
+    toast((await copy(location.href)) ? '청첩장 링크를 복사했어요.' : '링크를 복사하지 못했어요.');
+  });
+</script>

@@ -1,0 +1,199 @@
+---
+import Demo from '../../layouts/Demo.astro';
+---
+<Demo
+  title="바람 팽이 · Breeze Top"
+  description="노을 진 하늘섬 위에서 팽이를 굴려 씨앗을 모으고 문으로 들어가는 3D 게임 데모 (three.js, 직접 만든 물리)."
+  lang="ko"
+>
+  <meta slot="head" name="theme-color" content="#f6b7b9" />
+  <div class="bt">
+    <canvas id="bt-canvas" aria-label="게임 화면"></canvas>
+
+    <div id="bt-hud" class="hud" hidden>
+      <div class="hud-left">
+        <div class="lbl">점수</div>
+        <div id="bt-score" class="score">0</div>
+      </div>
+      <div class="hud-mid">
+        <div id="bt-spin" class="spin" aria-label="남은 회전">
+          <span class="spin-icon" aria-hidden="true"></span>
+          <div class="spin-bar"><div id="bt-spin-fill" class="spin-fill"></div></div>
+        </div>
+        <div class="chips">
+          <span class="chip">단계 <b id="bt-level">1</b></span>
+          <span class="chip seed"><i aria-hidden="true"></i><b id="bt-seeds">0 / 0</b></span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button id="bt-pause-btn" class="icon-btn" aria-label="일시정지">❚❚</button>
+        <button id="bt-mute" class="icon-btn" aria-label="소리 켜고 끄기">♪</button>
+      </div>
+      <div id="bt-banner" class="banner"></div>
+      <button id="bt-hop" class="hop-btn" aria-label="도약"><span>도약</span></button>
+      <div id="bt-stick" class="stick" hidden><div id="bt-knob" class="knob"></div></div>
+    </div>
+
+    <section id="bt-title" class="screen">
+      <div class="card">
+        <p class="eyebrow">Sunset Sky Islands</p>
+        <h1>바람 팽이</h1>
+        <p class="sub">Breeze Top</p>
+        <p class="lead">팽이가 멈추기 전에 하늘섬의 씨앗을 모두 모으고<br />빛나는 문으로 들어가세요.</p>
+        <div class="row">
+          <button id="bt-start" class="btn primary">시작하기</button>
+          <button id="bt-howto-btn" class="btn">플레이 방법</button>
+        </div>
+        <p id="bt-title-best" class="small"></p>
+        <p class="small dim">5개의 섬 + 끝없는 모드 · Enter로 바로 시작</p>
+      </div>
+    </section>
+
+    <section id="bt-howto" class="screen" hidden>
+      <div class="card wide">
+        <h2>플레이 방법 <small>How to play</small></h2>
+        <ul class="howto">
+          <li><i class="ic move"></i><div><b>굴리기</b><span>키보드: 방향키 또는 WASD · 휴대폰: 화면 왼쪽을 끌면 조이스틱이 나타나요</span></div></li>
+          <li><i class="ic hop"></i><div><b>도약</b><span>Space · 휴대폰은 <em>도약</em> 버튼 또는 화면 오른쪽 탭. 틈을 건너뛸 수 있어요.</span></div></li>
+          <li><i class="ic seed"></i><div><b>씨앗 모으기</b><span>섬의 씨앗을 모두 모으면 문이 열립니다. 문을 통과하면 다음 섬으로!</span></div></li>
+          <li><i class="ic spin"></i><div><b>회전이 곧 생명</b><span>회전은 계속 줄어들고, 떨어지거나 날개에 맞으면 더 줄어요. 0이 되면 팽이가 쓰러집니다. 청록 수정 = 회전 +30.</span></div></li>
+          <li><i class="ic obst"></i><div><b>장애물</b><span>빨간 버섯은 튕겨내고, 나무 날개는 빙글빙글, 모래 발판은 밟으면 무너져요. 주황 화살표 발판은 가속!</span></div></li>
+        </ul>
+        <p class="small dim">P 또는 Esc = 일시정지 · M = 소리</p>
+        <div class="row"><button id="bt-howto-start" class="btn primary">시작하기</button></div>
+      </div>
+    </section>
+
+    <section id="bt-pause" class="screen" hidden>
+      <div class="card">
+        <h2>일시정지</h2>
+        <p class="lead">팽이는 기다려 줄게요</p>
+        <div class="row"><button id="bt-resume" class="btn primary">계속하기</button></div>
+      </div>
+    </section>
+
+    <section id="bt-over" class="screen" hidden>
+      <div class="card">
+        <p class="eyebrow">팽이가 멈췄어요</p>
+        <div id="bt-over-score" class="big-score">0</div>
+        <p id="bt-over-best" class="best-line"></p>
+        <ul id="bt-over-stats" class="stats"></ul>
+        <div class="row">
+          <button id="bt-retry" class="btn primary">다시 하기</button>
+          <button id="bt-home" class="btn">처음으로</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="bt-nogl" class="screen" hidden>
+      <div class="card"><h2>WebGL을 사용할 수 없어요</h2><p class="lead">이 브라우저나 기기에서는 3D 화면을 그릴 수 없습니다. 다른 브라우저에서 열어 주세요.</p></div>
+    </section>
+  </div>
+
+  <script>
+    import { startGame } from '../../portfolio/game-3d/main';
+    startGame();
+  </script>
+
+  <style is:global>
+    html, body { margin: 0; height: 100%; background: #f6b7b9; overflow: hidden; overscroll-behavior: none; }
+    body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  </style>
+  <style>
+    .bt {
+      --coral: #ff6f7d; --cream: #fff1d6; --teal: #3fbfae; --plum: #4a2f5e; --gold: #ffd36b;
+      position: fixed; inset: 0; color: var(--plum);
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+    }
+    canvas { position: absolute; inset: 0; display: block; touch-action: none; }
+    [hidden] { display: none !important; }
+
+    .hud { position: absolute; inset: 0; pointer-events: none; }
+    .hud-left { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); }
+    .lbl { font-size: 11px; letter-spacing: 0.12em; opacity: 0.7; font-weight: 700; }
+    .score { font-size: 34px; font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(74, 47, 94, 0.35), 0 0 18px rgba(255, 111, 125, 0.4); font-variant-numeric: tabular-nums; transform-origin: left center; }
+    .score.pop { animation: pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes pop { from { transform: scale(1.22); } to { transform: scale(1); } }
+    .hud-mid { position: absolute; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .spin { display: flex; align-items: center; gap: 8px; }
+    .spin-icon { width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(var(--coral) 0 25%, var(--cream) 0 50%, var(--teal) 0 75%, var(--cream) 0); animation: rot 0.6s linear infinite; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+    @keyframes rot { to { transform: rotate(360deg); } }
+    .spin-bar { width: min(40vw, 240px); height: 12px; border-radius: 99px; background: rgba(74, 47, 94, 0.25); overflow: hidden; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5); }
+    .spin-fill { height: 100%; transform-origin: left; background: linear-gradient(90deg, var(--teal), #8ff0c0); transition: transform 0.1s linear; }
+    .spin.low .spin-fill { background: linear-gradient(90deg, #ff4d6a, #ff9a6b); animation: blink 0.45s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0.45; } }
+    .chips { display: flex; gap: 6px; }
+    .chip { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.7); display: flex; align-items: center; gap: 5px; }
+    .chip b { font-variant-numeric: tabular-nums; }
+    .chip.seed i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px #ffb627; }
+    .hud-right { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; }
+    .icon-btn { pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; background: rgba(255, 255, 255, 0.72); color: var(--plum); font-size: 15px; font-weight: 800; display: grid; place-items: center; position: relative; }
+    .icon-btn:hover { background: #fff; }
+    .icon-btn.off { opacity: 0.6; }
+    .icon-btn.off::after { content: ''; position: absolute; width: 22px; height: 2px; background: var(--plum); transform: rotate(-45deg); }
+    .banner {
+      position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); text-align: center; opacity: 0;
+      color: #fff; text-shadow: 0 3px 0 rgba(74, 47, 94, 0.35), 0 0 30px rgba(255, 111, 125, 0.5); white-space: nowrap;
+    }
+    .banner :global(b) { display: block; font-size: clamp(30px, 7vw, 48px); font-weight: 900; letter-spacing: -0.02em; }
+    .banner :global(span) { display: inline-block; font-size: 14px; font-weight: 700; margin-top: 8px; white-space: normal; max-width: 86vw; padding: 6px 14px; border-radius: 99px; background: rgba(74, 47, 94, 0.62); text-shadow: none; }
+    .banner.show { animation: bannerIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -30%) scale(0.8); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+    .banner:not(.show) { transition: opacity 0.4s; opacity: 0; }
+    .hop-btn {
+      pointer-events: auto; position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(86px, calc(env(safe-area-inset-bottom) + 70px));
+      width: 82px; height: 82px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.8); cursor: pointer;
+      background: radial-gradient(circle at 40% 35%, #ff9aa5, var(--coral)); color: #fff; font-family: inherit; font-weight: 900; font-size: 16px;
+      box-shadow: 0 6px 0 rgba(74, 47, 94, 0.3), 0 10px 24px rgba(0, 0, 0, 0.15); display: none; touch-action: none;
+    }
+    .hop-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(74, 47, 94, 0.3); }
+    @media (pointer: coarse) { .hop-btn { display: grid; place-items: center; } }
+    .stick { position: absolute; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); border: 3px solid rgba(255, 255, 255, 0.6); display: grid; place-items: center; box-sizing: border-box; }
+    .knob { width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); box-shadow: 0 3px 10px rgba(74, 47, 94, 0.3); }
+
+    .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: linear-gradient(180deg, rgba(111, 127, 208, 0.25), rgba(246, 183, 185, 0.15)); animation: fade 0.35s ease-out; }
+    @keyframes fade { from { opacity: 0; } }
+    .card {
+      max-width: 430px; width: 100%; text-align: center; padding: 30px 26px; border-radius: 26px; box-sizing: border-box;
+      background: rgba(255, 248, 240, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 0 rgba(74, 47, 94, 0.12), 0 24px 60px rgba(74, 47, 94, 0.25); animation: rise 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .card.wide { max-width: 560px; text-align: left; max-height: calc(100dvh - 40px); overflow: auto; }
+    @keyframes rise { from { transform: translateY(24px) scale(0.96); opacity: 0; } }
+    .eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--coral); font-weight: 800; }
+    h1 { margin: 0; font-size: clamp(40px, 10vw, 58px); font-weight: 900; letter-spacing: -0.03em; color: var(--plum); }
+    h1::after { content: ''; display: block; width: 64px; height: 6px; margin: 8px auto 0; border-radius: 99px; background: linear-gradient(90deg, var(--coral), var(--gold), var(--teal)); }
+    h2 { margin: 0 0 14px; font-size: 24px; }
+    h2 small { font-size: 13px; font-weight: 500; opacity: 0.55; margin-left: 6px; }
+    .sub { margin: 8px 0 16px; font-size: 13px; letter-spacing: 0.32em; opacity: 0.6; text-transform: uppercase; font-weight: 700; }
+    .lead { font-size: 15px; line-height: 1.6; margin: 0 0 22px; }
+    .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      font: inherit; font-weight: 800; font-size: 16px; padding: 13px 22px; border-radius: 16px; cursor: pointer; border: 0;
+      background: #fff; color: var(--plum); box-shadow: 0 4px 0 rgba(74, 47, 94, 0.18); transition: transform 0.12s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(74, 47, 94, 0.18); }
+    .btn.primary { background: var(--coral); color: #fff; box-shadow: 0 4px 0 #c84a5a; }
+    .small { font-size: 13px; margin: 16px 0 0; color: var(--coral); font-weight: 700; }
+    .dim { opacity: 0.6; color: inherit; font-weight: 500; margin-top: 6px; }
+    .howto { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 12px; }
+    .howto li { display: flex; gap: 12px; align-items: flex-start; }
+    .howto b { display: block; font-size: 15px; margin-bottom: 2px; }
+    .howto span { font-size: 13.5px; line-height: 1.5; opacity: 0.85; }
+    .howto em { font-style: normal; color: var(--coral); font-weight: 800; }
+    .ic { flex: 0 0 30px; height: 30px; border-radius: 50%; margin-top: 2px; }
+    .ic.move { background: radial-gradient(circle, #fff 30%, transparent 32%), rgba(74, 47, 94, 0.25); }
+    .ic.hop { background: linear-gradient(transparent 60%, #8fd6a0 60%), radial-gradient(circle at 50% 30%, var(--coral) 25%, transparent 27%); border-radius: 8px; }
+    .ic.seed { background: radial-gradient(circle, #fff6c8 20%, var(--gold) 35%, rgba(255, 182, 39, 0.2) 60%, transparent 70%); }
+    .ic.spin { background: conic-gradient(var(--coral) 0 25%, var(--cream) 0 50%, var(--teal) 0 75%, var(--cream) 0); }
+    .ic.obst { background: radial-gradient(circle at 50% 60%, var(--coral) 45%, transparent 47%); }
+    .big-score { font-size: 64px; font-weight: 900; line-height: 1; color: var(--coral); animation: rise 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .best-line { margin: 8px 0 18px; font-size: 14px; opacity: 0.7; }
+    .best-line.new { opacity: 1; color: var(--teal); font-weight: 900; animation: blink 0.6s steps(2) 4; }
+    .stats { list-style: none; padding: 0; margin: 0 0 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stats :global(li) { background: rgba(74, 47, 94, 0.07); border-radius: 12px; padding: 10px 4px; }
+    .stats :global(b) { display: block; font-size: 18px; color: var(--plum); }
+    .stats :global(span) { font-size: 12px; opacity: 0.65; }
+  </style>
+</Demo>

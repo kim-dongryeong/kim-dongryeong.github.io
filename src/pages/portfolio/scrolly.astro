@@ -1,0 +1,335 @@
+---
+import Demo from '../../layouts/Demo.astro';
+---
+<Demo
+  title="8분 19초 — 햇빛이 우리 눈에 닿기까지"
+  description="태양 속에서 출발한 햇빛이 1억 4,960만 km를 건너 우리 눈의 망막에 닿기까지의 여행을 스크롤로 따라가는 인터랙티브 스토리"
+>
+  <div class="sc" id="sc">
+    <header class="hero" id="top">
+      <div class="hero-sun" aria-hidden="true"></div>
+      <div class="hero-in">
+        <p class="kicker">인터랙티브 스토리 · 빛의 여행</p>
+        <h1><span class="h1-num">8분 19초</span><span class="h1-sub">햇빛이 우리 눈에 닿기까지</span></h1>
+        <p class="dek">지금 얼굴에 닿은 햇빛은 언제 태양을 떠났을까요? 1억 4,960만 km를 건너온 빛 한 줄기를 따라, 태양 속에서 망막까지 가 봅니다.</p>
+        <p class="live">이 순간 창밖을 비추는 햇빛은 <time id="depart">--:--:--</time>에 태양 표면을 떠났습니다.</p>
+        <a class="cue" href="#s1"><span>스크롤해서 따라가기</span><i aria-hidden="true"></i></a>
+      </div>
+    </header>
+
+    <main class="story" id="story">
+      <div class="graphic" aria-hidden="true">
+        <canvas class="stars" id="stars"></canvas>
+        <svg id="g" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="sunGlow">
+              <stop offset="0" stop-color="#fff4c2" stop-opacity="0.9" />
+              <stop offset="0.35" stop-color="#ffb347" stop-opacity="0.35" />
+              <stop offset="1" stop-color="#ff7a18" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="sunDisk" cx="0.42" cy="0.4">
+              <stop offset="0" stop-color="#fffbe6" />
+              <stop offset="0.55" stop-color="#ffd166" />
+              <stop offset="1" stop-color="#f08a24" />
+            </radialGradient>
+            <radialGradient id="earthGrad" cx="0.35" cy="0.35">
+              <stop offset="0" stop-color="#7fc4ff" />
+              <stop offset="0.6" stop-color="#2a6fd6" />
+              <stop offset="1" stop-color="#0c2a63" />
+            </radialGradient>
+            <linearGradient id="earthLit" x1="0" x2="1">
+              <stop offset="0" stop-color="#9fd4ff" />
+              <stop offset="0.55" stop-color="#2a6fd6" />
+              <stop offset="1" stop-color="#071533" />
+            </linearGradient>
+            <radialGradient id="coreGrad">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="1" stop-color="#fff0a8" />
+            </radialGradient>
+            <radialGradient id="radGrad">
+              <stop offset="0.3" stop-color="#ffd36b" />
+              <stop offset="1" stop-color="#ffa23a" />
+            </radialGradient>
+            <radialGradient id="convGrad">
+              <stop offset="0.68" stop-color="#ff9a2e" />
+              <stop offset="1" stop-color="#e2561b" />
+            </radialGradient>
+            <linearGradient id="beam" x1="0" x2="1">
+              <stop offset="0" stop-color="#ffd98a" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#ffd98a" stop-opacity="0.08" />
+            </linearGradient>
+            <linearGradient id="trail" x1="0" x2="1">
+              <stop offset="0" stop-color="#fff2c4" stop-opacity="0" />
+              <stop offset="1" stop-color="#fff2c4" stop-opacity="0.95" />
+            </linearGradient>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0d2a6b" />
+              <stop offset="1" stop-color="#5aa7ff" />
+            </linearGradient>
+            <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
+              <feGaussianBlur stdDeviation="4" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="steps">
+        <section class="step" id="s1" data-scene="0">
+          <div class="card">
+            <p class="num">01</p>
+            <h2>지금 보는 햇빛은 과거에서 왔다</h2>
+            <p>햇빛은 태양을 떠나는 순간부터 텅 빈 우주를 가로질러 날아옵니다. 지구까지 걸리는 시간은 평균 <strong>499초, 약 8분 19초</strong>. 흔히 반올림해서 ‘8분 20초’라고 부르는 그 시간입니다.</p>
+            <p>그러니 우리가 보는 태양은 언제나 8분여 전의 모습입니다.</p>
+          </div>
+        </section>
+
+        <section class="step" data-scene="1">
+          <div class="card">
+            <p class="num">02</p>
+            <h2>1초에 지구 일곱 바퀴 반</h2>
+            <p>빛은 진공에서 1초에 <strong>299,792,458 m</strong>를 갑니다. 이 값은 측정값이 아니라 정의입니다. 1983년부터 1미터를 ‘빛이 299,792,458분의 1초 동안 가는 거리’로 정했기 때문입니다.</p>
+            <p>지구의 적도 둘레 약 40,075 km로 나누면, 빛은 1초 만에 지구를 약 <strong>7.5바퀴</strong> 돕니다.</p>
+          </div>
+        </section>
+
+        <section class="step" data-scene="2">
+          <div class="card">
+            <p class="num">03</p>
+            <h2>거리를 속력으로 나누면</h2>
+            <p>지구와 태양 사이의 평균 거리를 <strong>1천문단위(AU)</strong>라고 합니다. 국제천문연맹은 2012년에 이 값을 <strong>149,597,870,700 m</strong>로 정했습니다. 약 1억 4,960만 km입니다.</p>
+            <p>이 거리를 빛의 속력으로 나누면 499.0초, 곧 <strong>8분 19초</strong>가 나옵니다.</p>
+          </div>
+        </section>
+
+        <section class="step" data-scene="3">
+          <div class="card">
+            <p class="num">04</p>
+            <h2>출발하기 전, 태양 속에서</h2>
+            <p>햇빛의 에너지는 태양 중심의 <strong>핵</strong>에서 수소 원자핵이 융합해 헬륨이 되면서 생깁니다. 핵의 온도는 약 <strong>1,500만 K</strong>입니다.</p>
+            <p>이 에너지는 곧장 밖으로 나오지 못합니다. 빽빽한 <strong>복사층</strong>에서 빛은 흡수되고 다시 방출되기를 수없이 되풀이하며 갈지자로 헤맵니다. 이 ‘무작위 걸음’에 걸리는 시간은 계산 방법에 따라 <strong>수만 년에서 수십만 년</strong>으로 추정됩니다(자주 인용되는 값은 약 17만 년).</p>
+            <p>그 바깥 <strong>대류층</strong>에서는 끓는 물처럼 뜨거운 기체가 에너지를 실어 나르고, 마침내 약 <strong>5,772 K</strong>의 표면(광구)에서 빛이 우주로 풀려납니다.</p>
+            <p class="note">엄밀히 말하면 핵에서 생긴 광자가 그대로 나오는 것이 아니라, 흡수와 방출을 거치며 에너지가 전해지는 것입니다.</p>
+          </div>
+        </section>
+
+        <section class="step" data-scene="4">
+          <div class="card">
+            <p class="num">05</p>
+            <h2>가는 길에 지나는 거리들</h2>
+            <p>태양을 떠난 빛은 약 <strong>3분 13초</strong> 뒤 수성의 평균 궤도 반지름만큼, <strong>6분 1초</strong> 뒤 금성의 궤도 반지름만큼 나아갑니다. 지구 궤도에 닿는 것은 8분 19초 뒤입니다.</p>
+            <p>더 멀리 가면 어떨까요? 행성을 눌러 보세요.</p>
+            <div class="chips" role="group" aria-label="행성까지 빛이 걸리는 시간">
+              <button type="button" data-t="760.3" data-n="화성" data-a="1.524">화성</button>
+              <button type="button" data-t="2596.1" data-n="목성" data-a="5.203">목성</button>
+              <button type="button" data-t="4767.9" data-n="토성" data-a="9.555">토성</button>
+              <button type="button" data-t="15025" data-n="해왕성" data-a="30.11">해왕성</button>
+            </div>
+            <p class="readout" id="planet-out" aria-live="polite">행성을 고르면 태양에서 그 행성의 평균 거리까지 빛이 걸리는 시간이 나옵니다.</p>
+          </div>
+        </section>
+
+        <section class="step tall" data-scene="5">
+          <div class="card">
+            <p class="num">06</p>
+            <h2>1월엔 8분 11초, 7월엔 8분 27초</h2>
+            <p>지구 궤도는 완전한 원이 아니라 아주 살짝 찌그러진 타원입니다(이심률 약 0.0167). 태양에 가장 가까운 <strong>근일점</strong>은 1월 초로 약 1억 4,710만 km, 가장 먼 <strong>원일점</strong>은 7월 초로 약 1억 5,210만 km입니다.</p>
+            <p><strong>날짜를 움직이거나, 그림 속 지구를 끌어 보세요.</strong></p>
+            <div class="orbit-ctl">
+              <label for="day">날짜</label>
+              <input type="range" id="day" min="1" max="365" step="1" value="1" />
+            </div>
+            <dl class="orbit-out" aria-live="polite">
+              <div><dt>날짜</dt><dd id="o-date">1월 1일</dd></div>
+              <div><dt>태양까지</dt><dd id="o-dist">—</dd></div>
+              <div><dt>빛이 걸리는 시간</dt><dd id="o-time">—</dd></div>
+            </dl>
+            <p class="note">북반구가 여름에 더운 것은 거리 때문이 아니라 자전축이 약 23.4° 기울어 있어서입니다. 오히려 지구는 1월에 태양과 가장 가깝습니다. 이 그림은 궤도를 실제 비율로 그렸고, 근일점 날짜는 해마다 1월 2~5일 사이에서 조금씩 달라집니다.</p>
+          </div>
+        </section>
+
+        <section class="step" data-scene="6">
+          <div class="card">
+            <p class="num">07</p>
+            <h2>마지막 100 km는 0.0003초</h2>
+            <p>8분 넘게 텅 빈 우주를 날아온 빛은 대기에 들어서며 처음으로 무언가와 부딪힙니다. 우주와 대기의 경계로 흔히 쓰는 고도 100 km(카르만 선)부터 땅까지는 <strong>0.0003초</strong>면 충분합니다.</p>
+            <p>이때 공기 분자는 파장이 짧은 빛을 훨씬 잘 흩뜨립니다. 흩어지는 정도는 파장의 네제곱에 반비례해서(레일리 산란), 파란빛(450 nm)은 빨간빛(700 nm)보다 약 <strong>5.9배</strong> 더 많이 흩어집니다. 하늘이 파란 이유입니다.</p>
+          </div>
+        </section>
+
+        <section class="step" data-scene="7">
+          <div class="card">
+            <p class="num">08</p>
+            <h2>눈 속에서 0.1나노초</h2>
+            <p>빛은 각막과 동공을 지나 수정체에서 꺾여 망막에 맺힙니다. 동공의 지름은 밝기에 따라 약 <strong>2~8 mm</strong>로 바뀝니다.</p>
+            <p>눈의 앞뒤 길이는 약 24 mm. 빛이 이 거리를 지나는 데는 약 <strong>0.1나노초</strong>(100억 분의 1초)가 걸립니다. 망막에는 어둠을 느끼는 막대세포가 약 1억 2천만 개, 색을 구별하는 원뿔세포가 약 600만 개 있고, 여기서 빛은 전기 신호가 되어 시신경을 타고 뇌로 갑니다.</p>
+            <p class="note warn">태양을 맨눈이나 망원경·쌍안경으로 직접 보면 망막이 영구히 손상될 수 있습니다. 일식 때도 반드시 인증된 태양 관측 필터를 쓰세요.</p>
+          </div>
+        </section>
+
+        <section class="step" data-scene="8">
+          <div class="card">
+            <p class="num">09</p>
+            <h2>만약 태양이 지금 사라진다면</h2>
+            <p>사고실험 하나. 이 순간 태양이 사라진다면, 우리는 <strong>8분 19초 동안 아무것도 모릅니다.</strong> 마지막으로 출발한 빛이 아직 오는 중이니까요.</p>
+            <p>지구가 궤도를 벗어나기 시작하는 것도 그때부터입니다. 중력의 변화 역시 빛과 같은 속력으로 전해진다는 사실이 2017년 중성자별 충돌(GW170817)에서 나온 중력파와 감마선을 함께 관측해 확인되었습니다.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <section class="outro">
+      <div class="wrap">
+        <p class="outro-big">다음에 햇볕을 쬘 때,<br />그 빛이 8분 19초 전에 출발했고<br />그 에너지는 수만 년 넘게 태양 속을 헤맸다는 걸 떠올려 보세요.</p>
+        <a class="top-link" href="#top">처음으로 ↑</a>
+      </div>
+    </section>
+
+    <section class="sources" aria-labelledby="src-h">
+      <div class="wrap">
+        <h2 id="src-h">출처와 계산 노트</h2>
+        <p>이 이야기의 모든 시간은 아래의 표준값을 이 페이지 안에서 직접 나누어 구했습니다(시간 = 거리 ÷ 빛의 속력).</p>
+        <ol>
+          <li><b>빛의 속력 299,792,458 m/s (정의값)</b> — 국제도량형국(BIPM), 『국제단위계(SI) 브로슈어』 제9판(2019). 1983년 제17차 국제도량형총회에서 미터를 이 값으로 다시 정의했습니다.</li>
+          <li><b>1천문단위 = 149,597,870,700 m</b> — 국제천문연맹(IAU) 2012년 결의 B2. 499.004784초 = 8분 19.0초.</li>
+          <li><b>지구 궤도 이심률 0.0167, 근일점 약 1억 4,710만 km, 원일점 약 1억 5,210만 km</b> — NASA 고다드 우주비행센터 NSSDCA, 「Earth Fact Sheet」. 빛 시간은 각각 490.7초(8분 11초), 507.3초(8분 27초). 날짜 슬라이더는 근일점을 1월 3일로 두고 케플러 방정식을 풀어 계산한 근삿값입니다.</li>
+          <li><b>행성의 평균 궤도 반지름(궤도 긴반지름)</b> — NASA NSSDCA, 「Planetary Fact Sheet」. 수성 0.387 AU(3분 13초), 금성 0.723 AU(6분 1초), 화성 1.524 AU(12분 40초), 목성 5.20 AU(약 43분), 토성 9.55 AU(약 1시간 19분), 해왕성 30.1 AU(약 4시간 10분).</li>
+          <li><b>태양 표면 유효온도 5,772 K</b> — IAU 2015년 결의 B3(태양 공칭값). <b>핵 온도 약 1,500만 K</b> — 표준 태양 모형(예: Bahcall, Serenelli &amp; Basu, 2005, <i>The Astrophysical Journal</i> 621, L85)의 중심 온도 약 1,570만 K.</li>
+          <li><b>복사층을 빠져나오는 데 걸리는 시간</b> — Mitalas &amp; Sills (1992), <i>The Astrophysical Journal</i> 401, 759의 약 17만 년이 자주 인용됩니다. 가정에 따라 수만 년에서 수십만 년까지 차이가 커서, 본문에서는 범위로 적었습니다.</li>
+          <li><b>지구 적도 둘레 약 40,075 km</b> — WGS 84 적도 반지름 6,378.137 km로 계산. 299,792.458 ÷ 40,075 ≈ 7.48바퀴.</li>
+          <li><b>카르만 선 100 km</b> — 국제항공연맹(FAI)이 쓰는 관례적 경계. 100 km ÷ c ≈ 0.00033초(공기의 굴절률 약 1.0003은 무시할 만큼 작습니다).</li>
+          <li><b>레일리 산란 ∝ 1/λ⁴</b> — 일반 광학 교과서(예: E. Hecht, 『Optics』). (700 ÷ 450)⁴ ≈ 5.86.</li>
+          <li><b>눈의 길이 약 24 mm, 동공 2~8 mm, 막대세포 약 1억 2천만 개·원뿔세포 약 600만 개</b> — 생리학·신경과학 교과서(예: Kandel 외, 『Principles of Neural Science』). 24 mm를 눈 속 매질(굴절률 약 1.34)에서 지나는 시간 ≈ 0.107나노초.</li>
+          <li><b>중력의 전파 속력 = 빛의 속력</b> — LIGO·Virgo 협력단 외 (2017), <i>The Astrophysical Journal Letters</i> 848, L13 (GW170817과 GRB 170817A). 두 속력의 차이는 10<sup>−15</sup> 수준 이하로 제한되었습니다.</li>
+        </ol>
+        <p class="fine">포트폴리오용 데모입니다. 그림은 설명을 위한 도식이며, 6번 궤도 그림을 빼면 크기와 거리를 실제 비율로 그리지 않았습니다. 외부 데이터나 글꼴을 불러오지 않습니다.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { init } from '../../portfolio/scrolly/app';
+    init();
+  </script>
+
+  <style is:global>
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    html, body { margin: 0; background: #05070f; }
+    .sc {
+      --ink: #eef1f8; --ink-2: #b7bfd3; --ink-3: #8790a8; --sun: #ffc65c; --line: rgba(255,255,255,0.1);
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+      color: var(--ink); background: #05070f; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere;
+      -webkit-font-smoothing: antialiased;
+    }
+    .sc *, .sc *::before, .sc *::after { box-sizing: border-box; }
+    .sc :focus-visible { outline: 2.5px solid var(--sun); outline-offset: 3px; border-radius: 6px; }
+    .sc .wrap { width: min(760px, 100% - 40px); margin-inline: auto; }
+    .sc h1, .sc h2 { margin: 0; line-height: 1.25; letter-spacing: -0.02em; }
+    .serif, .sc h1, .sc h2, .outro-big { font-family: 'AppleMyungjo', 'Nanum Myeongjo', 'Noto Serif KR', 'Batang', serif; }
+
+    /* hero */
+    .hero { position: relative; min-height: 100svh; display: grid; place-items: center; text-align: center; overflow: hidden; padding: 80px 20px; }
+    .hero-sun {
+      position: absolute; left: 50%; top: -38vmax; width: 80vmax; height: 80vmax; transform: translateX(-50%); border-radius: 50%;
+      background: radial-gradient(circle, #fff3c4 0%, #ffc65c 18%, rgba(255, 140, 40, 0.45) 34%, rgba(255, 100, 30, 0.12) 52%, transparent 68%);
+      animation: breathe 7s ease-in-out infinite alternate;
+    }
+    @keyframes breathe { from { opacity: 0.85; transform: translateX(-50%) scale(1); } to { opacity: 1; transform: translateX(-50%) scale(1.04); } }
+    .hero-in { position: relative; max-width: 680px; padding-top: 18vh; }
+    .kicker { font-size: 13px; letter-spacing: 0.14em; color: var(--sun); font-weight: 600; margin: 0 0 18px; }
+    .hero h1 { display: grid; gap: 10px; }
+    .h1-num { font-size: clamp(64px, 16vw, 148px); font-weight: 700; letter-spacing: -0.04em; color: #fff; text-shadow: 0 0 60px rgba(255, 190, 90, 0.45); font-variant-numeric: tabular-nums; }
+    .h1-sub { font-size: clamp(20px, 4vw, 30px); font-weight: 600; color: var(--ink); }
+    .dek { font-size: clamp(16px, 2.4vw, 19px); color: var(--ink-2); margin: 22px auto 18px; max-width: 34em; }
+    .live { display: inline-block; font-size: 14px; color: var(--ink-2); border: 1px solid var(--line); background: rgba(255,255,255,0.04); padding: 8px 14px; border-radius: 99px; margin: 0; }
+    .live time { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .cue { display: grid; justify-items: center; gap: 10px; margin-top: 44px; color: var(--ink-3); font-size: 13px; text-decoration: none; }
+    .cue i { width: 22px; height: 36px; border: 1.5px solid var(--ink-3); border-radius: 12px; position: relative; }
+    .cue i::after { content: ''; position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--sun); animation: cue 1.8s ease-in-out infinite; }
+    @keyframes cue { 0% { opacity: 0; transform: translateY(0); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
+
+    /* story: mobile first — graphic pinned, cards float over it */
+    .story { position: relative; }
+    .graphic { position: sticky; top: 0; height: 100svh; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #0d1330 0%, #05070f 70%); }
+    .graphic svg { position: absolute; left: 0; right: 0; top: 2svh; width: 100%; height: 62svh; display: block; touch-action: pan-y; overflow: visible; }
+    .stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .steps { position: relative; z-index: 2; margin-top: -100svh; pointer-events: none; }
+    .step { min-height: 100svh; display: flex; align-items: flex-end; padding: 0 14px 8svh; }
+    .step.tall { min-height: 140svh; }
+    .step:first-child { padding-top: 60svh; }
+    .card {
+      pointer-events: auto; width: 100%; max-width: 30rem; margin: 0 auto; padding: 20px 20px 18px; border-radius: 16px;
+      background: rgba(9, 13, 30, 0.86); border: 1px solid var(--line);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 18px 40px -18px rgba(0,0,0,0.7);
+      font-size: 15.5px;
+    }
+    .card .num { margin: 0 0 4px; font: 700 12px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: var(--sun); letter-spacing: 0.1em; }
+    .card h2 { font-size: clamp(21px, 3.2vw, 26px); margin-bottom: 10px; color: #fff; }
+    .card p { margin: 0 0 10px; color: var(--ink-2); }
+    .card strong { color: #fff; font-weight: 700; }
+    .card .note { font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+    .card .note.warn { color: #ffcf8a; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+    .chips button {
+      font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; min-height: 40px;
+      padding: 6px 16px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05);
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .chips button:hover { border-color: var(--sun); }
+    .chips button[aria-pressed='true'] { background: var(--sun); color: #1a1205; border-color: var(--sun); }
+    .readout { font-size: 14px; min-height: 3.2em; }
+    .readout b { color: #fff; font-size: 18px; }
+
+    .orbit-ctl { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin: 6px 0 10px; }
+    .orbit-ctl label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+    .orbit-ctl input { width: 100%; accent-color: var(--sun); height: 32px; }
+    .orbit-out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+    .orbit-out div { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px 10px; }
+    .orbit-out dt { font-size: 11.5px; color: var(--ink-3); }
+    .orbit-out dd { margin: 0; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; font-size: 15px; }
+
+    /* svg scenes */
+    #g .scene { opacity: 0; transition: opacity 0.6s ease; }
+    #g .scene.on { opacity: 1; }
+    #g text { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; fill: #dfe5f3; }
+    #g .t-big { font-size: 64px; font-weight: 800; fill: #fff; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+    #g .t-mid { font-size: 30px; font-weight: 700; fill: #fff; font-variant-numeric: tabular-nums; }
+    #g .t-lab { font-size: 17px; fill: #b7bfd3; }
+    #g .t-sm { font-size: 14px; fill: #8790a8; }
+    #g .t-sun { fill: #ffc65c; }
+    #g .drag { cursor: grab; }
+    #g .drag:active { cursor: grabbing; }
+
+    .outro { padding: 18vh 0 10vh; background: linear-gradient(180deg, #05070f, #0a0f22); }
+    .outro-big { font-size: clamp(22px, 4vw, 34px); line-height: 1.6; color: #fff; margin: 0 0 28px; }
+    .top-link { color: var(--sun); font-weight: 600; text-decoration: none; }
+    .sources { padding: 60px 0 120px; background: #0a0f22; border-top: 1px solid var(--line); font-size: 14.5px; color: var(--ink-2); }
+    .sources h2 { font-size: 24px; color: #fff; margin-bottom: 12px; }
+    .sources ol { padding-left: 1.3em; display: grid; gap: 10px; }
+    .sources b { color: var(--ink); }
+    .sources .fine { font-size: 13px; color: var(--ink-3); margin-top: 24px; }
+
+    @media (max-width: 959px) {
+      #g .t-lab { font-size: 21px; }
+      #g .t-sm { font-size: 18px; }
+      .card { font-size: 14.5px; line-height: 1.65; padding: 16px 16px 12px; }
+      .card .note { font-size: 12.5px; }
+    }
+    @media (min-width: 960px) {
+      .story { display: grid; grid-template-columns: minmax(380px, 0.85fr) 1.15fr; }
+      .graphic { grid-column: 2; grid-row: 1; }
+      .graphic svg { top: 0; height: 100%; }
+      .steps { grid-column: 1; grid-row: 1; margin-top: 0; }
+      .step { align-items: center; padding: 0 28px 0 max(28px, 4vw); min-height: 110vh; }
+      .step:first-child { padding-top: 0; }
+      .card { margin: 0; background: rgba(12, 17, 38, 0.7); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-sun, .cue i::after { animation: none; }
+      #g .scene { transition: none; }
+    }
+  </style>
+</Demo>

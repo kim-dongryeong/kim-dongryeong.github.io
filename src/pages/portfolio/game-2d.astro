@@ -1,0 +1,197 @@
+---
+import Demo from '../../layouts/Demo.astro';
+---
+<Demo
+  title="반딧불 목동 · Firefly Shepherd"
+  description="등불을 들고 밤의 들판에서 반딧불을 모아 유리병으로 데려가는 2D 아케이드 게임 데모 (Canvas 2D, 라이브러리 없음)."
+  lang="ko"
+>
+  <meta slot="head" name="theme-color" content="#070a1f" />
+  <div class="ff">
+    <canvas id="ff-canvas" aria-label="게임 화면"></canvas>
+
+    <div id="ff-hud" class="hud" hidden>
+      <div class="hud-left">
+        <div class="score-label">점수</div>
+        <div id="ff-score" class="score">0</div>
+        <div class="best">최고 <span id="ff-best">0</span></div>
+      </div>
+      <div class="hud-mid">
+        <div id="ff-oil" class="oil" aria-label="등불 기름">
+          <span class="oil-icon" aria-hidden="true"></span>
+          <div class="oil-bar"><div id="ff-oil-fill" class="oil-fill"></div></div>
+        </div>
+        <div id="ff-buff" class="buffs"></div>
+      </div>
+      <div class="hud-right">
+        <div class="flock"><span class="dot" aria-hidden="true"></span><b id="ff-flock">0</b><span>마리</span></div>
+        <button id="ff-pause-btn" class="icon-btn" aria-label="일시정지">❚❚</button>
+        <button id="ff-mute" class="icon-btn" aria-label="소리 끄기">♪</button>
+      </div>
+      <button id="ff-flare" class="flare-btn" aria-label="불꽃 (그림자 나방 쫓기)"><span>불꽃</span></button>
+    </div>
+
+    <section id="ff-title" class="screen">
+      <div class="card">
+        <p class="eyebrow">Night Meadow Arcade</p>
+        <h1>반딧불 목동</h1>
+        <p class="sub">Firefly Shepherd</p>
+        <p class="lead">등불 기름이 다 떨어지기 전에<br />반딧불을 모아 유리병에 데려다 주세요.</p>
+        <div class="row">
+          <button id="ff-start" class="btn primary">시작하기</button>
+          <button id="ff-howto-btn" class="btn">플레이 방법</button>
+        </div>
+        <p id="ff-title-best" class="small"></p>
+        <p class="small dim">Enter 또는 Space로 바로 시작</p>
+      </div>
+    </section>
+
+    <section id="ff-howto" class="screen" hidden>
+      <div class="card wide">
+        <h2>플레이 방법 <small>How to play</small></h2>
+        <ul class="howto">
+          <li><i class="ic lantern"></i><div><b>등불 움직이기</b><span>키보드: 방향키 또는 WASD · 마우스: 커서를 따라감 · 휴대폰: 화면 아무 곳이나 끌기</span></div></li>
+          <li><i class="ic fly"></i><div><b>반딧불 모으기</b><span>가까이 가면 줄지어 따라옵니다. 많이 모아 한 번에 병에 넣을수록 점수가 크게 올라요.</span></div></li>
+          <li><i class="ic jar"></i><div><b>유리병에 배달</b><span>배달하면 등불 기름이 채워집니다. 기름이 0이 되면 끝.</span></div></li>
+          <li><i class="ic moth"></i><div><b>그림자 나방 조심</b><span>줄의 꼬리를 노리고, 등불에 부딪히면 반딧불이 흩어집니다.</span></div></li>
+          <li><i class="ic flare"></i><div><b>불꽃</b><span>Space · 더블클릭 · 휴대폰은 <em>불꽃</em> 버튼(또는 두 손가락 탭). 기름을 조금 써서 나방을 쫓아냅니다.</span></div></li>
+          <li><i class="ic power"></i><div><b>아이템</b><span>달맞이꽃 = 멀리서 끌어당김 · 이슬 = 기름 보충 · 별가루 = 잠시 보호막</span></div></li>
+        </ul>
+        <p class="small dim">돌풍 경고가 뜨면 바람 방향을 확인하세요. P 또는 Esc = 일시정지, M = 소리.</p>
+        <div class="row"><button id="ff-howto-start" class="btn primary">시작하기</button></div>
+      </div>
+    </section>
+
+    <section id="ff-pause" class="screen" hidden>
+      <div class="card">
+        <h2>일시정지</h2>
+        <p class="lead">잠깐 숨 돌리는 중</p>
+        <div class="row"><button id="ff-resume" class="btn primary">계속하기</button></div>
+      </div>
+    </section>
+
+    <section id="ff-over" class="screen" hidden>
+      <div class="card">
+        <p class="eyebrow">등불이 꺼졌어요</p>
+        <div id="ff-over-score" class="big-score">0</div>
+        <p id="ff-over-best" class="best-line"></p>
+        <ul id="ff-over-stats" class="stats"></ul>
+        <div class="row">
+          <button id="ff-retry" class="btn primary">다시 하기</button>
+          <button id="ff-home" class="btn">처음으로</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { startGame } from '../../portfolio/game-2d/main';
+    startGame();
+  </script>
+
+  <style is:global>
+    html, body { margin: 0; height: 100%; background: #070a1f; overflow: hidden; overscroll-behavior: none; }
+    body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  </style>
+  <style>
+    .ff {
+      --amber: #ffc45c; --amber-soft: #ffe7a8; --ink: #070a1f; --night: #141a46; --pink: #ff8fb8; --cyan: #9fe3ff;
+      position: fixed; inset: 0; color: #f6efe0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+    }
+    canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: crosshair; }
+    [hidden] { display: none !important; }
+
+    .hud { position: absolute; inset: 0; pointer-events: none; }
+    .hud-left { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); }
+    .score-label { font-size: 11px; letter-spacing: 0.12em; opacity: 0.6; }
+    .score { font-size: 34px; font-weight: 800; line-height: 1; color: var(--amber-soft); font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255, 196, 92, 0.45); }
+    .score { transform-origin: left center; }
+    .score.pop { animation: pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes pop { from { transform: scale(1.25); } to { transform: scale(1); } }
+    .best { font-size: 12px; opacity: 0.6; margin-top: 4px; }
+    .hud-mid { position: absolute; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    @media (max-width: 600px) { .hud-mid { top: calc(max(16px, env(safe-area-inset-top)) + 54px); } .score { font-size: 28px; } }
+    .oil { display: flex; align-items: center; gap: 8px; }
+    .oil-icon { width: 12px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #fff2c6, #f08a3c); box-shadow: 0 0 12px rgba(255, 170, 80, 0.8); }
+    .oil-bar { width: min(36vw, 220px); height: 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+    .oil-fill { height: 100%; transform-origin: left; background: linear-gradient(90deg, #f08a3c, #ffd27a); transition: transform 0.12s linear; }
+    .oil.low .oil-fill { background: linear-gradient(90deg, #ff5d7a, #ff9a6b); animation: blink 0.5s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0.45; } }
+    .buffs { display: flex; gap: 6px; }
+    .buffs :global(.b) { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+    .buffs :global(.moon) { background: rgba(159, 227, 255, 0.18); color: var(--cyan); }
+    .buffs :global(.star) { background: rgba(255, 143, 184, 0.2); color: #ffc2e0; }
+    .hud-right { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 8px; }
+    .flock { display: flex; align-items: baseline; gap: 4px; font-size: 12px; padding: 6px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); }
+    .flock b { font-size: 18px; color: var(--amber-soft); font-variant-numeric: tabular-nums; }
+    .flock .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); align-self: center; }
+    .icon-btn {
+      pointer-events: auto; width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
+      background: rgba(255, 255, 255, 0.09); color: #fff; font-size: 16px; display: grid; place-items: center;
+    }
+    .icon-btn.off { position: relative; opacity: 0.6; }
+    .icon-btn.off::after { content: ''; position: absolute; width: 22px; height: 2px; background: #fff; transform: rotate(-45deg); }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .flare-btn {
+      pointer-events: auto; position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom));
+      width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255, 220, 150, 0.6); cursor: pointer;
+      background: radial-gradient(circle, rgba(255, 210, 122, 0.45), rgba(240, 138, 60, 0.25)); color: #fff6dc;
+      font-weight: 800; font-size: 15px; font-family: inherit; display: none; touch-action: none;
+      box-shadow: 0 0 24px rgba(255, 180, 90, 0.35);
+    }
+    .flare-btn.cool { opacity: 0.4; filter: grayscale(0.6); }
+    @media (pointer: coarse) { .flare-btn { display: grid; place-items: center; } }
+
+    .screen {
+      position: absolute; inset: 0; display: grid; place-items: center; padding: 20px;
+      background: radial-gradient(ellipse at center, rgba(7, 10, 31, 0.35), rgba(7, 10, 31, 0.8));
+      animation: fade 0.35s ease-out;
+    }
+    @keyframes fade { from { opacity: 0; } }
+    .card {
+      max-width: 420px; width: 100%; text-align: center; padding: 30px 26px; border-radius: 22px;
+      background: rgba(20, 26, 70, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 220, 160, 0.18); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      animation: rise 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .card.wide { max-width: 560px; text-align: left; max-height: calc(100dvh - 40px); overflow: auto; }
+    @keyframes rise { from { transform: translateY(24px) scale(0.96); opacity: 0; } }
+    .eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); }
+    h1 { margin: 0; font-size: clamp(38px, 9vw, 54px); font-weight: 900; letter-spacing: -0.02em; color: var(--amber-soft); text-shadow: 0 0 30px rgba(255, 196, 92, 0.55); }
+    h2 { margin: 0 0 14px; font-size: 24px; }
+    h2 small { font-size: 13px; font-weight: 500; opacity: 0.55; margin-left: 6px; }
+    .sub { margin: 2px 0 18px; font-size: 14px; letter-spacing: 0.3em; opacity: 0.6; text-transform: uppercase; }
+    .lead { font-size: 15px; line-height: 1.6; opacity: 0.88; margin: 0 0 22px; }
+    .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      font: inherit; font-weight: 700; font-size: 16px; padding: 13px 22px; border-radius: 14px; cursor: pointer;
+      border: 1px solid rgba(255, 231, 168, 0.35); background: rgba(255, 255, 255, 0.06); color: #fff4dc;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .btn:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.12); }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: linear-gradient(180deg, #ffd27a, #f0973c); color: #2a1606; border: 0; box-shadow: 0 6px 24px rgba(240, 151, 60, 0.45); }
+    .small { font-size: 13px; margin: 16px 0 0; color: var(--amber-soft); }
+    .dim { opacity: 0.5; color: inherit; margin-top: 6px; }
+    .howto { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 12px; }
+    .howto li { display: flex; gap: 12px; align-items: flex-start; }
+    .howto b { display: block; font-size: 15px; margin-bottom: 2px; color: var(--amber-soft); }
+    .howto span { font-size: 13.5px; line-height: 1.5; opacity: 0.85; }
+    .howto em { font-style: normal; color: var(--amber); }
+    .ic { flex: 0 0 30px; height: 30px; border-radius: 50%; margin-top: 2px; }
+    .ic.lantern { background: radial-gradient(circle at 50% 45%, #fff2c6, #f08a3c 60%, transparent 62%); }
+    .ic.fly { background: radial-gradient(circle, #fff 8%, #ffc45c 22%, rgba(255, 196, 92, 0.2) 50%, transparent 70%); }
+    .ic.jar { border-radius: 8px; border: 2px solid rgba(200, 230, 255, 0.7); background: linear-gradient(transparent 50%, rgba(255, 205, 110, 0.5) 50%); }
+    .ic.moth { background: radial-gradient(circle at 38% 45%, #ff6f9d 9%, transparent 10%), radial-gradient(circle at 62% 45%, #ff6f9d 9%, transparent 10%), radial-gradient(circle, #120c24 45%, rgba(150, 110, 255, 0.4) 60%, transparent 70%); }
+    .ic.flare { background: radial-gradient(circle, #fff6d8 15%, transparent 16%), radial-gradient(circle, transparent 40%, #ffe2a0 42%, transparent 50%); }
+    .ic.power { background: conic-gradient(#bfe4ff 0 33%, #7ff0e0 0 66%, #ffb0dc 0); }
+    .big-score { font-size: 64px; font-weight: 900; line-height: 1; color: var(--amber-soft); text-shadow: 0 0 30px rgba(255, 196, 92, 0.5); animation: rise 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .best-line { margin: 8px 0 18px; font-size: 14px; opacity: 0.7; }
+    .best-line.new { opacity: 1; color: var(--pink); font-weight: 800; animation: blink 0.6s steps(2) 4; }
+    .stats { list-style: none; padding: 0; margin: 0 0 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stats :global(li) { background: rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 10px 6px; }
+    .stats :global(b) { display: block; font-size: 20px; color: var(--amber-soft); }
+    .stats :global(span) { font-size: 12px; opacity: 0.65; }
+  </style>
+</Demo>

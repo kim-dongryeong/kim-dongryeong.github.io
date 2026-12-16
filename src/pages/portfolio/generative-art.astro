@@ -1,0 +1,350 @@
+---
+import Demo from '../../layouts/Demo.astro';
+---
+<Demo
+  title="Seed Studio — 제너러티브 포스터 공방"
+  description="시드 하나로 포스터 한 장을 그리는 제너러티브 아트 스튜디오. 여섯 가지 알고리즘, 큐레이션 팔레트, A3 300dpi PNG와 SVG 내보내기, 링크로 똑같이 재현"
+>
+  <div class="ga" id="ga">
+    <main class="ga-main">
+      <section class="wall" aria-label="전시 벽">
+        <header class="ga-top">
+          <p class="ga-brand"><span class="mark" aria-hidden="true"></span>Seed Studio <span class="sub">제너러티브 포스터 공방</span></p>
+          <h1 class="sr-only">Seed Studio — 시드로 그리는 포스터</h1>
+        </header>
+
+        <div class="hang">
+          <figure class="frame" id="frame" data-frame="black">
+            <div class="mat">
+              <div class="art" id="art">
+                <canvas id="cv-a" class="cv is-front" role="img" aria-label="생성된 포스터"></canvas>
+                <canvas id="cv-b" class="cv" aria-hidden="true"></canvas>
+                <div class="busy" id="busy" hidden>
+                  <div class="busy-card" role="status" aria-live="polite">
+                    <p class="busy-label" id="busy-label">인쇄용 PNG를 만드는 중</p>
+                    <div class="bar" aria-hidden="true"><i id="busy-bar"></i></div>
+                    <p class="busy-pct"><span id="busy-pct">0%</span> · <span id="busy-size"></span></p>
+                    <button type="button" class="btn ghost small" id="busy-cancel">취소</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </figure>
+
+          <aside class="wall-label" aria-label="작품 설명">
+            <h2 id="wl-title">무제</h2>
+            <p class="wl-algo" id="wl-algo"></p>
+            <p class="wl-medium">아카이벌 피그먼트 프린트<br />ISO A 규격 비율 (1 : √2)</p>
+            <p class="wl-seed">시드 <code id="wl-seed"></code></p>
+            <p class="wl-blurb" id="wl-blurb"></p>
+          </aside>
+        </div>
+
+        <div class="strip">
+          <div class="strip-head">
+            <h2 id="hist-h">지나온 시드</h2>
+            <p class="strip-hint">누르면 그 포스터로 돌아갑니다</p>
+            <button type="button" class="link-btn" id="clear-history">기록 비우기</button>
+          </div>
+          <ol class="history" id="history" aria-labelledby="hist-h"></ol>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="포스터 설정">
+        <div class="panel-in">
+          <div class="seed-box">
+            <button type="button" class="btn primary big" id="new-seed">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="7" r="1.6" fill="currentColor"/><circle cx="7" cy="17" r="1.6" fill="currentColor"/></svg>
+              새 시드
+              <kbd aria-hidden="true">N</kbd>
+            </button>
+            <form class="seed-form" id="seed-form">
+              <label for="seed-input">시드</label>
+              <input id="seed-input" name="seed" autocomplete="off" spellcheck="false" maxlength="40" />
+              <button type="submit" class="btn ghost small">적용</button>
+            </form>
+            <p class="hint">이름이나 날짜처럼 아무 글자나 시드가 될 수 있습니다. 같은 시드는 언제나 같은 그림을 그립니다.</p>
+          </div>
+
+          <fieldset class="group">
+            <legend>알고리즘</legend>
+            <div class="algos" id="algos"></div>
+            <p class="hint algo-blurb" id="algo-blurb"></p>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>팔레트</legend>
+            <div class="pals" id="pals"></div>
+          </fieldset>
+
+          <fieldset class="group sliders">
+            <legend>질감</legend>
+            <div class="slider">
+              <label for="density">밀도 <output id="density-o" for="density"></output></label>
+              <input type="range" id="density" min="0" max="100" step="1" />
+            </div>
+            <div class="slider">
+              <label for="stroke">선 굵기·간격 <output id="stroke-o" for="stroke"></output></label>
+              <input type="range" id="stroke" min="0" max="100" step="1" />
+            </div>
+            <div class="slider">
+              <label for="grain">종이 입자 <output id="grain-o" for="grain"></output></label>
+              <input type="range" id="grain" min="0" max="100" step="1" />
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>글자</legend>
+            <div class="field">
+              <label for="title-in">제목</label>
+              <input id="title-in" maxlength="40" placeholder="비워 두면 ‘무제’" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="sub-in">부제</label>
+              <input id="sub-in" maxlength="60" placeholder="예: 2026 봄 전시" autocomplete="off" />
+            </div>
+            <div class="seg" role="radiogroup" aria-label="레이아웃">
+              <label><input type="radio" name="layout" value="caption" /><span>캡션</span></label>
+              <label><input type="radio" name="layout" value="bleed" /><span>풀블리드</span></label>
+              <label><input type="radio" name="layout" value="plain" /><span>여백만</span></label>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="글꼴">
+              <label><input type="radio" name="font" value="sans" /><span>고딕</span></label>
+              <label><input type="radio" name="font" value="serif" /><span class="serif">명조</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>액자</legend>
+            <div class="frames" role="radiogroup" aria-label="액자 색">
+              <label><input type="radio" name="frame" value="black" /><span class="fr-sw black"></span>검정</label>
+              <label><input type="radio" name="frame" value="oak" /><span class="fr-sw oak"></span>오크</label>
+              <label><input type="radio" name="frame" value="white" /><span class="fr-sw white"></span>흰색</label>
+            </div>
+          </fieldset>
+
+          <fieldset class="group export">
+            <legend>내보내기</legend>
+            <div class="field">
+              <label for="size">인쇄 크기 (300 dpi)</label>
+              <select id="size">
+                <option value="A4">A4 · 2480 × 3508 px</option>
+                <option value="A3" selected>A3 · 3508 × 4961 px</option>
+                <option value="A2">A2 · 4961 × 7016 px</option>
+              </select>
+            </div>
+            <div class="ex-row">
+              <button type="button" class="btn primary" id="png-btn">PNG 저장</button>
+              <button type="button" class="btn" id="svg-btn">SVG 저장</button>
+              <button type="button" class="btn" id="share-btn">링크 복사</button>
+            </div>
+            <p class="hint" id="svg-note"></p>
+            <p class="hint">링크에는 시드와 설정이 모두 담겨 있어, 받은 사람도 똑같은 포스터를 다시 그릴 수 있습니다.</p>
+          </fieldset>
+        </div>
+      </aside>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    import { init } from '../../portfolio/generative-art/app';
+    init();
+  </script>
+
+  <style is:global>
+    html, body { margin: 0; background: #d8d2c8; }
+    .ga {
+      --ink: #1d1b18; --ink-2: #55504a; --ink-3: #8a837a; --line: #e3ddd2; --panel: #faf8f3; --accent: #1d1b18;
+      --wall: #d8d2c8;
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+      color: var(--ink); -webkit-font-smoothing: antialiased; line-height: 1.55; word-break: keep-all;
+    }
+    .ga *, .ga *::before, .ga *::after { box-sizing: border-box; }
+    .ga button, .ga input, .ga select { font: inherit; color: inherit; }
+    .ga :focus-visible { outline: 2.5px solid #c2412d; outline-offset: 2px; border-radius: 6px; }
+    .ga .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .ga h2 { margin: 0; }
+
+    .ga-main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 100svh; }
+
+    /* ---------- wall ---------- */
+    .wall {
+      position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; overflow: hidden;
+      background:
+        radial-gradient(ellipse 60% 55% at 46% 6%, rgba(255, 248, 232, 0.75), rgba(255, 248, 232, 0) 70%),
+        radial-gradient(ellipse 120% 70% at 50% 120%, rgba(60, 50, 40, 0.22), transparent 70%),
+        linear-gradient(180deg, #e2ddd4, #d3ccc1);
+    }
+    .wall::after { /* skirting board */
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 10px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.06), rgba(0,0,0,0.14)); pointer-events: none;
+    }
+    .ga-top { padding: 18px 28px 0; }
+    .ga-brand { margin: 0; display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: -0.01em; font-size: 15px; }
+    .ga-brand .sub { font-weight: 500; color: var(--ink-2); font-size: 13px; }
+    .ga-brand .mark { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(from 30deg, #c2412d, #e2a93b, #2f6e5f, #2f4b7c, #c2412d); box-shadow: inset 0 0 0 5px #e2ddd4; outline: 2px solid var(--ink); }
+
+    .hang { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 36px; padding: 12px 28px; }
+    .frame {
+      --art-h: min(clamp(300px, calc((100svh - 250px) / 1.13), 1100px), calc((100vw - 380px - 300px) / 0.83));
+      margin: 0; padding: 16px; border-radius: 2px; position: relative; flex: none;
+      background: #1c1b1a;
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 2px 1px rgba(255,255,255,0.12), inset 0 -2px 2px rgba(0,0,0,0.5),
+        0 2px 3px rgba(0,0,0,0.18), 0 24px 40px -12px rgba(30, 20, 10, 0.45), 0 60px 90px -40px rgba(30, 20, 10, 0.5);
+      transition: background 0.4s ease;
+    }
+    .frame[data-frame='oak'] { background: linear-gradient(135deg, #b98a57, #a2734a 40%, #c69a68 60%, #9b6c43); }
+    .frame[data-frame='white'] { background: #f3f1ec; }
+    .mat { padding: calc(var(--art-h) * 0.06); background: #fbfaf6; box-shadow: inset 0 1px 3px rgba(0,0,0,0.25); }
+    .art {
+      position: relative; height: var(--art-h); aspect-ratio: 1000 / 1414.2136; background: #eee;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.05), -1px 1px 2px rgba(0,0,0,0.12);
+    }
+    .cv {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+      opacity: 0; transform: scale(1.012); filter: blur(5px);
+      transition: opacity 0.75s ease, transform 1.1s cubic-bezier(.2,.7,.2,1), filter 0.75s ease;
+    }
+    .cv.is-front { opacity: 1; transform: none; filter: none; }
+
+    .wall-label {
+      width: 190px; flex: none; align-self: center; margin-top: 20vh;
+      background: #fbfaf7; padding: 16px 16px 14px; border-radius: 2px; font-size: 12.5px; color: var(--ink-2);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 8px 18px -8px rgba(0,0,0,0.25);
+    }
+    .wall-label h2 { font-size: 17px; color: var(--ink); line-height: 1.3; margin-bottom: 6px; overflow-wrap: anywhere; }
+    .wall-label p { margin: 0 0 8px; }
+    .wl-algo { color: var(--ink); font-weight: 600; }
+    .wl-seed code { font: 600 12px/1 ui-monospace, 'SF Mono', Menlo, monospace; background: #efebe3; padding: 3px 6px; border-radius: 4px; color: var(--ink); }
+    .wl-blurb { font-size: 12px; line-height: 1.55; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 8px; margin-top: 10px !important; }
+
+    .strip { padding: 0 28px 22px; }
+    .strip-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+    .strip-head h2 { font-size: 13px; font-weight: 700; }
+    .strip-hint { margin: 0; font-size: 12px; color: var(--ink-2); }
+    .link-btn { margin-left: auto; background: none; border: 0; padding: 4px 2px; font-size: 12px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .history { list-style: none; margin: 0; padding: 4px 2px 8px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+    .history li { flex: none; scroll-snap-align: start; }
+    .history button {
+      display: grid; gap: 5px; justify-items: center; padding: 0; border: 0; background: none; cursor: pointer;
+      font: 600 10.5px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: var(--ink-2);
+    }
+    .history img {
+      width: 56px; height: 79px; display: block; background: #fbfaf6; padding: 3px; border-radius: 1px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2), 0 6px 12px -6px rgba(0,0,0,0.35);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .history button:hover img { transform: translateY(-3px); }
+    .history button[aria-current='true'] img { box-shadow: 0 0 0 2px var(--ink), 0 8px 16px -6px rgba(0,0,0,0.4); }
+    .history button[aria-current='true'] { color: var(--ink); }
+
+    /* ---------- busy overlay ---------- */
+    .busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(250, 248, 243, 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+    .busy[hidden] { display: none; }
+    .busy-card { background: #fff; border-radius: 12px; padding: 18px 20px; width: min(260px, 86%); text-align: center; box-shadow: 0 12px 30px -10px rgba(0,0,0,0.35); }
+    .busy-label { margin: 0 0 10px; font-weight: 650; font-size: 14px; }
+    .bar { height: 6px; border-radius: 99px; background: #ece7de; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #c2412d, #e2a93b); border-radius: inherit; transition: width 0.15s linear; }
+    .busy-pct { margin: 8px 0 10px; font: 500 12px/1.4 ui-monospace, 'SF Mono', Menlo, monospace; color: var(--ink-2); }
+
+    /* ---------- panel ---------- */
+    .panel { background: var(--panel); border-left: 1px solid rgba(0,0,0,0.08); }
+    .panel-in { padding: 22px 22px 90px; display: grid; gap: 18px; }
+    .group { border: 0; margin: 0; padding: 16px 0 0; border-top: 1px solid var(--line); min-width: 0; }
+    .group legend { padding: 0; font-size: 12px; font-weight: 700; color: var(--ink-2); letter-spacing: 0.04em; margin-bottom: 10px; float: left; width: 100%; }
+    .group legend + * { clear: both; }
+    .hint { margin: 8px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.55; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 14px;
+      border-radius: 10px; border: 1px solid #d9d2c5; background: #fff; font-weight: 650; font-size: 14px; cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+    .btn:hover { border-color: #b9b0a1; }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary { background: var(--ink); color: #faf8f3; border-color: var(--ink); }
+    .btn.primary:hover { background: #3a362f; }
+    .btn.big { width: 100%; min-height: 52px; font-size: 16px; border-radius: 12px; }
+    .btn.big svg { width: 20px; height: 20px; }
+    .btn kbd { font: 600 11px/1 ui-monospace, Menlo, monospace; border: 1px solid rgba(255,255,255,0.35); border-radius: 5px; padding: 3px 6px; opacity: 0.8; }
+    .btn.ghost { background: transparent; }
+    .btn.small { min-height: 34px; font-size: 13px; padding: 0 12px; }
+
+    .seed-form { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .seed-form label { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+    .seed-form input, .field input, .field select {
+      flex: 1; min-width: 0; height: 38px; border: 1px solid #d9d2c5; border-radius: 9px; background: #fff; padding: 0 11px;
+    }
+    .seed-form input { font: 600 14px/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.06em; }
+
+    .algos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .algos label { position: relative; cursor: pointer; }
+    .algos input, .pals input, .seg input, .frames input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .algos .card {
+      display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 10px; border: 1px solid #e2dbcf; background: #fff;
+      font-size: 12px; font-weight: 650; text-align: center; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .algos .card svg { width: 38px; height: 38px; }
+    .algos .card small { font-size: 10px; font-weight: 500; color: var(--ink-3); }
+    .algos input:checked + .card { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fffdf8; }
+    .algos input:focus-visible + .card, .pals input:focus-visible + .pal, .seg input:focus-visible + span, .frames input:focus-visible ~ .fr-sw { outline: 2.5px solid #c2412d; outline-offset: 2px; }
+
+    .pals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .pals label { cursor: pointer; }
+    .pal { display: grid; gap: 6px; padding: 7px; border: 1px solid #e2dbcf; border-radius: 10px; background: #fff; font-size: 12px; font-weight: 600; transition: border-color 0.15s, box-shadow 0.15s; }
+    .pal .chips { display: flex; height: 22px; border-radius: 5px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
+    .pal .chips i { flex: 1; }
+    .pal .chips i:first-child { flex: 1.4; }
+    .pals input:checked + .pal { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+
+    .slider { display: grid; gap: 4px; margin-bottom: 10px; }
+    .slider label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+    .slider output { font: 500 12px/1.6 ui-monospace, Menlo, monospace; color: var(--ink-3); }
+    .ga input[type='range'] { width: 100%; accent-color: var(--ink); height: 26px; }
+
+    .field { display: grid; gap: 5px; margin-bottom: 10px; }
+    .field label { font-size: 13px; font-weight: 600; }
+    .seg { display: flex; padding: 3px; gap: 3px; background: #efebe3; border-radius: 10px; margin-top: 8px; }
+    .seg label { flex: 1; cursor: pointer; }
+    .seg span { display: block; text-align: center; padding: 7px 4px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); transition: background 0.15s, color 0.15s; }
+    .seg span.serif { font-family: 'AppleMyungjo', 'Nanum Myeongjo', 'Noto Serif KR', serif; }
+    .seg input:checked + span { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+
+    .frames { display: flex; gap: 14px; font-size: 13px; font-weight: 600; }
+    .frames label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+    .fr-sw { width: 26px; height: 26px; border-radius: 4px; box-shadow: inset 0 0 0 5px var(--c), inset 0 0 0 9px #fbfaf6, inset 0 0 0 30px #ccc; }
+    .fr-sw.black { --c: #1c1b1a; } .fr-sw.oak { --c: #ad7d4f; } .fr-sw.white { --c: #e9e6df; }
+    .frames input:checked ~ .fr-sw { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    .ex-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .ex-row .btn { padding: 0 8px; font-size: 13.5px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 50;
+      background: #1d1b18; color: #faf8f3; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      transition: opacity 0.25s ease, transform 0.25s ease; box-shadow: 0 10px 24px -8px rgba(0,0,0,0.4);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 1180px) {
+      .wall-label { display: none; }
+      .frame { --art-h: min(clamp(300px, calc((100svh - 250px) / 1.13), 1100px), calc((100vw - 380px - 100px) / 0.83)); }
+    }
+    @media (max-width: 900px) {
+      .ga-main { grid-template-columns: 1fr; }
+      .wall { position: relative; height: auto; }
+      .hang { padding: 10px 16px 18px; }
+      .frame { --art-h: min(calc((100vw - 54px) / 0.83), 72svh); padding: 10px; }
+      .ga-top, .strip { padding-inline: 16px; }
+      .panel { border-left: 0; border-top: 1px solid rgba(0,0,0,0.08); }
+      .panel-in { padding: 18px 16px 100px; max-width: 560px; margin: 0 auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cv { transition: opacity 0.2s linear; transform: none; filter: none; }
+      .history img, .toast, .btn { transition: none; }
+    }
+  </style>
+</Demo>

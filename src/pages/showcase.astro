@@ -4,7 +4,7 @@
 import Base from '../layouts/Base.astro';
 import { getProjects, projectHref } from '../lib/content';
 import { HOTBAR, blockColor } from '../showcase/world';
-import { SERVICES } from '../data/services';
+import { DEMOS } from '../data/portfolio';
 
 const projects = (await getProjects()).map((p) => ({
   id: p.id,
@@ -13,19 +13,19 @@ const projects = (await getProjects()).map((p) => ({
   href: projectHref(p),
   kind: 'project' as const,
 }));
-const services = SERVICES.map((s) => ({ id: s.id, name: s.title, tagline: s.pitch, href: `/work/#${s.id}`, kind: 'service' as const }));
+const services = DEMOS.map((d) => ({ id: d.slug, name: d.title, tagline: d.kind, href: `/portfolio/${d.slug}/`, kind: 'service' as const }));
 ---
-<Base title="Showcase" description="Walk through a small block world: my projects stand in pavilions, and the kinds of work I take on stand as towers around them.">
+<Base title="Showcase" description="Walk through a small block world: my projects stand in pavilions, and portfolio demos stand as towers around them.">
   <section class="wrap">
     <div class="page-head">
       <h1>Showcase</h1>
-      <p>A small block world. My projects stand in pavilions around the plaza, and ten kinds of work I take on stand as towers on the outer ring. Walk up to one and press E to open it.</p>
+      <p>A small block world. My projects stand in pavilions around the plaza, and portfolio demos stand as towers on the outer ring. Walk up to one and press E to open it.</p>
     </div>
   </section>
 
   <section class="stage-wrap">
     <div class="stage" id="stage">
-      <canvas id="world" aria-label="Block world showing projects as pavilions and kinds of work as towers"></canvas>
+      <canvas id="world" aria-label="Block world showing projects as pavilions and portfolio demos as towers"></canvas>
       <div class="crosshair" aria-hidden="true"></div>
       <div class="near" id="near" hidden></div>
       <div class="mode" id="mode" hidden>Flying · F to land</div>
@@ -40,7 +40,7 @@ const services = SERVICES.map((s) => ({ id: s.id, name: s.title, tagline: s.pitc
         <strong>Click to enter</strong>
         <span>Mouse to look (or drag, if your browser keeps the pointer) · Esc to leave</span>
       </button>
-      <p class="nokbd">This world needs a keyboard and mouse. On a phone, browse the <a href="/projects/">project list</a> or <a href="/work/">what I take on</a> instead.</p>
+      <p class="nokbd">This world needs a keyboard and mouse. On a phone, browse the <a href="/projects/">project list</a> or the <a href="/portfolio/">portfolio</a> instead.</p>
     </div>
   </section>
 

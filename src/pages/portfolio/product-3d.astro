@@ -1,0 +1,296 @@
+---
+import Demo from '../../layouts/Demo.astro';
+import { COLORS, FINISHES, STRAPS } from '../../portfolio/product-3d/options';
+
+const title = 'MORAE 듄 원 — 3D 제품 컨피규레이터';
+const description = '색상과 마감을 바꾸면 3D 모델이 실시간으로 바뀌는 포터블 스피커 제품 페이지 데모입니다.';
+const plus = (n: number) => (n ? `+${n.toLocaleString('ko-KR')}원` : '기본');
+---
+<Demo title={title} description={description} lang="ko">
+  <header class="nav">
+    <a class="logo" href="#" aria-label="MORAE 홈">MORAE<i>audio</i></a>
+    <nav aria-label="주 메뉴">
+      <a href="#" aria-current="page">스피커</a>
+      <a href="#">헤드폰</a>
+      <a href="#">액세서리</a>
+      <a href="#">고객지원</a>
+    </nav>
+    <button class="cart" type="button" aria-label="장바구니">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 9V6a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <b id="cart-count" hidden>0</b>
+    </button>
+  </header>
+
+  <main class="product">
+    <section class="stage" id="stage" aria-label="3D 제품 뷰어">
+      <canvas id="viewport" aria-label="듄 원 스피커 3D 모델. 드래그해서 돌리고 두 손가락이나 휠로 확대합니다."></canvas>
+      <div class="hotspots" id="hotspots"></div>
+      <div class="hotspot-card" id="hotspot-card" role="dialog" aria-live="polite"></div>
+      <div class="loading" aria-hidden="true"><span></span></div>
+
+      <p class="hint" id="hint">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        드래그해서 돌려 보고, 번호를 누르면 기능 설명이 열립니다
+      </p>
+
+      <div class="explode-legend" id="explode-legend" aria-hidden="true">
+        <b>분해도</b>
+        <ul>
+          <li>상판 · 터치 컨트롤</li>
+          <li>360° 음향 디퓨저</li>
+          <li>55mm 우퍼</li>
+          <li>메인보드</li>
+          <li>7,800mAh 배터리</li>
+          <li>패시브 라디에이터</li>
+        </ul>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="보기 도구">
+        <button type="button" id="btn-explode" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="4" rx="1.5"/><rect x="6" y="10" width="12" height="4" rx="1.5"/><rect x="6" y="17" width="12" height="4" rx="1.5"/></svg>
+          <span>분해도</span>
+        </button>
+        <button type="button" id="btn-rotate" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>
+          <span>자동 회전</span>
+        </button>
+        <button type="button" id="btn-reset">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+          <span>처음 시점</span>
+        </button>
+        <button type="button" id="btn-shot">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <span>이미지 저장</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="product-name">
+      <p class="eyebrow">NEW · 포터블 블루투스 스피커</p>
+      <h1 id="product-name">듄 원 <span>Dune One</span></h1>
+      <p class="tagline">손바닥만 한 크기로 방 하나를 채우는 360° 사운드.<br />모래처럼 부드러운 질감을 골라 보세요.</p>
+
+      <div class="price-row">
+        <strong id="price">₩219,000</strong>
+        <span id="price-note">무료 배송 · 오늘 주문하면 내일 출발</span>
+      </div>
+
+      <div class="option">
+        <div class="option-head"><h2>색상</h2><span id="sel-color">세이지</span></div>
+        <div class="swatches" role="radiogroup" aria-label="색상">
+          {COLORS.map((c, i) => (
+            <button type="button" role="radio" class="swatch" data-color={c.id} aria-checked={i === 0 ? 'true' : 'false'}
+              aria-label={`${c.name}${c.extra ? ` (+${c.extra.toLocaleString('ko-KR')}원)` : ''}`} title={c.name}
+              style={`--c:${c.body};--c2:${c.cap}`}>
+              {c.extra > 0 && <em>한정</em>}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="option">
+        <div class="option-head"><h2>바디 마감</h2><span id="sel-finish">니트 패브릭</span></div>
+        <div class="choices" role="radiogroup" aria-label="바디 마감">
+          {FINISHES.map((f, i) => (
+            <button type="button" role="radio" class="choice" data-finish={f.id} aria-checked={i === 0 ? 'true' : 'false'}>
+              <i class={`tex tex-${f.id}`} aria-hidden="true"></i>
+              <b>{f.name}</b>
+              <small>{f.id === 'fabric' ? '포근한 니트 촉감' : '정밀 타공 금속'}</small>
+              <em>{plus(f.extra)}</em>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="option">
+        <div class="option-head"><h2>스트랩</h2><span id="sel-strap">실리콘</span></div>
+        <div class="choices" role="radiogroup" aria-label="스트랩">
+          {STRAPS.map((s, i) => (
+            <button type="button" role="radio" class="choice" data-strap={s.id} aria-checked={i === 0 ? 'true' : 'false'}>
+              <i class="dot" style={`--c:${s.color}`} aria-hidden="true"></i>
+              <b>{s.name}</b>
+              <small>{s.id === 'silicone' ? '가볍고 물에 강함' : '쓸수록 멋이 드는 질감'}</small>
+              <em>{plus(s.extra)}</em>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="buy">
+        <div class="qty" aria-label="수량">
+          <button type="button" id="qty-minus" aria-label="수량 줄이기">−</button>
+          <output id="qty" aria-live="polite">1</output>
+          <button type="button" id="qty-plus" aria-label="수량 늘리기">+</button>
+        </div>
+        <button type="button" class="cta" id="add-to-cart">장바구니에 담기</button>
+      </div>
+      <ul class="perks">
+        <li>30일 안에 무료 반품</li>
+        <li>품질 보증 2년</li>
+        <li>각인 서비스 무료</li>
+      </ul>
+
+      <h2 class="specs-title">주요 사양</h2>
+      <table class="specs">
+        <tbody>
+          <tr><th scope="row">크기</th><td>지름 124mm × 높이 186mm (스트랩 제외)</td></tr>
+          <tr><th scope="row">무게</th><td id="spec-weight">680g (스트랩 포함)</td></tr>
+          <tr><th scope="row">바디 소재</th><td id="spec-finish">재활용 폴리에스터 니트 · 발수 코팅</td></tr>
+          <tr><th scope="row">출력</th><td>최대 30W (우퍼 20W + 트위터 10W)</td></tr>
+          <tr><th scope="row">재생 시간</th><td>최대 24시간 · 20분 충전으로 3시간</td></tr>
+          <tr><th scope="row">연결</th><td>Bluetooth 5.4 · 두 기기 동시 연결</td></tr>
+          <tr><th scope="row">방수·방진</th><td>IP67 (수심 1m에서 30분)</td></tr>
+          <tr><th scope="row">충전 단자</th><td>USB-C (보조 배터리 기능 지원)</td></tr>
+        </tbody>
+      </table>
+      <p class="fineprint">MORAE와 듄 원은 이 데모를 위해 만든 가상의 브랜드와 제품입니다. 3D 모델은 외부 파일 없이 코드로 만들었습니다.</p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    import { initConfigurator } from '../../portfolio/product-3d/main';
+    initConfigurator();
+  </script>
+
+  <style is:global>
+    :root {
+      --ink: #1c1e22; --muted: #6b6f76; --line: #e4dfd8; --bg: #f5f2ed; --card: #fffdfa; --accent: #1c1e22;
+      --font: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+    body { min-height: 100vh; }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid #3b6fd8; outline-offset: 2px; }
+
+    .nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; height: 60px; padding: 0 clamp(16px, 3vw, 36px); background: rgba(245, 242, 237, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .logo { font-weight: 800; letter-spacing: 0.18em; font-size: 17px; color: var(--ink); text-decoration: none; }
+    .logo i { font-style: normal; font-weight: 400; letter-spacing: 0.02em; opacity: 0.55; margin-left: 4px; font-size: 13px; }
+    .nav nav { display: flex; gap: 22px; flex: 1; }
+    .nav nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+    .nav nav a[aria-current] { color: var(--ink); font-weight: 650; }
+    .cart { position: relative; border: 0; background: none; padding: 6px; cursor: pointer; }
+    .cart b { position: absolute; top: -1px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d2553a; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+    .cart b.bump { animation: bump 0.45s cubic-bezier(.3,1.6,.5,1); }
+    @keyframes bump { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
+
+    .product { display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-height: calc(100vh - 60px); }
+    .stage { position: sticky; top: 60px; height: calc(100vh - 60px); overflow: hidden; background: radial-gradient(120% 90% at 50% 42%, #f8f6f2 0%, #e9e3da 62%, #dcd4c9 100%); }
+    .stage canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; touch-action: none; outline: none; }
+    .stage.ready canvas { opacity: 1; }
+    .loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity 0.5s; }
+    .loading span { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(0,0,0,0.1); border-top-color: rgba(0,0,0,0.45); animation: spin 0.9s linear infinite; }
+    .stage.ready .loading { opacity: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hint { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); margin: 0; display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,0.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 13px; color: #44474d; white-space: nowrap; transition: opacity 0.6s, transform 0.6s; pointer-events: none; }
+    .hint.gone { opacity: 0; transform: translate(-50%, -8px); }
+
+    .hotspots { position: absolute; inset: 0; pointer-events: none; }
+    .hotspot { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto; background: rgba(255,255,255,0.94); box-shadow: 0 2px 10px rgba(0,0,0,0.22); font-size: 12px; font-weight: 700; color: var(--ink); transition: opacity 0.3s, background 0.2s, color 0.2s; will-change: transform; }
+    .hotspot span { position: relative; z-index: 1; }
+    .hotspot::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); animation: pulse 2.2s ease-out infinite; }
+    .hotspot.active { background: var(--ink); color: #fff; }
+    .hotspot.hidden { opacity: 0; pointer-events: none; }
+    @keyframes pulse { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+    .hotspot-card { position: absolute; left: 0; top: 0; width: min(280px, calc(100% - 24px)); padding: 16px 18px 14px; border-radius: 16px; background: rgba(255,255,255,0.95); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(30,25,20,0.18); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    .hotspot-card.show { opacity: 1; pointer-events: auto; }
+    .hotspot-card small { display: block; font-size: 11.5px; font-weight: 650; color: #8a6a3c; letter-spacing: 0.02em; }
+    .hotspot-card h3 { margin: 4px 0 6px; font-size: 17px; }
+    .hotspot-card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: #4a4d53; }
+    .card-close { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; font-size: 20px; line-height: 1; color: #888; cursor: pointer; }
+    .card-close:hover { background: #f0ede8; }
+
+    .explode-legend { position: absolute; left: 20px; top: 70px; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12.5px; color: #44474d; opacity: 0; transform: translateX(-10px); transition: opacity 0.5s, transform 0.5s; pointer-events: none; }
+    .explode-legend.show { opacity: 1; transform: none; transition-delay: 0.6s; }
+    .explode-legend b { font-size: 13px; color: var(--ink); }
+    .explode-legend ul { margin: 6px 0 0; padding-left: 16px; line-height: 1.75; }
+
+    .toolbar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 16px; background: rgba(255,255,255,0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 6px 24px rgba(40,30,20,0.12); }
+    .toolbar button { display: flex; align-items: center; gap: 7px; border: 0; background: transparent; padding: 9px 13px; border-radius: 11px; cursor: pointer; font-size: 13.5px; font-weight: 550; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+    .toolbar button:hover { background: rgba(0,0,0,0.06); }
+    .toolbar button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+    .toolbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    .panel { padding: 40px clamp(20px, 3vw, 40px) 80px; background: var(--card); border-left: 1px solid var(--line); }
+    .eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #8a6a3c; }
+    h1 { margin: 0; font-size: 34px; letter-spacing: -0.02em; }
+    h1 span { font-size: 17px; font-weight: 500; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+    .tagline { margin: 10px 0 20px; color: #4a4d53; line-height: 1.65; font-size: 15px; }
+    .price-row { display: flex; flex-direction: column; gap: 3px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+    .price-row strong { font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    .price-row span { font-size: 13px; color: var(--muted); }
+
+    .option { padding: 20px 0 4px; }
+    .option-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+    .option-head h2 { margin: 0; font-size: 14px; }
+    .option-head span { font-size: 13.5px; color: var(--muted); }
+    .swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+    .swatch { position: relative; width: 42px; height: 42px; border-radius: 50%; border: 0; cursor: pointer; background: linear-gradient(145deg, var(--c) 0 55%, var(--c2) 55% 100%); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); transition: transform 0.2s; }
+    .swatch::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid transparent; transition: border-color 0.2s; }
+    .swatch[aria-checked='true']::after { border-color: var(--ink); }
+    .swatch:hover { transform: scale(1.06); }
+    .swatch em { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-style: normal; font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 6px; background: #d2553a; color: #fff; white-space: nowrap; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 10px; text-align: left; padding: 12px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+    .choice:hover { border-color: #c9c2b8; }
+    .choice[aria-checked='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+    .choice > i { grid-row: 1 / 4; width: 34px; height: 34px; border-radius: 10px; align-self: start; }
+    .choice b { font-size: 14px; }
+    .choice small { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .choice em { font-style: normal; font-size: 12.5px; font-weight: 600; margin-top: 6px; }
+    .tex-fabric { background: repeating-linear-gradient(60deg, #c9cfc5 0 3px, #aab4a6 3px 6px), #b8c1b3; background-blend-mode: multiply; }
+    .tex-metal { background: radial-gradient(circle, #5d6168 1.3px, transparent 1.6px) 0 0 / 6px 6px, linear-gradient(135deg, #e6e8ea, #b9bdc2); }
+    .choice > i.dot { border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.35), transparent 50%), var(--c); }
+
+    .buy { display: flex; gap: 10px; margin-top: 24px; }
+    .qty { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
+    .qty button { width: 42px; height: 52px; border: 0; background: none; font-size: 20px; cursor: pointer; border-radius: 12px; }
+    .qty button:hover { background: #f4f1ec; }
+    .qty output { min-width: 22px; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .cta { flex: 1; height: 55px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 650; cursor: pointer; transition: transform 0.15s, background 0.2s; }
+    .cta:hover { background: #33363c; }
+    .cta:active { transform: scale(0.98); }
+    .perks { display: flex; gap: 14px; flex-wrap: wrap; list-style: none; margin: 14px 0 0; padding: 0; font-size: 12.5px; color: var(--muted); }
+    .perks li::before { content: '✓ '; color: #4d8a5b; font-weight: 700; }
+    .specs-title { margin: 36px 0 8px; font-size: 16px; }
+    .specs { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .specs th, .specs td { padding: 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.5; }
+    .specs th { width: 96px; font-weight: 600; color: var(--muted); }
+    .fineprint { margin-top: 20px; font-size: 12px; color: #9a9da3; line-height: 1.6; }
+
+    .toast { position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translate(-50%, 20px); display: flex; flex-direction: column; gap: 3px; min-width: 260px; max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: 16px; background: rgba(28,30,34,0.94); color: #fff; box-shadow: 0 12px 36px rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast b { font-size: 14.5px; }
+    .toast span { font-size: 13px; opacity: 0.85; }
+    .toast small { font-size: 11.5px; opacity: 0.55; }
+
+    @media (max-width: 900px) {
+      .nav nav { display: none; }
+      .nav { justify-content: space-between; }
+      .product { grid-template-columns: 1fr; }
+      .stage { position: relative; top: 0; height: min(62svh, 560px); }
+      .panel { border-left: 0; border-top: 1px solid var(--line); padding-top: 28px; padding-bottom: 96px; }
+      .hint { top: 12px; font-size: 12px; }
+      .toolbar { bottom: 12px; }
+      .toolbar button { padding: 9px 10px; }
+      .explode-legend { top: auto; left: 12px; bottom: 76px; padding: 10px 12px; font-size: 11.5px; }
+      .explode-legend ul { line-height: 1.55; }
+    }
+    @media (max-width: 520px) {
+      .toolbar button span { display: none; }
+      .toolbar button { padding: 10px 14px; }
+      .hint { white-space: normal; width: max-content; max-width: calc(100% - 24px); text-align: center; }
+      h1 { font-size: 28px; }
+      .hotspot-card { width: calc(100% - 24px); }
+      .toast { bottom: 86px; }
+      .choice { padding: 10px; column-gap: 8px; }
+      .choice > i { width: 28px; height: 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hotspot::before { animation: none; }
+    }
+  </style>
+</Demo>
