@@ -11,6 +11,7 @@ export const SITE = {
 };
 
 export const NAV = [
+  { href: '/work/', label: 'Work with me' },
   { href: '/projects/', label: 'Projects' },
   { href: '/writing/', label: 'Writing' },
   { href: '/cv/', label: 'CV' },

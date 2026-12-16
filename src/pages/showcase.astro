@@ -4,25 +4,28 @@
 import Base from '../layouts/Base.astro';
 import { getProjects, projectHref } from '../lib/content';
 import { HOTBAR, blockColor } from '../showcase/world';
+import { SERVICES } from '../data/services';
 
 const projects = (await getProjects()).map((p) => ({
   id: p.id,
   name: p.data.name,
   tagline: p.data.tagline,
   href: projectHref(p),
+  kind: 'project' as const,
 }));
+const services = SERVICES.map((s) => ({ id: s.id, name: s.title, tagline: s.pitch, href: `/work/#${s.id}`, kind: 'service' as const }));
 ---
-<Base title="Showcase" description="Walk through a small block world where each of my projects has its own pavilion.">
+<Base title="Showcase" description="Walk through a small block world: my projects stand in pavilions, and the kinds of work I take on stand as towers around them.">
   <section class="wrap">
     <div class="page-head">
       <h1>Showcase</h1>
-      <p>A small block world. Each project has its own pavilion around the plaza. Walk up to one and press E to open it.</p>
+      <p>A small block world. My projects stand in pavilions around the plaza, and ten kinds of work I take on stand as towers on the outer ring. Walk up to one and press E to open it.</p>
     </div>
   </section>
 
   <section class="stage-wrap">
     <div class="stage" id="stage">
-      <canvas id="world" aria-label="Block world showing projects as pavilions"></canvas>
+      <canvas id="world" aria-label="Block world showing projects as pavilions and kinds of work as towers"></canvas>
       <div class="crosshair" aria-hidden="true"></div>
       <div class="near" id="near" hidden></div>
       <div class="mode" id="mode" hidden>Flying · F to land</div>
@@ -37,7 +40,7 @@ const projects = (await getProjects()).map((p) => ({
         <strong>Click to enter</strong>
         <span>Mouse to look (or drag, if your browser keeps the pointer) · Esc to leave</span>
       </button>
-      <p class="nokbd">This world needs a keyboard and mouse. On a phone, browse the <a href="/projects/">project list</a> instead.</p>
+      <p class="nokbd">This world needs a keyboard and mouse. On a phone, browse the <a href="/projects/">project list</a> or <a href="/work/">what I take on</a> instead.</p>
     </div>
   </section>
 
@@ -47,7 +50,7 @@ const projects = (await getProjects()).map((p) => ({
       <div><kbd>Space</kbd> jump</div>
       <div><kbd>Shift</kbd> run</div>
       <div><kbd>F</kbd> fly on or off, <kbd>Space</kbd> up, <kbd>C</kbd> down</div>
-      <div><kbd>E</kbd> open the project you stand next to</div>
+      <div><kbd>E</kbd> open the pavilion or tower you stand next to</div>
       <div>Left click break a block · Right click place one</div>
       <div><kbd>1</kbd>–<kbd>8</kbd> or the wheel choose a block</div>
     </div>
@@ -55,7 +58,7 @@ const projects = (await getProjects()).map((p) => ({
     <p class="muted small">Rendered with <a href="https://threejs.org/">three.js</a> (<a href="/three/LICENSE">MIT License</a>, © 2010–2026 three.js authors).</p>
   </section>
 
-  <script type="application/json" id="projects-data" set:html={JSON.stringify(projects)} />
+  <script type="application/json" id="projects-data" set:html={JSON.stringify([...projects, ...services])} />
 </Base>
 
 <script>

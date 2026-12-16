@@ -8,6 +8,8 @@ export interface ShowcaseProject {
   name: string;
   tagline: string;
   href: string;
+  /** 'service' = a kind of work I take on; stands as a tower on the outer ring. Default: a project pavilion. */
+  kind?: 'project' | 'service';
 }
 
 // ---------- World size and block types ----------
@@ -17,6 +19,9 @@ const CH = 16; // chunk width (x and z)
 const CENTER = W / 2;
 const PLAZA_Y = 14; // the plaza surface is at this height (top of blocks at y = PLAZA_Y - 1)
 const WATER_Y = 11;
+const PLAZA_R = 44; // flat plaza radius
+const INNER_R = 22; // project pavilions
+const OUTER_R = 37; // service towers
 
 const enum B {
   Air = 0, Moss, Soil, Stone, Sand, Timber, Leaf, Water, Brick, Chalk, Cobalt, Slate, Amber, Coral, Mint,
@@ -108,7 +113,7 @@ function generate(v: Voxels) {
     for (let z = 0; z < W; z++) {
       const dist = Math.hypot(x + 0.5 - CENTER, z + 0.5 - CENTER);
       const wild = 8 + fbm(x, z) * 22;
-      const t = smoothstep(31, 44, dist);
+      const t = smoothstep(PLAZA_R, PLAZA_R + 10, dist);
       const h = Math.round(PLAZA_Y * (1 - t) + wild * t);
       for (let y = 0; y < H; y++) {
         let b: number = B.Air;
@@ -120,12 +125,13 @@ function generate(v: Voxels) {
         v.set(x, y, z, b, y === 0);
       }
       // Plaza paving: a stone ring path and chalk tiles in the middle.
-      if (dist < 31) {
-        const ring = Math.abs(dist - 22) < 1.2 || dist < 5;
-        v.set(x, PLAZA_Y - 1, z, ring ? B.Chalk : dist < 28 ? B.Stone : B.Moss);
+      if (dist < PLAZA_R) {
+        const ring = Math.abs(dist - INNER_R) < 1.2 || dist < 5;
+        const outer = Math.abs(dist - OUTER_R) < 1.2;
+        v.set(x, PLAZA_Y - 1, z, ring ? B.Chalk : outer ? B.Sand : dist < 28 ? B.Stone : B.Moss);
       }
       // Trees outside the plaza.
-      if (dist > 38 && h > WATER_Y + 2 && hash(x, z, 7) > 0.985 && x > 3 && z > 3 && x < W - 4 && z < W - 4) {
+      if (dist > PLAZA_R + 6 && h > WATER_Y + 2 && hash(x, z, 7) > 0.985 && x > 3 && z > 3 && x < W - 4 && z < W - 4) {
         const th = 4 + Math.floor(hash(x, z, 9) * 3);
         for (let y = h; y < h + th; y++) v.set(x, y, z, B.Timber);
         for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -1; dy <= 1; dy++) {
@@ -137,15 +143,17 @@ function generate(v: Voxels) {
   }
 }
 
-interface Pavilion { project: ShowcaseProject; x: number; z: number; roof: number }
+interface Pavilion { project: ShowcaseProject; x: number; z: number; roof: number; labelY: number }
 
-function buildPavilions(v: Voxels, projects: ShowcaseProject[]): Pavilion[] {
+function buildPavilions(v: Voxels, all: ShowcaseProject[]): Pavilion[] {
   const out: Pavilion[] = [];
+  const projects = all.filter((p) => p.kind !== 'service');
+  const services = all.filter((p) => p.kind === 'service');
   const n = projects.length;
   projects.forEach((project, i) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-    const cx = Math.round(CENTER + Math.cos(a) * 22);
-    const cz = Math.round(CENTER + Math.sin(a) * 22);
+    const cx = Math.round(CENTER + Math.cos(a) * INNER_R);
+    const cz = Math.round(CENTER + Math.sin(a) * INNER_R);
     const roof = ROOF_COLORS[i % ROOF_COLORS.length];
     const y0 = PLAZA_Y;
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
@@ -159,7 +167,27 @@ function buildPavilions(v: Voxels, projects: ShowcaseProject[]): Pavilion[] {
     }
     v.set(cx, y0 + 6, cz, B.Amber, true);
     v.set(cx, y0, cz, B.Amber, true); // a lamp block in the middle of the floor
-    out.push({ project, x: cx + 0.5, z: cz + 0.5, roof });
+    out.push({ project, x: cx + 0.5, z: cz + 0.5, roof, labelY: PLAZA_Y + 8.8 });
+  });
+  // Service towers: taller and slimmer than pavilions, chalk pillars with a cobalt cap and a mint beacon.
+  const m = services.length;
+  services.forEach((project, i) => {
+    const a = ((i + 0.5) / m) * Math.PI * 2 - Math.PI / 2;
+    const cx = Math.round(CENTER + Math.cos(a) * OUTER_R);
+    const cz = Math.round(CENTER + Math.sin(a) * OUTER_R);
+    const y0 = PLAZA_Y;
+    const top = y0 + 8;
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+      v.set(cx + dx, y0 - 1, cz + dz, B.Slate, true);
+      const edge = Math.max(Math.abs(dx), Math.abs(dz)) === 2;
+      const pillar = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+      if (pillar) for (let y = y0; y < top; y++) v.set(cx + dx, y, cz + dz, B.Chalk, true);
+      v.set(cx + dx, top, cz + dz, B.Cobalt, true);
+      if (edge && (dx + dz) % 2 === 0) v.set(cx + dx, top + 1, cz + dz, B.Cobalt, true); // battlements
+    }
+    for (let y = top + 1; y < top + 3; y++) v.set(cx, y, cz, B.Mint, true);
+    v.set(cx, y0, cz, B.Mint, true);
+    out.push({ project, x: cx + 0.5, z: cz + 0.5, roof: B.Mint, labelY: top + 5.2 });
   });
   // Centre column.
   for (let y = PLAZA_Y; y < PLAZA_Y + 7; y++) v.set(CENTER, y, CENTER, y === PLAZA_Y + 6 ? B.Amber : B.Chalk, true);
@@ -298,10 +326,10 @@ export function startShowcase(stage: HTMLElement, canvas: HTMLCanvasElement, pro
 
   for (const p of pavilions) {
     const label = makeLabel(p.project.name, p.project.tagline, blockColor(p.roof));
-    label.position.set(p.x, PLAZA_Y + 8.8, p.z);
+    label.position.set(p.x, p.labelY, p.z);
     scene.add(label);
   }
-  const title = makeLabel('Kim Dongryeong', 'Walk to a pavilion and press E', '#3d6fd8');
+  const title = makeLabel('Kim Dongryeong', 'Inner ring: projects · Towers: work with me', '#3d6fd8');
   title.position.set(CENTER + 0.5, PLAZA_Y + 9, CENTER + 0.5);
   scene.add(title);
 

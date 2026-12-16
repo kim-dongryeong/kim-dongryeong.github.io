@@ -1,0 +1,79 @@
+---
+// "Work with me": ten kinds of work I take on, each with proof that already exists on this site.
+// The same list stands as ten towers on the outer ring of /showcase/.
+import Base from '../layouts/Base.astro';
+import { SERVICES } from '../data/services';
+
+const ways = [
+  { title: 'Hire me', body: 'Full-time or contract roles where building tools, apps or interactive pages is the job.' },
+  { title: 'Commission a project', body: 'A defined piece of work with a clear result: an app, a tool, a site, a visualisation.' },
+  { title: 'Collaborate', body: 'You bring the idea, the research or the domain; I bring the software that makes it work.' },
+  { title: 'Art projects', body: 'Artists, curators and musicians who need interaction, generative visuals or data in a piece.' },
+];
+---
+<Base title="Work with me" description="Ten kinds of work I take on — apps, tools, visualisations, 3D worlds, art projects — each with something on this site you can try.">
+  <section class="wrap">
+    <div class="page-head">
+      <h1>Work with me</h1>
+      <p>Ten kinds of work I take on. Each one links to something on this site you can open and try, so you can judge the work before you write.</p>
+      <p class="cta">
+        <a class="btn blue" href="/contact/">Get in touch</a>
+        <a class="btn dark" href="/showcase/">Walk through them in 3D</a>
+      </p>
+    </div>
+
+    <ol class="services">
+      {SERVICES.map((s, i) => (
+        <li id={s.id}>
+          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <h2>{s.title} <small lang="ko">{s.ko}</small></h2>
+          <p class="pitch">{s.pitch}</p>
+          <ul class="makes">{s.makes.map((m) => <li>{m}</li>)}</ul>
+          <p class="proof">
+            <span>Try it:</span>
+            {s.proof.map((p) => <a href={p.href}>{p.label}</a>)}
+          </p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="wrap ways">
+    <h2>Ways to work together</h2>
+    <div class="ways-grid">
+      {ways.map((w) => (
+        <div><h3>{w.title}</h3><p>{w.body}</p></div>
+      ))}
+    </div>
+    <p class="note">Write a few lines about what you have in mind, roughly when you need it, and anything you have already tried. Korean or English is fine.</p>
+    <p class="cta"><a class="btn blue" href="/contact/">Get in touch</a></p>
+  </section>
+</Base>
+
+<style>
+  .cta { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; margin-top: 1.6rem !important; }
+  .services {
+    list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  }
+  .services > li {
+    position: relative; padding: 1.5rem 1.6rem 1.3rem; border-radius: var(--radius); background: var(--card);
+    scroll-margin-top: 5.5rem;
+  }
+  .services > li:target { outline: 2px solid #2f7bff; }
+  .num { font: 600 0.85rem var(--mono); color: var(--muted); }
+  h2 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 0.3rem 0 0; }
+  h2 small { display: block; font-size: 0.9rem; font-weight: 500; color: var(--muted); margin-top: 0.15rem; letter-spacing: 0; }
+  .pitch { margin: 0.7rem 0 0; font-weight: 500; }
+  .makes { margin: 0.7rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.95rem; }
+  .makes li { margin: 0.3rem 0; }
+  .proof { margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; font-size: 0.92rem; font-weight: 500; }
+  .proof span { color: var(--muted); font-weight: 400; }
+  .ways { margin-top: 4rem; }
+  .ways h2 { font-size: 1.8rem; text-align: center; margin-bottom: 1.4rem; }
+  .ways-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .ways-grid > div { padding: 1.2rem 1.4rem; border-radius: var(--radius); background: var(--card); }
+  .ways-grid h3 { margin: 0; font-size: 1.1rem; }
+  .ways-grid p { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.95rem; }
+  .note { text-align: center; color: var(--muted); max-width: 34rem; margin: 2rem auto 0; }
+</style>
