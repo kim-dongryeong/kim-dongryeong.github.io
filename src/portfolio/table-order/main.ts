@@ -228,7 +228,7 @@ function flyToCart(from: DOMRect, html: string, bg: string) {
     { transform: `translate(${dx}px, ${dy}px) scale(.2)`, opacity: 0.4 },
   ], { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => {
     el.remove();
-    $('#cart-bar').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 300 });
+    $('#cart-bar').animate([{ scale: '1' }, { scale: '1.06' }, { scale: '1' }], { duration: 300 });
   };
 }
 
@@ -508,6 +508,10 @@ function initTabs() {
   const wrap = $('.tabs-wrap');
   new IntersectionObserver(([e]) => wrap.classList.toggle('stuck', e.intersectionRatio < 1), { threshold: [1], rootMargin: '-1px 0px 0px 0px' }).observe(wrap);
   setActive(sections[0].id, false);
+  // Tab widths change once web fonts load and when the window is resized, so measure the underline again.
+  const remeasure = () => { const on = tabs.find((t) => t.classList.contains('on')); if (on) setActive(on.hash.slice(1), false); };
+  document.fonts?.ready.then(remeasure);
+  window.addEventListener('resize', remeasure);
 }
 
 function initCustomer() {
