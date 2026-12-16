@@ -12,6 +12,8 @@ const blog = defineCollection({
     lang: z.enum(['en', 'ko']).default('en'),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
+    /** Name of an interactive page in src/demos/ (<name>.html + <name>.css) to show as the whole body of the post. */
+    embed: z.string().optional(),
   }),
 });
 

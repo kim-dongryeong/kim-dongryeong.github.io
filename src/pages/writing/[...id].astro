@@ -3,27 +3,43 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { getPosts, formatDate, readingMinutes } from '../../lib/content';
 
+// Interactive pages that a post can show as its whole body (frontmatter `embed: <name>`).
+// Same files the /quantum/ pages use; their CSS is scoped under .qdemo.
+const demoHtml = import.meta.glob<string>('../../demos/*.html', { query: '?raw', import: 'default', eager: true });
+const demoCss = import.meta.glob<string>('../../demos/*.css', { query: '?raw', import: 'default', eager: true });
+
 export async function getStaticPaths() {
   const posts = await getPosts();
   return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
 }
 
 const { post } = Astro.props;
-const { title, description, pubDate, updatedDate, lang, tags } = post.data;
+const { title, description, pubDate, updatedDate, lang, tags, embed } = post.data;
 const { Content } = await render(post);
+const embedBody = embed ? demoHtml[`../../demos/${embed}.html`] : undefined;
+const embedCss = embed ? demoCss[`../../demos/${embed}.css`] : undefined;
+if (embed && !embedBody) throw new Error(`Post "${post.id}" embeds "${embed}", but src/demos/${embed}.html does not exist.`);
 ---
-<Base title={title} description={description} lang={lang} math>
-  <article class="narrow">
+<Base title={title} description={description} lang={lang} math={!embed}>
+  {embed && (
+    <Fragment slot="head">
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+      <style is:inline set:html={embedCss ?? ''}></style>
+      <style is:inline>html{scroll-padding-top:5rem}</style>
+    </Fragment>
+  )}
+  <article class={embed ? "wrap" : "narrow"}>
     <p class="back"><a href="/writing/">← Writing</a></p>
-    <h1 class="title">{title}</h1>
+    {!embed && <h1 class="title">{title}</h1>}
     <p class="muted meta">
       <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>
-      <span>· {readingMinutes(post.body, lang)} {lang === 'ko' ? '분' : 'min read'}</span>
+      {!embed && <span>· {readingMinutes(post.body, lang)} {lang === 'ko' ? '분' : 'min read'}</span>}
       {updatedDate && <span> · {lang === 'ko' ? '수정' : 'updated'} {formatDate(updatedDate, lang)}</span>}
       {tags.map((t) => <span class="badge">{t}</span>)}
     </p>
-    <div class="prose"><Content /></div>
+    {!embed && <div class="prose"><Content /></div>}
   </article>
+  {embed && <div class="qdemo" set:html={embedBody} />}
 </Base>
 
 <style>
