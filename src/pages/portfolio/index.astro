@@ -16,8 +16,8 @@ import { DEMOS } from '../../data/portfolio';
 
     <ul class="demos">
       {DEMOS.map((d) => (
-        <li>
-          <a href={`/portfolio/${d.slug}/`}>
+        <li id={d.slug}>
+          <a href={`/portfolio/${d.slug}/`} data-slug={d.slug}>
             <div class="thumb"><img src={`/portfolio/thumbs/${d.slug}.jpg`} alt="" loading="lazy" width="1200" height="750" /></div>
             <div class="body">
               <span class="kind">{d.kind}</span>
@@ -34,8 +34,32 @@ import { DEMOS } from '../../data/portfolio';
   </section>
 </Base>
 
+<script is:inline>
+  // Fallback for when the browser cannot simply go back (for example the demo was reloaded):
+  // remember where the gallery was scrolled when a card was opened, and return there next time.
+  (function () {
+    var KEY = 'kdr-portfolio-scroll';
+    document.querySelectorAll('.demos a[data-slug]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        sessionStorage.setItem(KEY, JSON.stringify({ y: window.scrollY, slug: a.dataset.slug }));
+      });
+    });
+    var saved = sessionStorage.getItem(KEY);
+    if (!saved) return;
+    sessionStorage.removeItem(KEY);
+    try {
+      var s = JSON.parse(saved);
+      if (location.hash === '#' + s.slug) {
+        history.scrollRestoration = 'manual';
+        window.scrollTo(0, s.y);
+      }
+    } catch (_) {}
+  })();
+</script>
+
 <style>
   .cta { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; margin-top: 1.6rem !important; }
+  .demos > li { scroll-margin-top: 5.5rem; }
   .demos { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
   .demos > li > a { display: flex; flex-direction: column; height: 100%; border-radius: var(--radius); background: var(--card); overflow: hidden; color: inherit; text-decoration: none; transition: transform 0.2s ease; }
   .demos > li > a:hover { transform: translateY(-3px); }

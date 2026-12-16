@@ -9,6 +9,8 @@ interface Props {
 }
 const { title, description, lang = 'ko' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// The badge points at this demo's card in the gallery, so even a fresh visit lands next to it.
+const slug = Astro.url.pathname.split('/').filter(Boolean).pop() ?? '';
 ---
 <!doctype html>
 <html lang={lang}>
@@ -26,9 +28,22 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <slot />
-    <a class="kdr-demo-badge" href="/portfolio/" title="This is a demo with fictional content. Open the portfolio.">
+    <a class="kdr-demo-badge" href={`/portfolio/#${slug}`} title="This is a demo with fictional content. Open the portfolio.">
       <span>Demo · 가상 내용</span><b>Kim Dongryeong 포트폴리오 →</b>
     </a>
+    <script is:inline>
+      // If the visitor came here from the gallery, go back in history instead of loading the gallery again:
+      // the browser then restores the exact scroll position they left.
+      document.querySelector('.kdr-demo-badge').addEventListener('click', function (e) {
+        try {
+          var ref = new URL(document.referrer);
+          if (ref.origin === location.origin && ref.pathname === '/portfolio/' && history.length > 1) {
+            e.preventDefault();
+            history.back();
+          }
+        } catch (_) { /* no referrer: follow the link */ }
+      });
+    </script>
     <style is:global>
       .kdr-demo-badge {
         position: fixed; right: 12px; bottom: 12px; z-index: 2147483000;
