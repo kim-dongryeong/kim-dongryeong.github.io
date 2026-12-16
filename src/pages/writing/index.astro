@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../lib/content';
+
+const posts = await getPosts();
+---
+<Base title="Writing" description="Notes and essays by Kim Dongryeong, in English and Korean.">
+  <section class="narrow">
+    <h1>Writing</h1>
+    <p class="muted">Notes on what I build and learn. Some posts are in Korean (한국어).</p>
+    {posts.length ? <PostList posts={posts} /> : <p class="muted">First posts are on the way.</p>}
+  </section>
+</Base>

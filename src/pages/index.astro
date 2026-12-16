@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import PostList from '../components/PostList.astro';
+import { SITE } from '../data/site';
+import { getPosts, getProjects } from '../lib/content';
+
+const featured = (await getProjects()).filter((p) => p.data.featured);
+const posts = (await getPosts()).slice(0, 5);
+---
+<Base>
+  <section class="wrap hero">
+    <p class="eyebrow">Hello, I'm</p>
+    <h1>{SITE.name}</h1>
+    <p class="lead">{SITE.description}</p>
+    <p class="actions">
+      <a class="btn primary" href="/projects/">See my projects</a>
+      <a class="btn" href="/cv/">CV</a>
+      <a class="btn" href={`mailto:${SITE.email}`}>Email</a>
+    </p>
+  </section>
+
+  <section class="wrap">
+    <div class="head"><h2>Selected projects</h2><a href="/projects/">All projects →</a></div>
+    <div class="grid">
+      {featured.map((p) => <ProjectCard project={p} />)}
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="head"><h2>Writing</h2><a href="/writing/">All writing →</a></div>
+    {posts.length ? <PostList posts={posts} /> : <p class="muted">First posts are on the way.</p>}
+  </section>
+</Base>
+
+<style>
+  .hero { padding: 2rem 1.4rem 1.5rem; }
+  .hero h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); margin: 0.2rem 0 0.8rem; }
+  .lead { font-size: 1.2rem; color: var(--muted); max-width: 38rem; margin: 0; }
+  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.6rem; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+</style>

@@ -1,0 +1,69 @@
+---
+import '../styles/global.css';
+import { SITE, NAV } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang?: 'en' | 'ko';
+  math?: boolean;
+}
+const { title, description = SITE.description, lang = 'en', math = false } = Astro.props;
+const pageTitle = title ? `${title} · ${SITE.name}` : SITE.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Writing`} href="/rss.xml" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {math && <link rel="stylesheet" href="/katex/katex.min.css" />}
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap bar">
+        <a class="brand" href="/">{SITE.name}</a>
+        <nav>
+          {NAV.map((n) => (
+            <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
+          ))}
+        </nav>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap bar">
+        <span class="muted">© {new Date().getFullYear()} {SITE.name}</span>
+        <span class="links">
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          <a href={SITE.github}>GitHub</a>
+          <a href="/rss.xml">RSS</a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .site-header { border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.6rem; flex-wrap: wrap; }
+  .brand { font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
+  nav { display: flex; gap: 1.3rem; font-size: 0.95rem; }
+  nav a { color: var(--muted); }
+  nav a[aria-current='page'] { color: var(--fg); font-weight: 600; }
+  main { padding: 3rem 0 4.5rem; min-height: 70vh; }
+  .site-footer { border-top: 1px solid var(--line); font-size: 0.88rem; }
+  .links { display: flex; gap: 1.1rem; }
+</style>

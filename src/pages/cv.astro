@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../data/site';
+import { CV } from '../data/cv';
+import { getProjects, projectHref } from '../lib/content';
+
+const projects = (await getProjects()).filter((p) => p.data.featured);
+const sections = [
+  { id: 'experience', label: 'Experience', items: CV.experience },
+  { id: 'education', label: 'Education', items: CV.education },
+];
+---
+<Base title="CV" description={`Curriculum vitae of ${SITE.name}.`}>
+  <article class="narrow cv">
+    <header>
+      <h1>{SITE.name}</h1>
+      <p class="muted">
+        <a href={`mailto:${SITE.email}`}>{SITE.email}</a> · <a href={SITE.github}>github.com/kim-dongryeong</a>
+        {CV.pdf && <> · <a href={CV.pdf}>PDF</a></>}
+      </p>
+      {CV.summary && <p class="summary">{CV.summary}</p>}
+    </header>
+
+    {sections.filter((s) => s.items.length).map((s) => (
+      <section>
+        <h2>{s.label}</h2>
+        {s.items.map((e) => (
+          <div class="entry">
+            <div class="row"><strong>{e.title}</strong><span class="muted">{e.period}</span></div>
+            <div class="muted">{e.org}{e.location && ` · ${e.location}`}</div>
+            {e.points?.length && <ul>{e.points.map((pt) => <li>{pt}</li>)}</ul>}
+          </div>
+        ))}
+      </section>
+    ))}
+
+    <section>
+      <h2>Selected projects</h2>
+      {projects.map((p) => (
+        <div class="entry">
+          <div class="row"><a href={projectHref(p)}><strong>{p.data.name}</strong></a><span class="muted">{p.data.kind}</span></div>
+          <div class="muted">{p.data.tagline}</div>
+        </div>
+      ))}
+    </section>
+
+    {CV.skills.length > 0 && (
+      <section>
+        <h2>Skills</h2>
+        {CV.skills.map((g) => <p><strong>{g.group}:</strong> {g.items.join(', ')}</p>)}
+      </section>
+    )}
+
+    {CV.languages.length > 0 && (
+      <section>
+        <h2>Languages</h2>
+        <p>{CV.languages.map((l) => `${l.name} (${l.level})`).join(' · ')}</p>
+      </section>
+    )}
+  </article>
+</Base>
+
+<style>
+  .summary { font-size: 1.1rem; }
+  .entry { padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+  .row { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .entry ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+  @media print {
+    :global(.site-header), :global(.site-footer) { display: none; }
+    :global(main) { padding: 0; }
+  }
+</style>

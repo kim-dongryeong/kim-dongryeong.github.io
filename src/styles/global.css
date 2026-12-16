@@ -1,0 +1,66 @@
+:root {
+  --bg: #fbfbfa;
+  --fg: #1b1b1f;
+  --muted: #6b6b76;
+  --line: #e6e5e1;
+  --card: #ffffff;
+  --accent: #2f5bd3;
+  --accent-soft: #e8eefc;
+  --radius: 14px;
+  --max: 46rem;
+  --wide: 64rem;
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo',
+    'Pretendard', 'Noto Sans KR', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111114;
+    --fg: #ececf1;
+    --muted: #9a9aa6;
+    --line: #26262c;
+    --card: #18181c;
+    --accent: #8aa7ff;
+    --accent-soft: #1c2340;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16.5px/1.7 var(--font);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+img { max-width: 100%; height: auto; }
+code, pre { font-family: var(--mono); font-size: 0.9em; }
+pre { padding: 1rem; overflow-x: auto; border-radius: 10px; }
+:not(pre) > code { background: var(--accent-soft); padding: 0.1em 0.35em; border-radius: 5px; }
+h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
+h1 { font-size: 2.1rem; margin: 0 0 0.6rem; }
+h2 { font-size: 1.35rem; margin: 2.4rem 0 0.8rem; }
+.wrap { max-width: var(--wide); margin: 0 auto; padding: 0 1.4rem; }
+.narrow { max-width: var(--max); margin: 0 auto; padding: 0 1.4rem; }
+.muted { color: var(--muted); }
+.eyebrow { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.chip {
+  display: inline-block; font-size: 0.75rem; padding: 0.15rem 0.55rem; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.btn {
+  display: inline-block; padding: 0.45rem 0.9rem; border-radius: 9px; border: 1px solid var(--line);
+  color: var(--fg); background: var(--card); font-size: 0.92rem;
+}
+.btn:hover { text-decoration: none; border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .btn.primary { color: #0d1020; } }
+.prose p, .prose li { margin: 0.7rem 0; }
+.prose blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
+.prose table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+.prose th, .prose td { border-bottom: 1px solid var(--line); padding: 0.4rem 0.6rem; text-align: left; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.2rem 0; }

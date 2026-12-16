@@ -1,0 +1,36 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getProjects } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { id: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { name, tagline, kind, status, links } = project.data;
+const { Content } = await render(project);
+---
+<Base title={name} description={tagline}>
+  <article class="narrow">
+    <p><a href="/projects/">← Projects</a></p>
+    <span class="chip">{kind}</span>
+    <h1>{name}</h1>
+    <p class="lead">{tagline}</p>
+    {status && <p class="muted">{status}</p>}
+    <p class="actions">
+      {links.run && <a class="btn primary" href={links.run}>Open the tool</a>}
+      {links.page && <a class="btn primary" href={links.page}>Project homepage</a>}
+      {links.download && <a class="btn" href={links.download}>Download</a>}
+      {links.repo && <a class="btn" href={links.repo}>Source on GitHub</a>}
+    </p>
+    <div class="prose"><Content /></div>
+  </article>
+</Base>
+
+<style>
+  h1 { margin-top: 0.6rem; }
+  .lead { font-size: 1.15rem; color: var(--muted); margin-top: 0; }
+  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 1.4rem 0 1.8rem; }
+</style>
