@@ -1,0 +1,139 @@
+---
+// Block showcase: every project as a pavilion in a small walkable voxel world.
+// The world itself lives in src/showcase/world.ts (three.js). This page only supplies the project list and the HUD.
+import Base from '../layouts/Base.astro';
+import { getProjects, projectHref } from '../lib/content';
+import { HOTBAR, blockColor } from '../showcase/world';
+
+const projects = (await getProjects()).map((p) => ({
+  id: p.id,
+  name: p.data.name,
+  tagline: p.data.tagline,
+  href: projectHref(p),
+}));
+---
+<Base title="Showcase" description="Walk through a small block world where each of my projects has its own pavilion.">
+  <section class="wrap">
+    <div class="page-head">
+      <h1>Showcase</h1>
+      <p>A small block world. Each project has its own pavilion around the plaza. Walk up to one and press E to open it.</p>
+    </div>
+  </section>
+
+  <section class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="world" aria-label="Block world showing projects as pavilions"></canvas>
+      <div class="crosshair" aria-hidden="true"></div>
+      <div class="near" id="near" hidden></div>
+      <div class="mode" id="mode" hidden>Flying · F to land</div>
+      <ol class="hotbar" id="hotbar" aria-label="Blocks">
+        {HOTBAR.map((h, i) => (
+          <li aria-current={i === 0 ? 'true' : undefined} title={h.label}>
+            <span style={`background:${blockColor(h.block)}`}></span><small>{i + 1}</small>
+          </li>
+        ))}
+      </ol>
+      <button class="start" id="start" type="button">
+        <strong>Click to enter</strong>
+        <span>Mouse to look (or drag, if your browser keeps the pointer) · Esc to leave</span>
+      </button>
+      <p class="nokbd">This world needs a keyboard and mouse. On a phone, browse the <a href="/projects/">project list</a> instead.</p>
+    </div>
+  </section>
+
+  <section class="wrap help">
+    <div class="keys">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</div>
+      <div><kbd>Space</kbd> jump</div>
+      <div><kbd>Shift</kbd> run</div>
+      <div><kbd>F</kbd> fly on or off, <kbd>Space</kbd> up, <kbd>C</kbd> down</div>
+      <div><kbd>E</kbd> open the project you stand next to</div>
+      <div>Left click break a block · Right click place one</div>
+      <div><kbd>1</kbd>–<kbd>8</kbd> or the wheel choose a block</div>
+    </div>
+    <p class="muted small">Changes you make to the world are not saved; reloading the page starts fresh. Pavilions cannot be broken.</p>
+    <p class="muted small">Rendered with <a href="https://threejs.org/">three.js</a> (MIT License, © 2010–2026 three.js authors).</p>
+  </section>
+
+  <script type="application/json" id="projects-data" set:html={JSON.stringify(projects)} />
+</Base>
+
+<script>
+  import { startShowcase, type ShowcaseProject } from '../showcase/world';
+
+  const stage = document.getElementById('stage')!;
+  const canvas = document.getElementById('world') as HTMLCanvasElement;
+  const start = document.getElementById('start')!;
+  const nearEl = document.getElementById('near')!;
+  const modeEl = document.getElementById('mode')!;
+  const slots = [...document.querySelectorAll<HTMLLIElement>('#hotbar li')];
+  const projects: ShowcaseProject[] = JSON.parse(document.getElementById('projects-data')!.textContent!);
+
+  const world = startShowcase(stage, canvas, projects, {
+    onLockChange(locked) {
+      start.hidden = locked;
+      stage.classList.toggle('playing', locked);
+    },
+    onSelect(i) {
+      slots.forEach((s, j) => (j === i ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current')));
+    },
+    onNear(p) {
+      nearEl.hidden = !p;
+      if (p) nearEl.innerHTML = `<b>E</b> Open ${p.name.replace(/[<&]/g, '')}`;
+    },
+    onFly(fly) {
+      modeEl.hidden = !fly;
+    },
+  });
+  start.addEventListener('click', () => world.enter());
+</script>
+
+<style>
+  .stage-wrap { max-width: 80rem; margin: 0 auto; padding: 0 1.5rem; }
+  .stage {
+    position: relative; height: min(72vh, 46rem); min-height: 24rem; border-radius: var(--radius);
+    overflow: hidden; background: #bfdcf2; isolation: isolate;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .playing canvas { cursor: crosshair; }
+  .crosshair { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; translate: -50% -50%; pointer-events: none; display: none; }
+  .crosshair::before, .crosshair::after { content: ''; position: absolute; background: #fff; mix-blend-mode: difference; }
+  .crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+  .crosshair::after { top: 8px; left: 0; height: 2px; width: 18px; }
+  .playing .crosshair { display: block; }
+  .start {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;
+    border: 0; cursor: pointer; font: inherit; color: #fff; background: rgba(20, 24, 33, 0.38);
+  }
+  .start[hidden] { display: none; }
+  .start strong { font-size: 1.6rem; letter-spacing: -0.02em; }
+  .start span { opacity: 0.85; font-size: 0.95rem; }
+  .near, .mode {
+    position: absolute; left: 50%; translate: -50% 0; padding: 0.5rem 1rem; border-radius: 999px;
+    background: rgba(20, 24, 33, 0.72); color: #fff; font-size: 0.95rem; font-weight: 600; pointer-events: none; white-space: nowrap;
+  }
+  .near { bottom: 6.2rem; }
+  .near :global(b) { display: inline-block; min-width: 1.5em; margin-right: 0.4rem; padding: 0 0.35em; border-radius: 6px; background: #fff; color: #14161b; text-align: center; }
+  .mode { top: 1rem; }
+  .near[hidden], .mode[hidden] { display: none; }
+  .hotbar {
+    position: absolute; left: 50%; bottom: 1.2rem; translate: -50% 0; display: flex; gap: 6px; margin: 0; padding: 6px;
+    list-style: none; border-radius: 14px; background: rgba(20, 24, 33, 0.55); pointer-events: none;
+  }
+  .hotbar li { position: relative; width: 40px; height: 40px; border-radius: 9px; border: 2px solid transparent; display: grid; place-items: center; }
+  .hotbar li[aria-current] { border-color: #fff; }
+  .hotbar span { width: 26px; height: 26px; border-radius: 5px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.18); }
+  .hotbar small { position: absolute; top: 1px; left: 4px; font-size: 10px; color: #fff; opacity: 0.85; }
+  .nokbd { display: none; position: absolute; left: 1rem; right: 1rem; bottom: 1rem; margin: 0; padding: 0.8rem 1rem; border-radius: 14px; background: rgba(255, 255, 255, 0.92); color: #14161b; font-size: 0.92rem; }
+  @media (hover: none) and (pointer: coarse) {
+    .nokbd { display: block; }
+    .hotbar { display: none; }
+  }
+  .help { margin-top: 1.6rem; }
+  .keys { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; color: var(--muted); font-size: 0.95rem; }
+  kbd {
+    display: inline-block; min-width: 1.7em; padding: 0.05em 0.4em; margin-right: 0.2em; border-radius: 6px; text-align: center;
+    font: 600 0.82rem var(--mono); color: var(--fg); background: var(--card); border: 1px solid var(--line); border-bottom-width: 2px;
+  }
+  .small { font-size: 0.88rem; margin-top: 1rem; }
+</style>

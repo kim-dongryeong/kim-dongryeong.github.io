@@ -13,6 +13,7 @@ const live = projects.filter((p) => !p.data.status).length;
       <h1>Projects</h1>
       <p>Apps, plugins and web tools I've built. Most are free and open source.</p>
       <p class="stats">{projects.length} projects · {live} available now · {kinds.length} kinds</p>
+      <p class="walk"><a href="/showcase/">Or walk through them in the block showcase →</a></p>
     </div>
     <div class="filters" role="group" aria-label="Filter by kind">
       <button class="chip" aria-pressed="true" data-kind="">All</button>
@@ -38,6 +39,7 @@ const live = projects.filter((p) => !p.data.status).length;
 
 <style>
   .stats { font-size: 0.95rem !important; color: var(--faint) !important; margin-top: 0.6rem !important; }
+  .walk { font-size: 0.95rem !important; margin-top: 0.4rem !important; }
   .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2.2rem; }
   .chip {
     font: inherit; font-size: 0.9rem; font-weight: 500; padding: 0.4rem 0.95rem; border: 0; border-radius: 999px;
