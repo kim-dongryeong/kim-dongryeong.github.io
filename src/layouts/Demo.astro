@@ -6,23 +6,28 @@ interface Props {
   title: string;
   description: string;
   lang?: 'en' | 'ko';
+  /** a real tool of mine (not a demo for a fictional client): the badge opens its project page instead */
+  tool?: boolean;
 }
-const { title, description, lang = 'ko' } = Astro.props;
+const { title, description, lang = 'ko', tool = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // The badge points at this demo's card in the gallery, so even a fresh visit lands next to it.
 // For nested pages such as /portfolio/music/guide/, the card is the demo's own (/portfolio/#music).
 const parts = Astro.url.pathname.split('/').filter(Boolean);
+const first = parts[0] ?? '';
 const slug = (parts[0] === 'portfolio' ? parts[1] : parts.pop()) ?? '';
+const suffix = tool ? 'Kim Dongryeong' : 'Demo by Kim Dongryeong';
+const badgeHref = tool ? `/projects/${first}/` : `/portfolio/#${slug}`;
 ---
 <!doctype html>
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{title} · Demo by Kim Dongryeong</title>
+    <title>{title} · {suffix}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta property="og:title" content={`${title} · Demo by Kim Dongryeong`} />
+    <meta property="og:title" content={`${title} · ${suffix}`} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -30,9 +35,15 @@ const slug = (parts[0] === 'portfolio' ? parts[1] : parts.pop()) ?? '';
   </head>
   <body>
     <slot />
-    <a class="kdr-demo-badge" href={`/portfolio/#${slug}`} title="This is a demo with fictional content. Open the portfolio.">
-      <span>Demo · 가상 내용</span><b>Kim Dongryeong 포트폴리오 →</b>
-    </a>
+    {tool ? (
+      <a class="kdr-demo-badge" href={badgeHref} title="Open this project's page on kimdongryeong.kr">
+        <span>무료 웹 도구</span><b>Kim Dongryeong 프로젝트 →</b>
+      </a>
+    ) : (
+      <a class="kdr-demo-badge" href={badgeHref} title="This is a demo with fictional content. Open the portfolio.">
+        <span>Demo · 가상 내용</span><b>Kim Dongryeong 포트폴리오 →</b>
+      </a>
+    )}
     <script is:inline>
       // If the visitor came here from the gallery, go back in history instead of loading the gallery again:
       // the browser then restores the exact scroll position they left.

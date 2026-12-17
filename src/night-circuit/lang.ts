@@ -40,7 +40,11 @@ export interface Pitch { midi?: number; deg?: number; oct?: number }
 export interface Ev { i: number; len: number; vel: number; prob: number; open: boolean; pitch?: Pitch }
 export interface Bar { n: number; events: Ev[]; ids: string[] }
 export interface Chord { deg: number; seventh: boolean; rest: boolean; id: string }
-export interface Params { gain: number; pan: number; reverb: number; delay: number; cutoff: number; decay: number; wave: string }
+export interface Params {
+  gain: number; pan: number; reverb: number; delay: number; cutoff: number; decay: number; wave: string;
+  /** variation rules (all 0 = off): drum fill every N bars, reverse every N bars, chance to drop a hit, chance to vary, polymeter */
+  fill: number; rev: number; thin: number; vary: number; poly: number;
+}
 export type TrackProg =
   | { type: 'steps'; line: number; bars: Bar[] }
   | { type: 'chords'; line: number; chords: Chord[]; every: number; hits?: Bar[] }
@@ -62,7 +66,7 @@ export interface Tok { line: number; col: number; len: number; cls: string; id?:
 export interface ParseError { line: number; col: number; len: number; msg: string }
 export interface ParseResult { program?: Program; tokens: Tok[]; errors: ParseError[] }
 
-const P = (gain: number, o: Partial<Params> = {}): Params => ({ gain, pan: 0, reverb: 0, delay: 0, cutoff: 0.5, decay: 0.5, wave: '', ...o });
+const P = (gain: number, o: Partial<Params> = {}): Params => ({ gain, pan: 0, reverb: 0, delay: 0, cutoff: 0.5, decay: 0.5, wave: '', fill: 0, rev: 0, thin: 0, vary: 0, poly: 0, ...o });
 export const DEFAULT_PARAMS: Record<TrackName, Params> = {
   kick: P(0.95, { reverb: 0.03 }),
   snare: P(0.55, { reverb: 0.2, pan: 0.04 }),
@@ -75,9 +79,10 @@ export const DEFAULT_PARAMS: Record<TrackName, Params> = {
   s1: P(0.7, { cutoff: 1, decay: 1 }),
   s2: P(0.7, { cutoff: 1, decay: 1 }),
 };
-const PARAM_NAMES = ['gain', 'pan', 'reverb', 'delay', 'cutoff', 'decay', 'wave'];
+const PARAM_NAMES = ['gain', 'pan', 'reverb', 'delay', 'cutoff', 'decay', 'wave', 'fill', 'rev', 'thin', 'vary', 'poly'];
+const VARIATION = ['fill', 'rev', 'thin', 'vary', 'poly'];
 const WAVES: Partial<Record<TrackName, string[]>> = { pad: ['saw', 'fm'], pluck: ['string', 'bell'] };
-const RANGE: Record<string, [number, number]> = { gain: [0, 1.5], pan: [-1, 1], reverb: [0, 1], delay: [0, 1], cutoff: [0, 1], decay: [0, 1] };
+const RANGE: Record<string, [number, number]> = { gain: [0, 1.5], pan: [-1, 1], reverb: [0, 1], delay: [0, 1], cutoff: [0, 1], decay: [0, 1], fill: [0, 32], rev: [0, 32], thin: [0, 1], vary: [0, 1], poly: [0, 1] };
 const GLOBALS = ['tempo', 'scale', 'swing', 'vinyl'];
 const ARP_MODES = ['up', 'down', 'updown', 'random'];
 
@@ -228,8 +233,18 @@ export function parse(src: string): ParseResult {
         else if (!w || !opts.includes(w.t.toLowerCase())) err(w ?? head, `${tr}.wave 는 ${opts.join(' 또는 ')} 중 하나입니다.`);
         else { w.cls = 'kw'; params[tr].wave = w.t.toLowerCase(); }
         extra(1);
+      } else if (VARIATION.includes(param) && !['kick', 'snare', 'clap', 'hat', 'bass', 'pluck', 's1', 's2'].includes(tr)) {
+        err(head, `${tr} 트랙에는 ${param} 변화 규칙을 쓸 수 없습니다. 칸(스텝)으로 쓰는 트랙(kick, snare, clap, hat, bass, pluck, s1, s2)에만 됩니다.`);
+        extra(0);
+      } else if ((param === 'fill') && (tr === 'bass' || tr === 'pluck')) {
+        err(head, 'fill(마디 끝 채우기)은 드럼과 샘플 트랙에만 됩니다. bass · pluck 에는 vary 나 rev 를 써 보세요.');
+        extra(0);
+      } else if (param === 'poly' && args[0] && /^(on|off)$/i.test(args[0].t)) {
+        args[0].cls = 'kw'; params[tr].poly = args[0].t.toLowerCase() === 'on' ? 1 : 0;
+        extra(1);
       } else {
         const [lo, hi] = RANGE[param];
+        if ((param === 'fill' || param === 'rev') && args[0] && !/^\d+$/.test(args[0].t)) { err(args[0], `${tr}.${param} 는 몇 마디마다인지 정수로 쓰세요. 예: ${tr}.${param} 4`); extra(1); flush(); continue; }
         const v = num(args[0], lo, hi, `${tr}.${param}`);
         if (v !== null) (params[tr] as unknown as Record<string, number>)[param] = v;
         extra(1);

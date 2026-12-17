@@ -22,6 +22,8 @@ export function startTour(root: HTMLElement, steps: TourStep[]) {
 
   const place = () => {
     const step = visible[i];
+    // a delayed call can arrive after the tour has closed
+    if (!step || !card.isConnected) return;
     const el = root.querySelector<HTMLElement>(step.sel)!;
     const r = el.getBoundingClientRect();
     const pad = 8;
@@ -77,7 +79,7 @@ export function startTour(root: HTMLElement, steps: TourStep[]) {
   show();
 }
 
-const G = '/portfolio/music/guide/';
+const G = '/night-circuit/guide/';
 export const TOUR: TourStep[] = [
   { sel: '#play', title: '재생', body: '여기를 누르면 소리가 시작돼요. 모든 소리는 녹음 파일이 아니라 지금 이 브라우저가 계산해서 만들어요. 스페이스 키로도 켜고 끌 수 있어요.' },
   { sel: '#pgrid', title: '프리셋', body: '장르별로 미리 만들어 둔 곡이에요. 재생 중에 누르면 지금 안 들리는 덱에 실린 뒤 8마디 동안 자연스럽게 넘어가요. DJ가 다음 곡을 섞는 것과 같아요.' },
@@ -86,6 +88,8 @@ export const TOUR: TourStep[] = [
   { sel: '.xfblock', title: '크로스페이더', body: '왼쪽은 덱 A, 오른쪽은 덱 B만 들려요. 가운데면 둘이 섞여요. "B로 믹스"를 누르면 8마디 동안 자동으로 넘어가요.', link: `${G}#dj` },
   { sel: '#drop', title: 'DROP', body: '한 마디 동안 저음을 빼서 긴장을 만든 뒤, 다음 마디 첫 박에 한꺼번에 터뜨려요. 클럽 음악의 "드롭"이에요.' },
   { sel: '#filter', title: '마스터 필터', body: '왼쪽으로 돌리면 고음이 깎여 먹먹해지고, 오른쪽으로 돌리면 저음이 빠져 가벼워져요. 곡 전환할 때 많이 써요.' },
+  { sel: '#live', title: '라이브 루프', body: '패드(키보드 A S D F…, 숫자 1–8, MIDI)를 치면서 "녹음"을 누르면 몇 마디를 녹음해 코드 줄로 쓰고 바로 반복해요. 오른쪽 오디오 루퍼는 마이크나 지금 들리는 소리를 그대로 녹음해 반복해요.', link: `${G}#live` },
+  { sel: '.scenebox', title: '장면', body: '인트로, 드롭처럼 곡의 구간을 장면에 저장해 두고, 공연 중에 누르면 두 덱이 함께 바뀌어요. 맨 위 "적용 시점"을 4마디나 8마디로 두면 언제 눌러도 구간 경계에 맞춰 바뀌어요.', link: `${G}#perform` },
   { sel: '#djmix', title: 'DJ 믹서', body: '덱마다 고음·중음·저음 EQ와 KILL(그 높이대 통째로 끄기), 채널 볼륨, CUE(헤드폰 미리 듣기)가 있어요. ECHO와 WASH는 누르는 동안만 메아리와 잔향을 걸어요. 모두 누르는 순간 바로 바뀌어요.', link: `${G}#mixer` },
   { sel: '.midibar', title: 'MIDI 컨트롤러', body: '노브와 패드가 달린 USB 장비를 꽂고 "MIDI 연결" → "학습 시작" → 화면에서 조작부를 누르고 장비 손잡이를 움직이면 짝지어져요. Chrome과 Edge에서 돼요.', link: `${G}#midi` },
   { sel: '#roll', title: '피아노 롤', body: '플럭 멜로디나 베이스를 칸을 눌러 찍어요. 찍은 내용은 코드에 바로 써져요. "멜로디 만들기"는 그 덱의 음계와 화음에 맞춰 멜로디를 새로 써 줘요.', link: `${G}#roll` },

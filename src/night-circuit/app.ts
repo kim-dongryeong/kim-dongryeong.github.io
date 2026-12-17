@@ -8,6 +8,7 @@ import { startTour, TOUR } from './tour';
 import { Midi } from './midi';
 import { renderWav, usedTracks, midiFile } from './export';
 import { saveSample, loadSamples, decode } from './samples';
+import { Live } from './live';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -175,6 +176,9 @@ export function init() {
   let xfUI = 0;
   let tempoUI = 122;
   let lastStep = -1;
+  let launchBars = 1;
+  // eslint-disable-next-line prefer-const
+  let live: Live | null = null;
 
   const playBtn = q<HTMLButtonElement>('#play');
   const barEl = q('#bar');
@@ -206,7 +210,7 @@ export function init() {
     clearTimeout(autoTimer);
     autoTimer = window.setTimeout(() => saveAuto(currentSet()), 400);
   }
-  function currentSet(): SetState { return { v: 1, a: editors[0].text, b: editors[1].text, tempo: tempoUI, xf: xfUI }; }
+  function currentSet(): SetState { return { v: 1, a: editors[0].text, b: editors[1].text, tempo: tempoUI, xf: xfUI, scenes: live?.scenes }; }
   const selects = decks.map((el) => el.querySelector('select')!);
   const statusEls = decks.map((el) => el.querySelector<HTMLElement>('.dstatus')!);
   selects.forEach((sel, d) => {
@@ -244,13 +248,28 @@ export function init() {
     return true;
   }
 
+  /** compile and switch right now (used when a recorded loop is written): no waiting for the bar line */
+  function applyNow(d: number): Program | null {
+    const r = editors[d].render();
+    if (!r.program) { failedSrc[d] = editors[d].text; updateStatus(d); return null; }
+    failedSrc[d] = null;
+    applied[d] = r.program;
+    appliedSrc[d] = editors[d].text;
+    engine?.replaceNow(d, r.program);
+    if (roll && d === roll.deck) roll.sync();
+    if (texture && d === texture.deck) texture.sync();
+    queueAutosave();
+    updateStatus(d);
+    return r.program;
+  }
+
   function updateStatus(d: number) {
     const el = statusEls[d];
     const text = editors[d].text;
     const errs = editors[d].last?.errors.length ?? 0;
     let cls = 'ok', msg = engine?.running ? '재생 중' : '준비됨';
     if (failedSrc[d] !== null && failedSrc[d] === text) { cls = 'err'; msg = `오류 ${errs}개 · 이전 패턴이 계속 재생됩니다`; }
-    else if (engine?.decks[d].pending) { cls = 'wait'; msg = '다음 마디 첫 박에 적용…'; }
+    else if (engine?.decks[d].pending) { cls = 'wait'; msg = launchBars > 1 ? `다음 ${launchBars}마디 경계 첫 박에 적용…` : '다음 마디 첫 박에 적용…'; }
     else if (text !== appliedSrc[d]) { cls = errs ? 'err' : 'dirty'; msg = errs ? `오류 ${errs}개 · 고치고 ${keyLabel}` : `수정됨 · ${keyLabel} 로 적용`; }
     el.className = `dstatus ${cls}`;
     el.textContent = msg;
@@ -311,6 +330,7 @@ export function init() {
     apply(0); apply(1);
     setXf(st.xf ?? 0);
     setTempo(st.tempo || 120);
+    live?.setScenes(st.scenes);
     restoring = false;
     roll?.sync(true); texture?.sync();
     queueAutosave();
@@ -558,6 +578,36 @@ export function init() {
     });
   }
 
+  // ---------- live performance: pad recorder, audio looper, scenes, launch timing ----------
+  live = new Live({
+    root,
+    ensureAudio,
+    engine: () => engine,
+    startPlay: (from?: number) => { if (engine && !engine.running) startPlay(from ?? 0); },
+    text: (d) => editors[d].text,
+    setText: (d, t) => { editors[d].text = t; },
+    applyNow,
+    apply,
+    dominant: () => (dominant(0) ? 0 : 1),
+    changed: queueAutosave,
+  });
+  live.onScenes = queueAutosave;
+  midi.onNote = (n, v, on) => live!.midiNote(n, v, on);
+  const launchSel = q<HTMLSelectElement>('#launch');
+  launchSel.addEventListener('change', () => {
+    launchBars = Number(launchSel.value);
+    if (engine) engine.launchBars = launchBars;
+    updateStatus(0); updateStatus(1);
+  });
+  q<HTMLInputElement>('#metro').addEventListener('change', (e) => { if (engine) engine.metronome = (e.target as HTMLInputElement).checked; });
+  for (let i = 0; i < 8; i++) reg(`scene${i}`, `장면 ${i + 1}`, 'button', q(`#scene-${i}`), () => live!.launchScene(i));
+  for (let i = 0; i < 4; i++) {
+    reg(`loopRec${i}`, `루프 ${i + 1} 녹음`, 'button', q(`#al-rec-${i}`), () => live!.slotRecord(i));
+    reg(`loopPlay${i}`, `루프 ${i + 1} 재생 / 멈춤`, 'button', q(`#al-play-${i}`), () => live!.slotPlay(i));
+    reg(`loopVol${i}`, `루프 ${i + 1} 음량`, 'value', q(`#al-vol-${i}`), (v) => live!.slotVolume(i, v as number));
+  }
+  reg('padRec', '패드 녹음', 'button', q('#lr-rec'), () => live!.padRecord());
+
   // ---------- tour ----------
   q('#tour-btn').addEventListener('click', () => startTour(root, TOUR));
 
@@ -611,7 +661,9 @@ export function init() {
     engine.setXf(xfUI);
     engine.setFilter(filterV);
     applyMixer(engine);
-    engine.onStep = (st, t, sd) => midi.clockStep(st, t, sd, ctx!);
+    engine.onStep = (st, t, sd) => { midi.clockStep(st, t, sd, ctx!); live?.onStep(st, t); };
+    engine.launchBars = launchBars;
+    engine.metronome = q<HTMLInputElement>('#metro').checked;
     for (const t of mutes) engine.setMute(t, true);
     for (const t of solos) engine.setSolo(t, true);
     engine.lookahead = document.hidden ? 1.5 : 0.12;
@@ -642,12 +694,14 @@ export function init() {
     if (engine) engine.lookahead = document.hidden ? 1.5 : 0.12;
   });
 
-  function startPlay() {
+  function startPlay(fromStep = 0) {
     if (!engine) return;
     const d = (engine.xf <= 0.5 ? 0 : 1);
     const t = applied[d]?.tempo;
     if (t) setTempo(t);
     engine.start();
+    engine.step = fromStep;
+    live?.onTransportStart();
     engine.schedule(engine.ctx.currentTime + engine.lookahead);
     playBtn.classList.add('on');
     playBtn.setAttribute('aria-label', '정지');
@@ -660,6 +714,7 @@ export function init() {
     roll?.setStep(-1);
     midi.clockStop();
     engine?.stop();
+    live?.onTransportStop();
     playBtn.classList.remove('on');
     playBtn.setAttribute('aria-label', '재생');
     playBtn.querySelector('.pl')!.textContent = '재생';
@@ -688,6 +743,7 @@ export function init() {
     engine?.setTempo(tempoUI);
     tempoIn.value = String(tempoUI);
     tempoOut.textContent = tempoUI.toFixed(1);
+    live?.onTempo();
     queueAutosave();
   }
   tempoIn.addEventListener('input', () => setTempo(Number(tempoIn.value)));
@@ -729,6 +785,7 @@ export function init() {
 
   // ---------- mixer ----------
   const mixer = q('#strips');
+  const msq = q<HTMLInputElement>('#msq');
   mixer.innerHTML = TRACKS.map(
     (t) => `<div class="strip" data-t="${t}">
       <div class="leds" aria-hidden="true"><i class="la"></i><i class="lb"></i></div>
@@ -747,14 +804,16 @@ export function init() {
       const on = !mutes.has(t);
       if (on) mutes.add(t); else mutes.delete(t);
       m.setAttribute('aria-pressed', String(on));
-      engine?.setMute(t, on);
+      if (msq.checked && engine?.running) engine.onNextBar((at) => engine!.setMute(t, on, at));
+      else engine?.setMute(t, on);
       s.classList.toggle('muted', on);
     });
     so.addEventListener('click', () => {
       const on = !solos.has(t);
       if (on) solos.add(t); else solos.delete(t);
       so.setAttribute('aria-pressed', String(on));
-      engine?.setSolo(t, on);
+      if (msq.checked && engine?.running) engine.onNextBar((at) => engine!.setSolo(t, on, at));
+      else engine?.setSolo(t, on);
       mixer.classList.toggle('soloing', solos.size > 0);
       s.classList.toggle('soloed', on);
     });
@@ -914,6 +973,7 @@ export function init() {
         lastStep = ev.step;
         const s = ev.step % 16, bar = Math.floor(ev.step / 16);
         if (s % 4 === 0) pulse = s === 0 ? 1 : 0.55;
+        live?.onVisualStep(ev.step);
         barEl.textContent = `BAR ${String(bar + 1).padStart(3, '0')}`;
         beats.forEach((b, i) => b.classList.toggle('on', i === Math.floor(s / 4)));
         if (roll) roll.setStep(engine!.running ? ev.step : -1);

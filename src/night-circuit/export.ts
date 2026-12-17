@@ -35,7 +35,7 @@ export async function renderWav(o: RenderOpts): Promise<Blob> {
   return wavBlob(buf);
 }
 
-function wavBlob(buf: AudioBuffer): Blob {
+export function wavBlob(buf: AudioBuffer): Blob {
   const ch = buf.numberOfChannels, len = buf.length, sr = buf.sampleRate;
   const data = new DataView(new ArrayBuffer(44 + len * ch * 2));
   const str = (off: number, t: string) => { for (let i = 0; i < t.length; i++) data.setUint8(off + i, t.charCodeAt(i)); };

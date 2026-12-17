@@ -4,7 +4,7 @@
 //   3. share link — the whole set compressed (deflate) into the part of the URL after '#', which browsers never send to a server
 //   4. file       — export / import a plain .txt file that is also readable as code
 
-export interface SetState { v: 1; a: string; b: string; tempo: number; xf: number; name?: string; at?: number }
+export interface SetState { v: 1; a: string; b: string; tempo: number; xf: number; name?: string; at?: number; scenes?: ({ name: string; a: string; b: string } | null)[] }
 
 const AUTO = 'nc-autosave-v1';
 const SLOTS = 'nc-slots-v1';

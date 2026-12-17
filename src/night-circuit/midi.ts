@@ -123,15 +123,20 @@ export class Midi {
       return;
     }
 
+    let bound = false;
     for (const [id, b] of Object.entries(this.map)) {
       if (b.input !== name || b.type !== type || b.ch !== ch || b.num !== num) continue;
+      bound = true;
       const t = this.targets.get(id);
       if (!t) continue;
       if (t.kind === 'value') t.set(type === 'cc' ? v : on ? 1 : 0);
       else if (t.kind === 'hold') t.set(on);
       else if (on) t.set(true);
     }
+    // notes that are not bound to a control play the live pads / keyboard (finger drumming, loop recording)
+    if (!bound && type === 'note' && !this.learning) this.onNote?.(num, v, on);
   }
+  onNote: ((note: number, vel: number, on: boolean) => void) | null = null;
 
   // ---------- clock out ----------
   private send(bytes: number[], at?: number) {
@@ -142,7 +147,7 @@ export class Midi {
   clockStep(step: number, audioTime: number, stepDur: number, ctx: BaseAudioContext) {
     if (!this.access || !this.clockOut) return;
     const perfAt = performance.now() + (audioTime - ctx.currentTime) * 1000;
-    if (step === 0) this.send([0xfa], perfAt); // start
+    if (!this.started) { this.send([0xfa], perfAt); this.started = true; } // start
     for (let k = 0; k < 6; k++) {
       const at = perfAt + (k * stepDur * 1000) / 6;
       if (at <= this.lastClock) continue;
@@ -150,5 +155,6 @@ export class Midi {
       this.lastClock = at;
     }
   }
-  clockStop() { this.send([0xfc]); this.lastClock = 0; }
+  private started = false;
+  clockStop() { this.send([0xfc]); this.lastClock = 0; this.started = false; }
 }

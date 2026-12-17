@@ -121,6 +121,16 @@ export class Engine {
   /** EQ values per deck and band (-1 … 1) and kills, kept so they can be re-applied */
   eqVal = [[0, 0, 0], [0, 0, 0]];
   kills = [[false, false, false], [false, false, false]];
+  /** live-looper bus: recorded audio loops play into the master mix through this node */
+  readonly loopIn: GainNode;
+  /** the master signal after the limiter, for resampling the whole mix into a loop */
+  readonly masterTap: AudioNode;
+  /** metronome / count-in clicks go straight to the speakers, never into recordings or loops */
+  readonly clickOut: GainNode;
+  /** a new program waits for a bar whose number is a multiple of this (1, 2, 4 or 8 bars) */
+  launchBars = 1;
+  metronome = false;
+  private atBar: ((t: number) => void)[] = [];
   private outNormal!: GainNode;
   private outSplit!: GainNode;
   private fbs: GainNode[] = [];
@@ -176,6 +186,11 @@ export class Engine {
     this.analyser = c.createAnalyser();
     this.analyser.fftSize = 4096; this.analyser.smoothingTimeConstant = 0.78;
     this.mixIn.connect(this.hp).connect(this.lp).connect(this.dropHp).connect(comp).connect(makeup).connect(lim).connect(clip).connect(this.analyser);
+    this.masterTap = clip;
+    this.loopIn = gain(c, 1);
+    this.loopIn.connect(this.mixIn);
+    this.clickOut = gain(c, 0.5);
+    this.clickOut.connect(c.destination);
     this.outNormal = gain(c, 1);
     this.analyser.connect(this.outNormal).connect(c.destination);
     // split cue: master in the left ear, the cued deck in the right ear (for one pair of headphones)
@@ -309,10 +324,34 @@ export class Engine {
     this.dropBar = Math.floor(this.step / 16) + 1;
     return true;
   }
-  setMute(t: TrackName, on: boolean) { if (on) this.mutes.add(t); else this.mutes.delete(t); this.updateMutes(); }
-  setSolo(t: TrackName, on: boolean) { if (on) this.solos.add(t); else this.solos.delete(t); this.updateMutes(); }
-  private updateMutes() {
-    const now = this.ctx.currentTime;
+  setMute(t: TrackName, on: boolean, at?: number) { if (on) this.mutes.add(t); else this.mutes.delete(t); this.updateMutes(at); }
+  setSolo(t: TrackName, on: boolean, at?: number) { if (on) this.solos.add(t); else this.solos.delete(t); this.updateMutes(at); }
+  /** run `fn(time)` on the next bar line (immediately when stopped) */
+  onNextBar(fn: (t: number) => void) {
+    if (this.running) this.atBar.push(fn); else fn(this.ctx.currentTime);
+  }
+  /** audio time of the start of a future 16th step, assuming the tempo stays where it is */
+  stepTime(step: number) { return this.nextTime + (step - this.step) * (15 / this.tempo); }
+  /** fractional step position at an audio time */
+  stepAt(time: number) { return this.step + (time - this.nextTime) / (15 / this.tempo); }
+  /** a metronome click: accented on the downbeat */
+  click(t: number, accent: boolean) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = accent ? 1760 : 1175;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(accent ? 0.9 : 0.5, t + 0.001);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.05);
+    o.connect(g).connect(this.clickOut);
+    o.start(t); o.stop(t + 0.06);
+  }
+  /** play one sound right now, as if a pad was hit (finger drumming / recording) */
+  playLive(deck: number, tr: TrackName, vel: number, midi: number, dur = 0.25, open = false) {
+    const d = this.decks[deck];
+    if (!d.prog) return;
+    this.trigger(d, tr, this.ctx.currentTime + 0.005, vel, dur, midi, open);
+  }
+  private updateMutes(at?: number) {
+    const now = at ?? this.ctx.currentTime;
     for (const d of this.decks) for (const t of TRACKS) {
       const on = !this.mutes.has(t) && (this.solos.size === 0 || this.solos.has(t));
       d.ch[t].mute.gain.setTargetAtTime(on ? 1 : 0, now, 0.012);
@@ -324,6 +363,7 @@ export class Engine {
     this.step = 0;
     this.nextTime = at ?? this.ctx.currentTime + 0.08;
     this.dropBar = -1;
+    this.atBar = [];
     this.running = true;
   }
   stop() {
@@ -356,6 +396,7 @@ export class Engine {
       if (s === 0) this.barStart(bar, t, sd);
       if (t >= now - 0.02) {
         for (const d of this.decks) this.playDeck(d, bar, s, t, sd);
+        if (this.metronome && s % 4 === 0) this.click(t, s === 0);
         this.events.push({ time: t, kind: 'step', step: this.step });
         this.onStep?.(this.step, t, sd);
       }
@@ -365,8 +406,10 @@ export class Engine {
   }
 
   private barStart(bar: number, t: number, sd: number) {
+    const fns = this.atBar; this.atBar = [];
+    for (const fn of fns) fn(t);
     for (const d of this.decks) {
-      if (d.pending) {
+      if (d.pending && bar % this.launchBars === 0) {
         d.prog = d.pending; d.pending = null;
         this.applyParams(d, t);
         this.events.push({ time: t, kind: 'applied', deck: d.idx });
@@ -421,8 +464,19 @@ export class Engine {
     d.vinyl.gain.setTargetAtTime(p.vinyl * 0.5, t, 0.2);
   }
 
-  private playDeck(d: Deck, bar: number, s: number, t: number, sd: number) {
-    const p = d.prog;
+  /** play one track's notes for the steps the scheduler has already passed since `from`, using program `p`.
+   *  Used when a recorded loop is written just after its first repeat has started: without this the
+   *  first downbeat of the new loop would be missing. */
+  fillGap(deck: number, tr: TrackName, p: Program, from: number) {
+    if (!this.running) return;
+    const d = this.decks[deck], sd = 15 / this.tempo;
+    for (let k = Math.max(0, Math.ceil(this.stepAt(from) - 1e-6)); k < this.step; k++) {
+      this.playDeck(d, Math.floor(k / 16), k % 16, this.stepTime(k), sd, tr, p);
+    }
+  }
+
+  private playDeck(d: Deck, bar: number, s: number, t: number, sd: number, only?: TrackName, prog?: Program) {
+    const p = prog ?? d.prog;
     if (!p) return;
     const sw = p.swing * sd;
     const at = (pos16: number) => {
@@ -448,13 +502,51 @@ export class Engine {
     };
 
     for (const tr of TRACKS) {
+      if (only && tr !== only) continue;
       const tp = p.tracks[tr];
       if (!tp) continue;
       if (tp.type === 'steps') {
-        each(tp.bars[bar % tp.bars.length], (time, ev, dur) => {
-          const midi = tr === 'bass' || tr === 'pluck' ? pitchToMidi(p, tr, ev.pitch ?? { deg: 0 }) : 60;
+        const P = p.params[tr];
+        const melodic = tr === 'bass' || tr === 'pluck';
+        const play = (time: number, ev: Ev, dur: number) => {
+          if (P.thin > 0 && Math.random() < P.thin) return;
+          let pitch = ev.pitch ?? { deg: 0 };
+          if (melodic && P.vary > 0 && pitch.deg !== undefined && Math.random() < P.vary) {
+            const moves = [-2, -1, 1, 2, p.scale.length];
+            pitch = { ...pitch, deg: pitch.deg + moves[Math.floor(Math.random() * moves.length)] };
+          }
+          const midi = melodic ? pitchToMidi(p, tr, pitch) : 60;
           this.trigger(d, tr, time, ev.vel, dur, midi, ev.open);
-        });
+        };
+        // drum fill: the last beat of every Nth bar becomes a rising 16th roll (32nds on the last two)
+        if (!melodic && P.fill > 0 && (bar + 1) % P.fill === 0 && s >= 12) {
+          const v = 0.45 + ((s - 12) / 3) * 0.5;
+          play(t, { i: 0, len: 1, vel: v, prob: 1, open: false }, sd);
+          if (s >= 14) play(t + sd / 2, { i: 0, len: 1, vel: v * 0.8, prob: 1, open: false }, sd / 2);
+          continue;
+        }
+        let b: Bar;
+        if (P.poly > 0) {
+          // polymeter: every step is one 16th and the line cycles over its own length, ignoring bar lines
+          const flat = flatten(tp.bars);
+          const pos = (bar * 16 + s) % flat.n;
+          for (const ev of flat.events) {
+            if (ev.i !== pos) continue;
+            if (ev.prob < 1 && Math.random() > ev.prob) continue;
+            play(at(s), ev, ev.len * sd);
+          }
+          if (P.vary > 0 && !melodic && !flat.events.some((e) => e.i === pos) && Math.random() < P.vary * 0.25) play(at(s), { i: 0, len: 1, vel: 0.3, prob: 1, open: false }, sd);
+          continue;
+        }
+        b = tp.bars[bar % tp.bars.length];
+        if (P.rev > 0 && (bar + 1) % P.rev === 0) b = reversed(b);
+        let any = false;
+        each(b, (time, ev, dur) => { any = true; play(time, ev, dur); });
+        // drum variation: occasional soft ghost notes on empty 16ths
+        if (P.vary > 0 && !melodic && !any && Math.random() < P.vary * 0.25) {
+          const pos = (s * b.n) / 16;
+          if (!b.events.some((e) => Math.abs(e.i - pos) < 0.5)) play(at(s), { i: 0, len: 1, vel: 0.3, prob: 1, open: false }, sd);
+        }
       } else if (tp.type === 'chords') {
         const ch = tp.chords[Math.floor(bar / tp.every) % tp.chords.length];
         if (ch.rest) continue;
@@ -793,6 +885,31 @@ export class Engine {
   }
 }
 
+const revCache = new WeakMap<Bar, Bar>();
+function reversed(b: Bar): Bar {
+  let r = revCache.get(b);
+  if (!r) {
+    r = { n: b.n, ids: b.ids, events: b.events.map((e) => ({ ...e, i: b.n - e.i - e.len })) };
+    revCache.set(b, r);
+  }
+  return r;
+}
+const flatCache = new WeakMap<Bar[], Bar>();
+/** all bars of a line glued into one sequence of 16th steps (for polymeter) */
+function flatten(bars: Bar[]): Bar {
+  let f = flatCache.get(bars);
+  if (!f) {
+    const events: Ev[] = [];
+    let off = 0;
+    for (const b of bars) {
+      for (const e of b.events) events.push({ ...e, i: off + e.i });
+      off += b.n;
+    }
+    f = { n: Math.max(1, off), events, ids: [] };
+    flatCache.set(bars, f);
+  }
+  return f;
+}
 function xfGain(x: number, deck: number) { return deck === 0 ? Math.cos((x * Math.PI) / 2) : Math.sin((x * Math.PI) / 2); }
 function holdParam(p: AudioParam, t: number) {
   const a = p as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
