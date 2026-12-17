@@ -17,6 +17,7 @@ const deckLabels = [
         <div>
           <h1>밤의 회로 <em>Night Circuit</em></h1>
           <p>코드 몇 줄로 트는 앰비언트 · 일렉트로닉 라이브 셋. 모든 소리는 지금 이 브라우저에서 합성됩니다.</p>
+          <p class="helpers"><button type="button" id="tour-btn">처음이세요? 둘러보기</button><a id="guide-link" href="/portfolio/music/guide/" target="_blank" rel="noopener">설명서 열기 ↗</a></p>
         </div>
       </div>
       <div class="transport">
@@ -133,6 +134,41 @@ const deckLabels = [
       </div>
       <p class="rlegend">왼쪽 숫자 = 음계의 몇 번째 음 · 살짝 밝은 줄 = 그 마디 화음에 들어 있는 음(고르면 잘 어울려요) · 맨 위 글자 = 그 마디의 화음</p>
     </section>
+
+    <div class="tools2">
+      <section class="texture" id="texture" aria-labelledby="th">
+        <h2 id="th">음색 <small>트랙마다 소리의 질감을 바꿔요 · 코드에 '트랙.설정 값' 줄로 써져요</small></h2>
+        <div class="rbar">
+          <div class="seg" role="radiogroup" aria-label="음색을 바꿀 덱">
+            <label><input type="radio" name="tdeck" value="0" checked /><span class="sa">덱 A</span></label>
+            <label><input type="radio" name="tdeck" value="1" /><span class="sb">덱 B</span></label>
+          </div>
+          <label class="rsel">트랙 <select name="ttrack"></select></label>
+        </div>
+        <p class="tmsg" aria-live="polite"></p>
+        <div class="tlooks" aria-label="한 번에 바꾸기"></div>
+        <div class="tsliders"></div>
+        <label class="twave rsel" hidden>소리 종류 <select></select></label>
+      </section>
+
+      <section class="savebox" id="savebox" aria-labelledby="sh">
+        <h2 id="sh">저장 · 공유 <small>서버 없이 이 브라우저와 링크, 파일에만 저장돼요</small></h2>
+        <p class="sauto" id="sauto">작업은 이 브라우저에 자동 저장돼요.</p>
+        <div class="srow">
+          <label class="sr-only" for="sname">저장할 이름</label>
+          <input id="sname" type="text" maxlength="40" placeholder="이름 (예: 새벽 셋 1)" />
+          <button type="button" id="ssave">이름 붙여 저장</button>
+        </div>
+        <ul class="slots" id="slots"></ul>
+        <div class="srow">
+          <button type="button" id="slink">공유 링크 복사</button>
+          <button type="button" id="sexport">파일로 내보내기</button>
+          <label class="sfile">파일 불러오기<input type="file" id="simport" accept=".txt,text/plain" /></label>
+        </div>
+        <button type="button" class="sreset" id="sreset">처음 상태로 (자동 저장 지우기)</button>
+        <p class="smsg" id="smsg" aria-live="polite"></p>
+      </section>
+    </div>
 
     <section class="mixer" aria-label="트랙 믹서 (두 덱 공통)">
       <div class="mhead"><h2>믹서</h2><small>M = 음소거, S = 솔로 · 두 덱에 함께 적용 · 불빛은 <span class="ca">덱 A</span> / <span class="cb">덱 B</span> 발음</small></div>
@@ -433,6 +469,54 @@ pluck.wave bell</code></pre>
     .nc .rscroll { overflow-x: auto; border-radius: 10px; background: #0c0e15; border: 1px solid var(--line); }
     .nc .rscroll canvas { display: block; cursor: crosshair; touch-action: none; }
     .nc .rlegend { margin: 8px 0 0; font-size: 11.5px; color: var(--dim2); }
+    .nc .helpers { display: flex; gap: 10px; align-items: center; margin-top: 8px !important; }
+    .nc .helpers button, .nc .helpers a { font-size: 12.5px; font-weight: 650; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text); text-decoration: none; }
+    .nc .helpers button:hover, .nc .helpers a:hover { border-color: var(--a); }
+    .nc .tools2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+    .nc .texture, .nc .savebox { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+    .nc .texture h2, .nc .savebox h2 { margin: 0 0 10px; }
+    .nc .tmsg, .nc .smsg, .nc .sauto { margin: 8px 0; font-size: 12.5px; color: var(--dim); min-height: 1.2em; }
+    .nc .tmsg.err { color: var(--hot); }
+    .nc .tlooks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .nc .tlooks button { padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line2); background: var(--panel2); font-size: 12.5px; font-weight: 650; }
+    .nc .tlooks button:hover { border-color: var(--a); color: var(--a); }
+    .nc .tlooks .treset { color: var(--dim); }
+    .nc .tsliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 18px; }
+    .nc .tsl { display: grid; grid-template-columns: 88px 1fr 40px; align-items: center; gap: 0 8px; }
+    .nc .tsl .tl { font-size: 13px; font-weight: 650; display: grid; }
+    .nc .tsl .tl small { font: 500 10.5px var(--mono); color: var(--dim2); }
+    .nc .tsl input { width: 100%; accent-color: var(--a); }
+    .nc .tsl output { font: 600 12px var(--mono); color: var(--dim); text-align: right; }
+    .nc .tsl .th { grid-column: 2 / -1; font-size: 11px; color: var(--dim2); line-height: 1.35; }
+    .nc .twave { margin-top: 10px; }
+    .nc .twave select { max-width: 100%; }
+    .nc .srow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .nc .srow input[type="text"] { flex: 1; min-width: 140px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 9px; padding: 6px 10px; }
+    .nc .srow button, .nc .sfile { padding: 6px 11px; border-radius: 9px; border: 1px solid var(--line2); background: var(--panel2); font-size: 12.5px; font-weight: 650; cursor: pointer; }
+    .nc .srow button:hover, .nc .sfile:hover { border-color: var(--a); }
+    .nc .sfile { position: relative; overflow: hidden; }
+    .nc .sfile input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .nc .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .nc .slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 150px; overflow-y: auto; }
+    .nc .slots li { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 9px; background: var(--panel2); font-size: 12.5px; }
+    .nc .slots li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nc .slots li small { color: var(--dim2); }
+    .nc .slots li button { padding: 2px 8px; border-radius: 7px; border: 1px solid var(--line2); background: none; font-size: 12px; }
+    .nc .slots .empty { color: var(--dim2); background: none; }
+    .nc .sreset { margin-top: 4px; background: none; border: 0; color: var(--dim2); font-size: 12px; text-decoration: underline; padding: 0; }
+    @media (max-width: 1100px) { .nc .tools2 { grid-template-columns: 1fr; } }
+    /* tour */
+    .nc .tour-block { position: fixed; inset: 0; z-index: 2147482990; }
+    .nc .tour-spot { position: fixed; z-index: 2147482995; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(3, 4, 8, 0.72), 0 0 0 2px var(--a); pointer-events: none; transition: all 0.3s ease; }
+    .nc .tour-card { position: fixed; z-index: 2147483001; background: #151824; border: 1px solid var(--line2); border-radius: 14px; padding: 14px 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); transition: top 0.3s ease, left 0.3s ease; }
+    .nc .tour-card h3 { margin: 2px 0 6px; font-size: 16px; }
+    .nc .tour-card p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: #cdd1df; }
+    .nc .tour-card a { color: var(--a); }
+    .nc .tour-n { font: 600 11px var(--mono) !important; color: var(--dim) !important; margin: 0 !important; }
+    .nc .tour-btns { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+    .nc .tour-btns span { flex: 1; }
+    .nc .tour-btns button { padding: 6px 12px; border-radius: 9px; border: 1px solid var(--line2); background: var(--panel2); font-size: 13px; font-weight: 650; }
+    .nc .tour-btns .tour-next { border: 0; color: #071016; background: linear-gradient(135deg, var(--a), #7bd8ff 55%, var(--b)); }
     .nc .mixer { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 22px; }
     .nc .mhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
     .nc .mhead small { color: var(--dim); font-size: 12px; }
@@ -480,7 +564,7 @@ pluck.wave bell</code></pre>
     /* ---------- phones: presets, crossfader, play ---------- */
     @media (max-width: 760px) {
       .nc { padding-top: 14px; }
-      .nc .brand p { display: none; }
+      .nc .brand p:not(.helpers) { display: none; }
       .nc .top { gap: 12px; }
       .nc .transport { width: 100%; justify-content: space-between; }
       .nc .play { flex: 1; justify-content: center; height: 60px; }
@@ -488,7 +572,7 @@ pluck.wave bell</code></pre>
       .nc .tempo { padding: 6px 10px; }
       .nc .clock { min-width: 0; }
       .nc .decks { display: block; }
-      .nc .deck, .nc .mixer, .nc .roll, .nc .hgrid, .nc .tiny { display: none; }
+      .nc .deck, .nc .mixer, .nc .roll, .nc .texture, .nc .hgrid, .nc .tiny { display: none; }
       .nc .console { flex-direction: column; }
       .nc .console > * { flex: none; }
       .nc .xfblock { order: -2; }

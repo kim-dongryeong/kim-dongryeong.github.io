@@ -10,7 +10,9 @@ interface Props {
 const { title, description, lang = 'ko' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // The badge points at this demo's card in the gallery, so even a fresh visit lands next to it.
-const slug = Astro.url.pathname.split('/').filter(Boolean).pop() ?? '';
+// For nested pages such as /portfolio/music/guide/, the card is the demo's own (/portfolio/#music).
+const parts = Astro.url.pathname.split('/').filter(Boolean);
+const slug = (parts[0] === 'portfolio' ? parts[1] : parts.pop()) ?? '';
 ---
 <!doctype html>
 <html lang={lang}>

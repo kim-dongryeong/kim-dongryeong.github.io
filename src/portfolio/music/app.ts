@@ -2,6 +2,9 @@ import { parse, TRACKS, TRACK_KO, activeIds, type TrackName, type Program, type 
 import { Engine, type VisEvent } from './engine';
 import { PRESETS, type Preset } from './presets';
 import { PianoRoll } from './roll';
+import { TexturePanel } from './texture';
+import { saveAuto, loadAuto, clearAuto, listSlots, putSlot, deleteSlot, toLink, fromHash, toFile, fromFile, download, type SetState } from './save';
+import { startTour, TOUR } from './tour';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -191,6 +194,16 @@ export function init() {
   const editors = decks.map((el, d) => new Editor(el, () => apply(d), () => { updateStatus(d); if (d === roll?.deck) roll.sync(); }));
   // eslint-disable-next-line prefer-const
   let roll: PianoRoll | null = null;
+  // eslint-disable-next-line prefer-const
+  let texture: TexturePanel | null = null;
+  let restoring = true;
+  let autoTimer = 0;
+  function queueAutosave() {
+    if (restoring) return;
+    clearTimeout(autoTimer);
+    autoTimer = window.setTimeout(() => saveAuto(currentSet()), 400);
+  }
+  function currentSet(): SetState { return { v: 1, a: editors[0].text, b: editors[1].text, tempo: tempoUI, xf: xfUI }; }
   const selects = decks.map((el) => el.querySelector('select')!);
   const statusEls = decks.map((el) => el.querySelector<HTMLElement>('.dstatus')!);
   selects.forEach((sel, d) => {
@@ -220,6 +233,8 @@ export function init() {
     appliedSrc[d] = editors[d].text;
     if (engine) engine.setProgram(d, r.program);
     if (roll && d === roll.deck) roll.sync();
+    if (texture && d === texture.deck) texture.sync();
+    queueAutosave();
     if (r.program.tempo && dominant(d) && !(engine && engine.mixing)) setTempo(r.program.tempo);
     updateStatus(d);
     markPresets();
@@ -257,6 +272,76 @@ export function init() {
     preview: (d, tr, midi) => { void ensureAudio().then((e) => e.previewNote(d, tr, midi)); },
     audibleDeck: () => ((engine ? engine.xf : xfUI) < 0.5 ? 0 : 1),
   });
+
+  // ---------- sound texture ----------
+  texture = new TexturePanel(q('#texture'), {
+    getText: (d) => editors[d].text,
+    setText: (d, text) => { const ta = editors[d].ta, top = ta.scrollTop; ta.value = text; ta.scrollTop = top; apply(d); },
+  });
+
+  // ---------- save / share ----------
+  const smsg = q('#smsg');
+  const say = (t: string) => { smsg.textContent = t; };
+  function loadSet(st: SetState, note: string) {
+    restoring = true;
+    editors[0].text = st.a; editors[1].text = st.b;
+    deckPreset[0] = deckPreset[1] = null;
+    selects.forEach((sel) => { sel.value = ''; });
+    apply(0); apply(1);
+    setXf(st.xf ?? 0);
+    setTempo(st.tempo || 120);
+    restoring = false;
+    roll?.sync(true); texture?.sync();
+    queueAutosave();
+    say(note);
+  }
+  function renderSlots() {
+    const all = listSlots();
+    q('#slots').innerHTML = all.length
+      ? all.map((st) => `<li><b title="${esc(st.name!)}">${esc(st.name!)}</b><small>${new Date(st.at!).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</small><button type="button" data-load="${esc(st.name!)}">불러오기</button><button type="button" data-del="${esc(st.name!)}" aria-label="${esc(st.name!)} 지우기">✕</button></li>`).join('')
+      : '<li class="empty">이름 붙여 저장한 세트가 아직 없어요.</li>';
+  }
+  q('#ssave').addEventListener('click', () => {
+    const inp = q<HTMLInputElement>('#sname');
+    const name = inp.value.trim() || `세트 ${new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+    say(putSlot({ ...currentSet(), name, at: Date.now() }) ? `'${name}'(으)로 저장했어요.` : '브라우저 저장 공간이 꽉 차서 저장하지 못했어요.');
+    inp.value = '';
+    renderSlots();
+  });
+  q('#slots').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.dataset.load) { const st = listSlots().find((x) => x.name === b.dataset.load); if (st) loadSet(st, `'${st.name}'을(를) 불러왔어요.`); }
+    if (b.dataset.del) { deleteSlot(b.dataset.del); renderSlots(); say(`'${b.dataset.del}'을(를) 지웠어요.`); }
+  });
+  q('#slink').addEventListener('click', async () => {
+    const url = await toLink(currentSet());
+    try { await navigator.clipboard.writeText(url); say(`공유 링크를 복사했어요 (${url.length.toLocaleString()}자). 받는 사람이 열면 지금 두 덱이 그대로 열려요.`); }
+    catch { history.replaceState(null, '', url); say('클립보드에 복사하지 못해서 주소창에 링크를 넣어 두었어요. 주소창의 주소를 복사하세요.'); }
+  });
+  q('#sexport').addEventListener('click', () => {
+    const d = new Date();
+    download(`night-circuit-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.txt`, toFile(currentSet()));
+    say('두 덱의 코드를 텍스트 파일로 내보냈어요. 메모장으로도 열어 볼 수 있어요.');
+  });
+  q<HTMLInputElement>('#simport').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    const st = fromFile(await f.text());
+    (e.target as HTMLInputElement).value = '';
+    if (st) loadSet({ ...st, b: st.b || editors[1].text }, `'${f.name}' 파일을 불러왔어요.`); else say('이 파일에서 덱 코드를 찾지 못했어요.');
+  });
+  q('#sreset').addEventListener('click', () => {
+    clearAuto();
+    loadPreset(0, PRESETS[0]); loadPreset(1, PRESETS[1]);
+    setXf(0); setTempo(PRESETS[0].tempo);
+    roll?.sync(true); texture?.sync();
+    say('자동 저장을 지우고 처음 상태로 돌렸어요. 이름 붙여 저장한 세트는 남아 있어요.');
+  });
+  renderSlots();
+
+  // ---------- tour ----------
+  q('#tour-btn').addEventListener('click', () => startTour(root, TOUR));
 
   // ---------- presets grid ----------
   const pgrid = q('#pgrid');
@@ -382,6 +467,7 @@ export function init() {
     engine?.setTempo(tempoUI);
     tempoIn.value = String(tempoUI);
     tempoOut.textContent = tempoUI.toFixed(1);
+    queueAutosave();
   }
   tempoIn.addEventListener('input', () => setTempo(Number(tempoIn.value)));
   root.querySelectorAll<HTMLButtonElement>('[data-nudge]').forEach((b) =>
@@ -395,6 +481,7 @@ export function init() {
     engine?.setXf(x);
     root.style.setProperty('--xf', String(x));
     mixMsg.textContent = '';
+    queueAutosave();
   }
   xfIn.addEventListener('input', () => setXf(Number(xfIn.value) / 1000));
   function mixTo(d: number) {
@@ -675,10 +762,22 @@ export function init() {
   requestAnimationFrame(frame);
   void lastStep;
 
-  // ---------- initial content ----------
+  // ---------- initial content: shared link, then last autosave, then the first two presets ----------
   loadPreset(0, PRESETS[0]);
   loadPreset(1, PRESETS[1]);
   setXf(0);
   setTempo(PRESETS[0].tempo);
   roll.sync(true);
+  texture.sync();
+  void (async () => {
+    const shared = await fromHash(location.hash);
+    if (shared) {
+      loadSet(shared, '공유 링크로 받은 세트를 열었어요.');
+      history.replaceState(null, '', location.pathname);
+      return;
+    }
+    const auto = loadAuto();
+    if (auto) { loadSet(auto, '지난번에 하던 작업을 불러왔어요.'); q('#sauto').textContent = '지난번 작업을 이어서 열었어요. 바꾸는 내용은 계속 자동 저장돼요.'; return; }
+    restoring = false;
+  })();
 }
