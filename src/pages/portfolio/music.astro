@@ -102,6 +102,38 @@ const deckLabels = [
       </div>
     </section>
 
+    <section class="roll" id="roll" aria-labelledby="rh">
+      <div class="rhead">
+        <h2 id="rh">피아노 롤 <small>베이스와 플럭 멜로디를 칸을 눌러 찍어요 · 고친 내용은 위 코드에 바로 써지고 다음 마디부터 들려요</small></h2>
+      </div>
+      <div class="rbar">
+        <div class="seg" role="radiogroup" aria-label="편집할 덱">
+          <label><input type="radio" name="rdeck" value="0" checked /><span class="sa">덱 A</span></label>
+          <label><input type="radio" name="rdeck" value="1" /><span class="sb">덱 B</span></label>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="편집할 트랙">
+          <label><input type="radio" name="rtrack" value="pluck" checked /><span>플럭 멜로디</span></label>
+          <label><input type="radio" name="rtrack" value="bass" /><span>베이스</span></label>
+        </div>
+        <label class="rsel">길이
+          <select name="rbars"><option value="1">1마디</option><option value="2">2마디</option><option value="4">4마디</option><option value="8">8마디</option></select>
+        </label>
+        <label class="rchk"><input type="checkbox" name="rchroma" /> 음계 밖 반음도 보기</label>
+        <span class="rgap"></span>
+        <label class="rsel">밀도
+          <select name="rdensity"><option value="0">드문드문</option><option value="1" selected>보통</option><option value="2">촘촘</option></select>
+        </label>
+        <button type="button" class="rgen">✦ 멜로디 만들기</button>
+        <button type="button" class="rundo">되돌리기</button>
+        <button type="button" class="rclear">지우기</button>
+      </div>
+      <p class="rmsg" aria-live="polite"></p>
+      <div class="rscroll">
+        <canvas aria-label="피아노 롤: 가로는 16분음표 칸, 세로는 음 높이. 왼쪽 숫자는 음계의 몇 번째 음인지, 밝은 줄은 그 마디 화음에 들어 있는 음입니다."></canvas>
+      </div>
+      <p class="rlegend">왼쪽 숫자 = 음계의 몇 번째 음 · 살짝 밝은 줄 = 그 마디 화음에 들어 있는 음(고르면 잘 어울려요) · 맨 위 글자 = 그 마디의 화음</p>
+    </section>
+
     <section class="mixer" aria-label="트랙 믹서 (두 덱 공통)">
       <div class="mhead"><h2>믹서</h2><small>M = 음소거, S = 솔로 · 두 덱에 함께 적용 · 불빛은 <span class="ca">덱 A</span> / <span class="cb">덱 B</span> 발음</small></div>
       <div class="strips" id="strips"></div>
@@ -138,6 +170,7 @@ hat:   x x o x | x x o X?</code></pre>
 <pre><code>scale a minor
 bass:  1 ~ . 1 . . 5- . | 6 ~ . 6 . . 3 .
 pluck: 5+ . 3+ . 2+ . . . c5 . . . . . . .</code></pre>
+          <p>숫자로 쓰기 어렵다면 위의 <b>피아노 롤</b>에서 칸을 눌러 찍어도 같은 줄이 써집니다. <b>멜로디 만들기</b>는 그 덱의 음계와 화음 진행을 읽고, 박 위에는 화음에 들어 있는 음을, 박 사이에는 이웃한 음계 음을 놓아 어울리는 멜로디(또는 베이스)를 새로 씁니다.</p>
         </div>
         <div>
           <h3>4. 화음 · 아르페지오 · 공기</h3>
@@ -377,6 +410,29 @@ pluck.wave bell</code></pre>
     .nc .mixmsg { margin: 0; min-height: 1.5em; font-size: 11.5px; color: var(--dim); text-align: center; }
 
     /* ---------- mixer ---------- */
+    .nc .roll { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 10px; margin-bottom: 16px; }
+    .nc .roll h2 { margin: 0 0 10px; }
+    .nc .rbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .nc .seg { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--panel2); border: 1px solid var(--line); }
+    .nc .seg label { position: relative; }
+    .nc .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .nc .seg span { display: block; padding: 5px 11px; border-radius: 8px; font-size: 13px; font-weight: 650; color: var(--dim); }
+    .nc .seg input:checked + span { background: #262c3e; color: var(--text); }
+    .nc .seg input:checked + .sa { color: var(--a); }
+    .nc .seg input:checked + .sb { color: var(--b); }
+    .nc .seg input:focus-visible + span { outline: 2px solid var(--a); }
+    .nc .rsel { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim); }
+    .nc .rsel select { background: var(--panel2); border: 1px solid var(--line2); border-radius: 9px; padding: 5px 8px; font-size: 13px; }
+    .nc .rchk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim); cursor: pointer; }
+    .nc .rgap { flex: 1; }
+    .nc .rbar > button { height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); font-size: 13px; font-weight: 650; }
+    .nc .rbar > button:hover { border-color: var(--a); }
+    .nc .rbar > .rgen { border: 0; color: #071016; background: linear-gradient(135deg, var(--a), #7bd8ff 55%, var(--b)); font-weight: 750; }
+    .nc .rmsg { margin: 10px 0 8px; font-size: 12.5px; color: var(--dim); min-height: 1.2em; }
+    .nc .rmsg.err { color: var(--hot); }
+    .nc .rscroll { overflow-x: auto; border-radius: 10px; background: #0c0e15; border: 1px solid var(--line); }
+    .nc .rscroll canvas { display: block; cursor: crosshair; touch-action: none; }
+    .nc .rlegend { margin: 8px 0 0; font-size: 11.5px; color: var(--dim2); }
     .nc .mixer { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 22px; }
     .nc .mhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
     .nc .mhead small { color: var(--dim); font-size: 12px; }
@@ -432,7 +488,7 @@ pluck.wave bell</code></pre>
       .nc .tempo { padding: 6px 10px; }
       .nc .clock { min-width: 0; }
       .nc .decks { display: block; }
-      .nc .deck, .nc .mixer, .nc .hgrid, .nc .tiny { display: none; }
+      .nc .deck, .nc .mixer, .nc .roll, .nc .hgrid, .nc .tiny { display: none; }
       .nc .console { flex-direction: column; }
       .nc .console > * { flex: none; }
       .nc .xfblock { order: -2; }

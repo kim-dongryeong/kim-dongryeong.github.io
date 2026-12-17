@@ -1,6 +1,7 @@
 import { parse, TRACKS, TRACK_KO, activeIds, type TrackName, type Program, type ParseResult } from './lang';
 import { Engine, type VisEvent } from './engine';
 import { PRESETS, type Preset } from './presets';
+import { PianoRoll } from './roll';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -187,7 +188,9 @@ export function init() {
 
   // ---------- decks / editors ----------
   const decks = [...root.querySelectorAll<HTMLElement>('.deck')];
-  const editors = decks.map((el, d) => new Editor(el, () => apply(d), () => updateStatus(d)));
+  const editors = decks.map((el, d) => new Editor(el, () => apply(d), () => { updateStatus(d); if (d === roll?.deck) roll.sync(); }));
+  // eslint-disable-next-line prefer-const
+  let roll: PianoRoll | null = null;
   const selects = decks.map((el) => el.querySelector('select')!);
   const statusEls = decks.map((el) => el.querySelector<HTMLElement>('.dstatus')!);
   selects.forEach((sel, d) => {
@@ -216,6 +219,7 @@ export function init() {
     applied[d] = r.program;
     appliedSrc[d] = editors[d].text;
     if (engine) engine.setProgram(d, r.program);
+    if (roll && d === roll.deck) roll.sync();
     if (r.program.tempo && dominant(d) && !(engine && engine.mixing)) setTempo(r.program.tempo);
     updateStatus(d);
     markPresets();
@@ -240,6 +244,19 @@ export function init() {
     selects[d].value = p.id;
     apply(d);
   }
+
+  // ---------- piano roll ----------
+  roll = new PianoRoll(q('#roll'), {
+    getText: (d) => editors[d].text,
+    setText: (d, text) => {
+      const ta = editors[d].ta, top = ta.scrollTop;
+      ta.value = text;
+      ta.scrollTop = top;
+      apply(d);
+    },
+    preview: (d, tr, midi) => { void ensureAudio().then((e) => e.previewNote(d, tr, midi)); },
+    audibleDeck: () => ((engine ? engine.xf : xfUI) < 0.5 ? 0 : 1),
+  });
 
   // ---------- presets grid ----------
   const pgrid = q('#pgrid');
@@ -335,6 +352,7 @@ export function init() {
     updateStatus(0); updateStatus(1);
   }
   function stopPlay() {
+    roll?.setStep(-1);
     engine?.stop();
     playBtn.classList.remove('on');
     playBtn.setAttribute('aria-label', '재생');
@@ -590,6 +608,7 @@ export function init() {
         if (s % 4 === 0) pulse = s === 0 ? 1 : 0.55;
         barEl.textContent = `BAR ${String(bar + 1).padStart(3, '0')}`;
         beats.forEach((b, i) => b.classList.toggle('on', i === Math.floor(s / 4)));
+        if (roll) roll.setStep(engine!.running ? ev.step : -1);
         for (let d = 0; d < 2; d++) {
           const p = engine!.decks[d].prog;
           editors[d].setActive(p && p.source === editors[d].text ? activeIds(p, bar, s) : []);
@@ -661,4 +680,5 @@ export function init() {
   loadPreset(1, PRESETS[1]);
   setXf(0);
   setTempo(PRESETS[0].tempo);
+  roll.sync(true);
 }

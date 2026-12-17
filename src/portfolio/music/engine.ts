@@ -382,6 +382,13 @@ export class Engine {
     }
   }
 
+  /** play one bass or pluck note right now on a deck, for auditioning notes in the piano roll */
+  previewNote(deck: number, tr: TrackName, midi: number) {
+    const d = this.decks[deck];
+    if (!d.prog) return;
+    this.trigger(d, tr, this.ctx.currentTime + 0.01, 0.8, 0.3, midi, false);
+  }
+
   private hit(d: Deck, track: TrackName, time: number) { this.events.push({ time, kind: 'hit', deck: d.idx, track }); }
 
   private trigger(d: Deck, tr: TrackName, t: number, vel: number, dur: number, midi: number, open: boolean) {
