@@ -175,6 +175,14 @@ export class Engine {
     if (this.running) deck.pending = p;
     else { deck.prog = p; deck.pending = null; this.applyParams(deck, this.ctx.currentTime); }
   }
+  /** swap in a program whose notes are unchanged and only its sound settings differ: like turning a knob on a
+   *  mixer, volume, pan, reverb and echo move right away and brightness, ring length and waveform apply from the next note */
+  replaceNow(d: number, p: Program) {
+    const deck = this.decks[d];
+    deck.prog = p;
+    deck.pending = null;
+    this.applyParams(deck, this.ctx.currentTime);
+  }
   setTempo(bpm: number) {
     this.tempo = Math.max(60, Math.min(160, bpm));
     this.setDelayTimes(this.ctx.currentTime);

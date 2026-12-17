@@ -94,7 +94,7 @@ export class TexturePanel {
       this.waveSel.value = p.wave || waves[0].id;
     }
     const used = r.program.tracks[this.track];
-    this.say(used ? `덱 ${'AB'[this.deck]}의 ${TRACK_KO[this.track]} 음색이에요. 바꾸면 코드에 '${this.track}.설정 값' 줄로 써지고 다음 마디부터 들려요.` : `덱 ${'AB'[this.deck]}에는 지금 ${TRACK_KO[this.track]} 줄이 없어서, 바꿔도 소리는 나지 않아요.`);
+    this.say(used ? `덱 ${'AB'[this.deck]}의 ${TRACK_KO[this.track]} 음색이에요. 바꾸면 바로 들리고, 코드에도 '${this.track}.설정 값' 줄로 써져요.` : `덱 ${'AB'[this.deck]}에는 지금 ${TRACK_KO[this.track]} 줄이 없어서, 바꿔도 소리는 나지 않아요.`);
   }
 
   private say(t: string, err = false) {
@@ -108,7 +108,7 @@ export class TexturePanel {
     for (const [k, v] of Object.entries(values)) src = setParamLine(src, this.track, k, typeof v === 'number' ? fmt(v) : v);
     clearTimeout(this.timer);
     const go = () => { this.host.setText(this.deck, src); this.sync(); };
-    if (now) go(); else this.timer = window.setTimeout(go, 120);
+    if (now) go(); else this.timer = window.setTimeout(go, 25);
   }
 
   private reset() {

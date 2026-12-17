@@ -274,9 +274,27 @@ export function init() {
   });
 
   // ---------- sound texture ----------
+  // lines like `pad.cutoff 0.3` are sound settings; everything else is the music itself
+  const musicOnly = (src: string) => src.split('\n').filter((l) => !/^\s*\w+\.\w+\s/.test(l)).join('\n').trim();
   texture = new TexturePanel(q('#texture'), {
     getText: (d) => editors[d].text,
-    setText: (d, text) => { const ta = editors[d].ta, top = ta.scrollTop; ta.value = text; ta.scrollTop = top; apply(d); },
+    setText: (d, text) => {
+      const ta = editors[d].ta, top = ta.scrollTop;
+      ta.value = text;
+      ta.scrollTop = top;
+      // if only sound settings changed since the last apply, change them now instead of at the next bar
+      const r = editors[d].render();
+      if (r.program && engine && !engine.decks[d].pending && musicOnly(text) === musicOnly(appliedSrc[d])) {
+        engine.replaceNow(d, r.program);
+        applied[d] = r.program;
+        appliedSrc[d] = text;
+        failedSrc[d] = null;
+        updateStatus(d);
+        queueAutosave();
+        return;
+      }
+      apply(d);
+    },
   });
 
   // ---------- save / share ----------
