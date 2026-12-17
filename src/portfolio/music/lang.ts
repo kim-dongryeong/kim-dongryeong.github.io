@@ -13,10 +13,10 @@
 // The parser returns a Program plus a token list used for syntax colouring and step highlighting,
 // and errors with line / column so the editor can point at the exact word.
 
-export const TRACKS = ['kick', 'snare', 'clap', 'hat', 'bass', 'pad', 'pluck', 'air'] as const;
+export const TRACKS = ['kick', 'snare', 'clap', 'hat', 'bass', 'pad', 'pluck', 'air', 's1', 's2'] as const;
 export type TrackName = (typeof TRACKS)[number];
 export const TRACK_KO: Record<TrackName, string> = {
-  kick: '킥', snare: '스네어', clap: '클랩', hat: '하이햇', bass: '베이스', pad: '패드', pluck: '플럭', air: '공기',
+  kick: '킥', snare: '스네어', clap: '클랩', hat: '하이햇', bass: '베이스', pad: '패드', pluck: '플럭', air: '공기', s1: '샘플 1', s2: '샘플 2',
 };
 
 export const SCALES: Record<string, number[]> = {
@@ -72,6 +72,8 @@ export const DEFAULT_PARAMS: Record<TrackName, Params> = {
   pad: P(0.42, { reverb: 0.55, delay: 0.08, cutoff: 0.45, wave: 'saw' }),
   pluck: P(0.38, { reverb: 0.3, delay: 0.3, cutoff: 0.6, pan: -0.12, wave: 'string' }),
   air: P(0.5, { reverb: 0.75, delay: 0.35, decay: 0.7 }),
+  s1: P(0.7, { cutoff: 1, decay: 1 }),
+  s2: P(0.7, { cutoff: 1, decay: 1 }),
 };
 const PARAM_NAMES = ['gain', 'pan', 'reverb', 'delay', 'cutoff', 'decay', 'wave'];
 const WAVES: Partial<Record<TrackName, string[]>> = { pad: ['saw', 'fm'], pluck: ['string', 'bell'] };
@@ -150,7 +152,7 @@ export function parse(src: string): ParseResult {
     };
 
     const h = words[0];
-    const hm = /^([A-Za-z]+)(?:\.([A-Za-z]*))?(:?)(.*)$/.exec(h.t);
+    const hm = /^([A-Za-z][A-Za-z0-9]*)(?:\.([A-Za-z]*))?(:?)(.*)$/.exec(h.t);
     if (!hm) {
       all.push(...words);
       err(h, `'${h.t}' — 줄은 트랙 이름(kick, bass …)이나 tempo · scale · swing · vinyl 로 시작해야 합니다.`);
@@ -242,7 +244,7 @@ export function parse(src: string): ParseResult {
     defined.set(tr, li);
     if (!args.length) { err(head, `${tr}: 뒤에 패턴이 비어 있습니다.`); flush(); continue; }
 
-    if (tr === 'kick' || tr === 'snare' || tr === 'clap' || tr === 'hat') {
+    if (tr === 'kick' || tr === 'snare' || tr === 'clap' || tr === 'hat' || tr === 's1' || tr === 's2') {
       const bars = parseSteps(args, `${li}:`, 'drum', err);
       prog.tracks[tr] = { type: 'steps', line: li, bars };
     } else if (tr === 'bass' || (tr === 'pluck' && args[0].t !== 'arp')) {
@@ -314,7 +316,26 @@ export function parse(src: string): ParseResult {
   return { program: errors.length ? undefined : prog, tokens, errors };
 }
 
-function parseSteps(ws: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: W | null, msg: string) => void): Bar[] {
+/** Euclidean rhythm: spread k hits as evenly as possible over n steps, then rotate by r */
+export function euclid(k: number, n: number, r = 0): boolean[] {
+  const out = Array.from({ length: n }, (_, i) => (i * k) % n < k);
+  const sh = ((r % n) + n) % n;
+  return out.slice(n - sh).concat(out.slice(0, n - sh));
+}
+
+function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: W | null, msg: string) => void): Bar[] {
+  // expand Euclidean shorthand like x(3,8) or 1(5,16,2) into ordinary steps
+  const ws: W[] = [];
+  const ghostsOf = new Map<W, W[]>();
+  for (const w of ws0) {
+    const m = /^(.+?)\((\d+),(\d+)(?:,(-?\d+))?\)([?!]*)$/.exec(w.t);
+    if (!m) { ws.push(w); continue; }
+    const k = Number(m[2]), n = Number(m[3]), r = Number(m[4] ?? 0);
+    if (n < 1 || n > 64 || k > n) { err(w, `'${w.t}' — 유클리드 리듬은 (칠 횟수, 칸 수[, 돌리기]) 형식이고, 칠 횟수는 칸 수보다 클 수 없습니다 (칸은 64개까지). 예: x(3,8)`); continue; }
+    const ghosts = euclid(k, n, r).map((hit) => ({ t: hit ? m[1] + m[5] : '.', c: w.c } as W));
+    ghostsOf.set(w, ghosts);
+    ws.push(...ghosts);
+  }
   const groups: W[][] = [];
   let cur: W[] = [];
   for (const w of ws) {
@@ -365,6 +386,12 @@ function parseSteps(ws: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: W
     });
     bars.push(bar);
   });
+  // the shorthand word itself gets the colour and step id of its first step (and turns red if any step was wrong)
+  for (const [w, gs] of ghostsOf) {
+    w.id = gs[0].id;
+    w.bad = gs.some((g) => g.bad);
+    w.cls = 'kw';
+  }
   return bars;
 }
 

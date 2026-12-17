@@ -1,6 +1,11 @@
 ---
 import Demo from '../../layouts/Demo.astro';
 
+const bands = [
+  { b: 2, name: 'HI', ko: '고음' },
+  { b: 1, name: 'MID', ko: '중음' },
+  { b: 0, name: 'LOW', ko: '저음' },
+];
 const deckLabels = [
   { id: 0, tag: 'A', name: '덱 A' },
   { id: 1, tag: 'B', name: '덱 B' },
@@ -103,6 +108,46 @@ const deckLabels = [
       </div>
     </section>
 
+    <section class="djmix" id="djmix" aria-labelledby="dmh">
+      <h2 id="dmh">DJ 믹서 <small>덱마다 3밴드 EQ · 킬 · 채널 페이더 · 헤드폰 큐 · 누르는 동안만 걸리는 이펙트 · 모두 즉시 바뀌어요</small></h2>
+      <div class="dmgrid">
+        {[0, 1].map((d) => (
+          <div class={`chan chan-${'ab'[d]}`} aria-label={`덱 ${'AB'[d]} 채널`}>
+            <span class="tag">{'AB'[d]}</span>
+            {bands.map((x) => (
+              <div class="eqrow">
+                <small class="bl">{x.name}<em>{x.ko}</em></small>
+                <div class="knob sm" id={`eq-${d}-${x.b}`} role="slider" tabindex="0" aria-label={`덱 ${'AB'[d]} ${x.ko} EQ`} aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="ring"></span><span class="cap"><i></i></span></div>
+                <button type="button" class="kill" id={`kill-${d}-${x.b}`} aria-pressed="false" aria-label={`덱 ${'AB'[d]} ${x.ko} 킬`}>KILL</button>
+              </div>
+            ))}
+            <label class="fader"><span class="sr-only">덱 {'AB'[d]} 채널 볼륨</span><input type="range" id={`fader-${d}`} min="0" max="1000" value="1000" /></label>
+            <button type="button" class="cue" id={`cue-${d}`} aria-pressed="false">CUE</button>
+          </div>
+        ))}
+        <div class="dmcenter">
+          <span class="clabel">FX · 누르는 동안</span>
+          <div class="fxrow">
+            <button type="button" class="fx" id="fx-echo"><b>ECHO</b><small>들리는 소리를 메아리로 던지기</small></button>
+            <button type="button" class="fx" id="fx-wash"><b>WASH</b><small>큰 잔향으로 씻어 내기</small></button>
+          </div>
+          <span class="clabel">MASTER LEVEL</span>
+          <div class="meter" aria-hidden="true"><i id="meter-bar"></i><i id="meter-hold"></i></div>
+          <output id="meter-db" class="fval">-∞ dB</output>
+          <label class="rchk splitcue"><input type="checkbox" id="splitcue" /> 분할 큐: 왼쪽 귀 = 전체 소리, 오른쪽 귀 = CUE 누른 덱</label>
+        </div>
+      </div>
+      <div class="midibar">
+        <span class="clabel">MIDI 컨트롤러</span>
+        <button type="button" id="midi-connect">MIDI 연결</button>
+        <button type="button" id="midi-learn" disabled>학습 시작</button>
+        <button type="button" id="midi-forget">연결 모두 지우기</button>
+        <label class="rchk"><input type="checkbox" id="midi-clock" disabled /> MIDI 클럭 보내기 (다른 장비가 템포를 따라오게)</label>
+      </div>
+      <p class="rmsg" id="midi-msg">MIDI 컨트롤러(노브와 패드가 달린 USB 장비)를 꽂고 "MIDI 연결"을 누르세요. Chrome과 Edge에서 됩니다.</p>
+      <p class="mdev" id="midi-dev"></p>
+    </section>
+
     <section class="roll" id="roll" aria-labelledby="rh">
       <div class="rhead">
         <h2 id="rh">피아노 롤 <small>베이스와 플럭 멜로디를 칸을 눌러 찍어요 · 고친 내용은 위 코드에 바로 써지고 다음 마디부터 들려요</small></h2>
@@ -167,6 +212,37 @@ const deckLabels = [
         </div>
         <button type="button" class="sreset" id="sreset">처음 상태로 (자동 저장 지우기)</button>
         <p class="smsg" id="smsg" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <div class="tools2">
+      <section class="samples" id="samples" aria-labelledby="smh">
+        <h2 id="smh">내 샘플 <small>내 소리 파일을 s1, s2 트랙으로 · 이 브라우저에만 보관돼요</small></h2>
+        {[0, 1].map((i) => (
+          <div class="slot">
+            <b>s{i + 1}</b>
+            <span class="sname" id={`smp-name-${i}`}>비어 있음</span>
+            <label class="sfile">파일 고르기<input type="file" accept="audio/*" id={`smp-file-${i}`} /></label>
+            <button type="button" id={`smp-play-${i}`}>들어 보기</button>
+            <button type="button" id={`smp-del-${i}`}>비우기</button>
+          </div>
+        ))}
+        <p class="tmsg" id="smp-msg">코드에 <code>s1: x . . . x . . .</code> 처럼 쓰면 그 리듬으로 울려요. <code>s1.cutoff</code> · <code>s1.decay</code> 로 밝기와 길이를 바꿔요. 파일을 이 칸에 끌어다 놓아도 돼요.</p>
+      </section>
+      <section class="exportbox" id="exportbox" aria-labelledby="exh">
+        <h2 id="exh">내보내기 <small>작곡 프로그램으로 가져가 마무리할 수 있게</small></h2>
+        <div class="srow">
+          <label class="rsel">길이 <select id="ex-bars"><option value="4">4마디</option><option value="8" selected>8마디</option><option value="16">16마디</option><option value="32">32마디</option></select></label>
+        </div>
+        <div class="srow">
+          <button type="button" id="ex-wav">WAV · 전체 믹스</button>
+          <button type="button" id="ex-stems">WAV · 트랙별 (스템)</button>
+        </div>
+        <div class="srow">
+          <button type="button" id="ex-mid-0">MIDI 파일 · 덱 A</button>
+          <button type="button" id="ex-mid-1">MIDI 파일 · 덱 B</button>
+        </div>
+        <p class="smsg" id="ex-msg">WAV는 실시간 녹음이 아니라 지금 상태(크로스페이더, EQ, 음색)를 그대로 빠르게 다시 계산해서 만들어요.</p>
       </section>
     </div>
 
@@ -517,12 +593,63 @@ pluck.wave bell</code></pre>
     .nc .tour-btns span { flex: 1; }
     .nc .tour-btns button { padding: 6px 12px; border-radius: 9px; border: 1px solid var(--line2); background: var(--panel2); font-size: 13px; font-weight: 650; }
     .nc .tour-btns .tour-next { border: 0; color: #071016; background: linear-gradient(135deg, var(--a), #7bd8ff 55%, var(--b)); }
+    .nc .djmix { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 16px; }
+    .nc .djmix h2 { margin: 0 0 12px; }
+    .nc .dmgrid { display: grid; grid-template-columns: auto auto minmax(220px, 1fr); gap: 14px; align-items: stretch; }
+    .nc .dmgrid .chan-b { order: 2; }
+    .nc .dmgrid .dmcenter { order: 1; }
+    .nc .chan { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto auto 1fr; gap: 6px 10px; padding: 10px 12px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); }
+    .nc .chan .tag { grid-column: 1 / -1; justify-self: start; }
+    .nc .chan-a { --acc: var(--a); } .nc .chan-b { --acc: var(--b); }
+    .nc .eqrow { grid-column: 1; display: grid; grid-template-columns: 40px 54px 50px; align-items: center; gap: 8px; }
+    .nc .bl { font: 700 11px var(--mono); color: var(--dim); display: grid; }
+    .nc .bl em { font: 500 10.5px var(--sans, inherit); font-style: normal; color: var(--dim2); }
+    .nc .knob.sm { width: 50px; height: 50px; margin: 0; }
+    .nc .knob.sm .cap { inset: 8px; }
+    .nc .knob.sm .cap i { top: 4px; height: 10px; width: 2px; margin-left: -1px; }
+    .nc .kill { height: 30px; border-radius: 8px; border: 1px solid var(--line2); background: #1b1f2c; font: 700 10.5px var(--mono); letter-spacing: 0.06em; color: var(--dim); }
+    .nc .kill[aria-pressed="true"] { background: var(--hot); border-color: var(--hot); color: #19070c; box-shadow: 0 0 12px rgba(255, 95, 134, 0.6); }
+    .nc .fader { grid-column: 2; grid-row: 2 / span 3; display: flex; justify-content: center; }
+    .nc .fader input { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 170px; accent-color: var(--a); }
+    .nc .chan-b .fader input { accent-color: var(--b); }
+    .nc .cue { grid-column: 1 / -1; height: 32px; border-radius: 9px; border: 1px solid var(--line2); background: #1b1f2c; font: 700 12px var(--mono); letter-spacing: 0.1em; color: var(--dim); }
+    .nc .cue[aria-pressed="true"] { background: var(--amber); color: #1a1205; border-color: var(--amber); }
+    .nc .dmcenter { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); }
+    .nc .fxrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .nc .fx { min-height: 64px; border-radius: 12px; border: 1px solid var(--line2); background: #1b1f2c; display: grid; place-content: center; gap: 2px; touch-action: none; user-select: none; }
+    .nc .fx b { font: 800 15px var(--mono); letter-spacing: 0.14em; }
+    .nc .fx small { font-size: 11px; color: var(--dim); }
+    .nc .fx.on { background: linear-gradient(135deg, var(--a), var(--b)); color: #071016; border-color: transparent; }
+    .nc .fx.on small { color: #071016; }
+    .nc .meter { position: relative; height: 12px; border-radius: 6px; background: #0b0d14; overflow: hidden; border: 1px solid var(--line); }
+    .nc .meter #meter-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--a) 0 70%, var(--amber) 70% 88%, var(--hot) 88%); background-size: var(--mw, 300px) 100%; }
+    .nc .meter #meter-hold { position: absolute; top: 0; bottom: 0; width: 2px; left: 0; background: #fff; }
+    .nc .splitcue { font-size: 12px; line-height: 1.4; }
+    .nc .midibar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .nc .midibar button { height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); font-size: 13px; font-weight: 650; }
+    .nc .midibar button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .nc .midibar button.on { background: var(--amber); color: #1a1205; border-color: var(--amber); }
+    .nc .mdev { margin: 0; font: 500 11.5px var(--mono); color: var(--dim2); }
+    html.midi-learn .nc [data-midi] { outline: 2px dashed rgba(255, 196, 107, 0.55); outline-offset: 2px; cursor: crosshair !important; }
+    html.midi-learn .nc [data-midi].midi-bound { outline-color: var(--a); outline-style: solid; }
+    html.midi-learn .nc [data-midi].midi-chosen { outline: 3px solid var(--amber); box-shadow: 0 0 16px rgba(255, 196, 107, 0.6); }
+    .nc .samples, .nc .exportbox { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+    .nc .samples h2, .nc .exportbox h2 { margin: 0 0 10px; }
+    .nc .samples.drag { border-color: var(--a); background: #10201c; }
+    .nc .slot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; background: var(--panel2); margin-bottom: 6px; }
+    .nc .slot > b { font: 700 13px var(--mono); color: var(--a); width: 26px; }
+    .nc .slot .sname { flex: 1; min-width: 120px; font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nc .slot button { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line2); background: none; font-size: 12px; }
+    .nc .slot .sfile { padding: 5px 10px; font-size: 12px; }
+    .nc .samples code, .nc .exportbox code { font: 12px var(--mono); color: var(--a); }
+    @media (max-width: 1100px) { .nc .dmgrid { grid-template-columns: 1fr 1fr; } .nc .dmgrid .dmcenter { order: 3; grid-column: 1 / -1; } }
+    @media (max-width: 760px) { .nc .dmgrid { grid-template-columns: 1fr; } .nc .chan { justify-content: center; } .nc .midibar, .nc .samples, .nc .exportbox { display: none; } }
     .nc .mixer { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 22px; }
     .nc .mhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
     .nc .mhead small { color: var(--dim); font-size: 12px; }
     .nc .ca { color: var(--a); }
     .nc .cb { color: var(--b); }
-    .nc .strips { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+    .nc .strips { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; }
     .nc .strip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); transition: opacity 0.2s; }
     .nc .strip b { font: 700 12px var(--mono); letter-spacing: 0.06em; }
     .nc .strip small { color: var(--dim); font-size: 11.5px; }
@@ -558,7 +685,7 @@ pluck.wave bell</code></pre>
       .nc .console > * { flex: 1 1 200px; }
       .nc .deck-a { grid-column: 1; }
       .nc .deck-b { grid-column: 2; }
-      .nc .strips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .nc .strips { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
 
     /* ---------- phones: presets, crossfader, play ---------- */

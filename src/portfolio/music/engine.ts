@@ -24,6 +24,12 @@ interface Channel { input: GainNode; pan: StereoPannerNode; mute: GainNode; rev:
 
 class Deck {
   bus: GainNode;
+  dry: GainNode;
+  eqs: Eq[] = [];
+  faders: GainNode[] = [];
+  cueTap!: GainNode;
+  echoSend!: GainNode;
+  washSend!: GainNode;
   revBus: GainNode;
   dlyBus: GainNode;
   ch = {} as Record<TrackName, Channel>;
@@ -36,18 +42,33 @@ class Deck {
 
   constructor(e: Engine, public idx: number) {
     const c = e.ctx;
+    // channel strip like a DJ mixer: tracks → 3-band EQ → channel fader → crossfader gain (bus) → master.
+    // The reverb and echo sends of this deck pass through their own copy of the EQ and fader,
+    // so turning the deck down or killing a band also takes its reverb and echo with it.
     this.bus = gain(c, 0); this.bus.connect(e.mixIn);
     this.revBus = gain(c, 0); this.revBus.connect(e.revIn);
     this.dlyBus = gain(c, 0); this.dlyBus.connect(e.dlyIn);
+    this.dry = gain(c, 1);
+    const revPre = gain(c, 1), dlyPre = gain(c, 1);
+    for (const [input, out] of [[this.dry, this.bus], [revPre, this.revBus], [dlyPre, this.dlyBus]] as const) {
+      const eq = makeEq(c);
+      const fader = gain(c, 1);
+      input.connect(eq.input); eq.output.connect(fader).connect(out);
+      this.eqs.push(eq); this.faders.push(fader);
+      if (input === this.dry) { this.cueTap = gain(c, 0); eq.output.connect(this.cueTap).connect(e.cueSum); }
+    }
+    // effect sends taken after the crossfader, so an effect only grabs what you can hear
+    this.bus.connect(this.echoSend = gain(c, 0)).connect(e.dlyIn);
+    this.bus.connect(this.washSend = gain(c, 0)).connect(e.revIn);
     for (const t of TRACKS) {
       const input = gain(c, 0.5);
       const pan = c.createStereoPanner();
       const mute = gain(c, 1);
       const rev = gain(c, 0);
       const dly = gain(c, 0);
-      input.connect(pan).connect(mute).connect(this.bus);
-      mute.connect(rev).connect(this.revBus);
-      mute.connect(dly).connect(this.dlyBus);
+      input.connect(pan).connect(mute).connect(this.dry);
+      mute.connect(rev).connect(revPre);
+      mute.connect(dly).connect(dlyPre);
       this.ch[t] = { input, pan, mute, rev, dly };
     }
     // wind bed for the air layer: looping noise through a slowly wandering band-pass
@@ -65,9 +86,17 @@ class Deck {
     vs.buffer = e.crackle; vs.loop = true;
     const vlp = c.createBiquadFilter(); vlp.type = 'lowpass'; vlp.frequency.value = 5200;
     this.vinyl = gain(c, 0);
-    vs.connect(vlp).connect(this.vinyl).connect(this.bus);
+    vs.connect(vlp).connect(this.vinyl).connect(this.dry);
     vs.start(0, idx * 1.3);
   }
+}
+
+interface Eq { input: BiquadFilterNode; output: BiquadFilterNode; bands: BiquadFilterNode[] }
+/** DJ-style 3-band EQ: low shelf, mid bell, high shelf */
+function makeEq(c: BaseAudioContext): Eq {
+  const lo = biquad(c, 'lowshelf', 220), mid = biquad(c, 'peaking', 1000, 0.7), hi = biquad(c, 'highshelf', 3200);
+  lo.connect(mid).connect(hi);
+  return { input: lo, output: hi, bands: [lo, mid, hi] };
 }
 
 function gain(c: BaseAudioContext, v: number): GainNode { const g = c.createGain(); g.gain.value = v; return g; }
@@ -85,6 +114,16 @@ export class Engine {
   readonly noise: AudioBuffer;
   readonly crackle: AudioBuffer;
   readonly decks: Deck[];
+  readonly cueSum: GainNode;
+  /** called for every scheduled 16th step with its audio time and length (used for MIDI clock) */
+  onStep: ((step: number, time: number, stepDur: number) => void) | null = null;
+  samples: (AudioBuffer | null)[] = [null, null];
+  /** EQ values per deck and band (-1 … 1) and kills, kept so they can be re-applied */
+  eqVal = [[0, 0, 0], [0, 0, 0]];
+  kills = [[false, false, false], [false, false, false]];
+  private outNormal!: GainNode;
+  private outSplit!: GainNode;
+  private fbs: GainNode[] = [];
   tempo = 120;
   step = 0;
   nextTime = 0;
@@ -137,7 +176,16 @@ export class Engine {
     this.analyser = c.createAnalyser();
     this.analyser.fftSize = 4096; this.analyser.smoothingTimeConstant = 0.78;
     this.mixIn.connect(this.hp).connect(this.lp).connect(this.dropHp).connect(comp).connect(makeup).connect(lim).connect(clip).connect(this.analyser);
-    this.analyser.connect(c.destination);
+    this.outNormal = gain(c, 1);
+    this.analyser.connect(this.outNormal).connect(c.destination);
+    // split cue: master in the left ear, the cued deck in the right ear (for one pair of headphones)
+    this.cueSum = gain(c, 1);
+    const mono = (n: AudioNode) => { const g = gain(c, 1); g.channelCount = 1; g.channelCountMode = 'explicit'; g.channelInterpretation = 'speakers'; n.connect(g); return g; };
+    const split = c.createChannelMerger(2);
+    mono(this.analyser).connect(split, 0, 0);
+    mono(this.cueSum).connect(split, 0, 1);
+    this.outSplit = gain(c, 0);
+    split.connect(this.outSplit).connect(c.destination);
     if ('createMediaStreamDestination' in c) {
       this.recDest = (c as AudioContext).createMediaStreamDestination();
       clip.connect(this.recDest);
@@ -154,6 +202,7 @@ export class Engine {
     this.dlyIn = gain(c, 1);
     this.dL = c.createDelay(4); this.dR = c.createDelay(4);
     const fbA = gain(c, 0.52), fbB = gain(c, 0.52);
+    this.fbs = [fbA, fbB];
     const fbLp = biquad(c, 'lowpass', 2600);
     this.dlyIn.connect(biquad(c, 'highpass', 260)).connect(this.dL);
     this.dL.connect(fbLp).connect(fbA).connect(this.dR);
@@ -174,6 +223,45 @@ export class Engine {
     const deck = this.decks[d];
     if (this.running) deck.pending = p;
     else { deck.prog = p; deck.pending = null; this.applyParams(deck, this.ctx.currentTime); }
+  }
+  /** EQ knob: -1 (cut about 26 dB) … 0 (flat) … 1 (boost 6 dB) */
+  setEq(deck: number, band: number, v: number) {
+    this.eqVal[deck][band] = Math.max(-1, Math.min(1, v));
+    this.updateEq(deck, band);
+  }
+  /** kill switch: removes one band of a deck almost completely while held / switched on */
+  setKill(deck: number, band: number, on: boolean) {
+    this.kills[deck][band] = on;
+    this.updateEq(deck, band);
+  }
+  private updateEq(deck: number, band: number) {
+    const v = this.eqVal[deck][band];
+    const db = this.kills[deck][band] ? -48 : v < 0 ? v * 26 : v * 6;
+    const now = this.ctx.currentTime;
+    for (const eq of this.decks[deck].eqs) eq.bands[band].gain.setTargetAtTime(db, now, 0.008);
+  }
+  /** channel fader 0 … 1 */
+  setFader(deck: number, v: number) {
+    const g = Math.max(0, Math.min(1, v));
+    const now = this.ctx.currentTime;
+    for (const f of this.decks[deck].faders) f.gain.setTargetAtTime(g * g * 1.0, now, 0.01);
+  }
+  setCue(deck: number, on: boolean) { this.decks[deck].cueTap.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.01); }
+  setSplitCue(on: boolean) {
+    const now = this.ctx.currentTime;
+    this.outNormal.gain.setTargetAtTime(on ? 0 : 1, now, 0.02);
+    this.outSplit.gain.setTargetAtTime(on ? 1 : 0, now, 0.02);
+  }
+  /** hold effect: throw what you hear into a long echo that keeps repeating */
+  setEcho(on: boolean) {
+    const now = this.ctx.currentTime;
+    for (const d of this.decks) d.echoSend.gain.setTargetAtTime(on ? 0.9 : 0, now, on ? 0.01 : 0.03);
+    for (const f of this.fbs) f.gain.setTargetAtTime(on ? 0.78 : 0.52, now, on ? 0.05 : 1.2);
+  }
+  /** hold effect: wash what you hear in a big reverb */
+  setWash(on: boolean) {
+    const now = this.ctx.currentTime;
+    for (const d of this.decks) d.washSend.gain.setTargetAtTime(on ? 1.4 : 0, now, on ? 0.05 : 0.2);
   }
   /** swap in a program whose notes are unchanged and only its sound settings differ: like turning a knob on a
    *  mixer, volume, pan, reverb and echo move right away and brightness, ring length and waveform apply from the next note */
@@ -269,6 +357,7 @@ export class Engine {
       if (t >= now - 0.02) {
         for (const d of this.decks) this.playDeck(d, bar, s, t, sd);
         this.events.push({ time: t, kind: 'step', step: this.step });
+        this.onStep?.(this.step, t, sd);
       }
       this.nextTime += sd;
       this.step++;
@@ -363,7 +452,7 @@ export class Engine {
       if (!tp) continue;
       if (tp.type === 'steps') {
         each(tp.bars[bar % tp.bars.length], (time, ev, dur) => {
-          const midi = tr === 'bass' || tr === 'pluck' ? pitchToMidi(p, tr, ev.pitch ?? { deg: 0 }) : 0;
+          const midi = tr === 'bass' || tr === 'pluck' ? pitchToMidi(p, tr, ev.pitch ?? { deg: 0 }) : 60;
           this.trigger(d, tr, time, ev.vel, dur, midi, ev.open);
         });
       } else if (tp.type === 'chords') {
@@ -408,11 +497,28 @@ export class Engine {
       case 'hat': this.hat(d, out, t, vel, P, open); break;
       case 'bass': this.bass(out, t, midi, vel, dur, P); break;
       case 'pluck': if (P.wave === 'bell') this.bell(out, t, midi, vel, P); else this.pluck(out, t, midi, vel, P); break;
+      case 's1': case 's2': this.sample(out, this.samples[tr === 's1' ? 0 : 1], t, vel, P, midi); break;
     }
     this.hit(d, tr, t);
   }
 
   // ---------------- voices ----------------
+  /** a sound file the visitor loaded; cutoff = low-pass, decay = how long it may ring, a note shifts its pitch */
+  private sample(out: AudioNode, buf: AudioBuffer | null, t: number, vel: number, P: Params, midi: number) {
+    if (!buf) return;
+    const c = this.ctx;
+    const s = c.createBufferSource();
+    s.buffer = buf;
+    s.playbackRate.value = Math.pow(2, (midi - 60) / 12);
+    const len = Math.min(buf.duration / s.playbackRate.value, 0.05 + P.decay * P.decay * 8);
+    const g = gain(c, 0);
+    g.gain.setValueAtTime(vel, t);
+    g.gain.setValueAtTime(vel, t + Math.max(0.01, len - 0.03));
+    g.gain.linearRampToValueAtTime(0, t + len);
+    s.connect(biquad(c, 'lowpass', 300 * Math.pow(2, P.cutoff * 6.2), 0.7)).connect(g).connect(out);
+    s.start(t);
+    s.stop(t + len + 0.02);
+  }
   private env(t: number, peak: number, attack: number, tau: number): GainNode {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0, t);

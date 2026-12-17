@@ -11,7 +11,7 @@ export type MelodyTrack = 'bass' | 'pluck';
 export interface Note { step: number; len: number; midi: number; text?: string }
 export interface RollData { bars: number; notes: Note[] }
 
-const TRACK_LINE = /^\s*(kick|snare|clap|hat|bass|pad|pluck|air)\s*:/;
+const TRACK_LINE = /^\s*(kick|snare|clap|hat|bass|pad|pluck|air|s1|s2)\s*:/;
 const NAMES = ['c', 'c#', 'd', 'eb', 'e', 'f', 'f#', 'g', 'ab', 'a', 'bb', 'b'];
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
 

@@ -5,6 +5,9 @@ import { PianoRoll } from './roll';
 import { TexturePanel } from './texture';
 import { saveAuto, loadAuto, clearAuto, listSlots, putSlot, deleteSlot, toLink, fromHash, toFile, fromFile, download, type SetState } from './save';
 import { startTour, TOUR } from './tour';
+import { Midi } from './midi';
+import { renderWav, usedTracks, midiFile } from './export';
+import { saveSample, loadSamples, decode } from './samples';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -358,6 +361,203 @@ export function init() {
   });
   renderSlots();
 
+  // ---------- DJ mixer: EQ, kill, channel fader, cue, hold effects ----------
+  const mixer2 = { eq: [[0, 0, 0], [0, 0, 0]], kill: [[false, false, false], [false, false, false]], fader: [1, 1], cue: [false, false], split: false, samples: [null, null] as (AudioBuffer | null)[] };
+  function applyMixer(e: Engine) {
+    for (let d = 0; d < 2; d++) {
+      for (let b = 0; b < 3; b++) { e.setEq(d, b, mixer2.eq[d][b]); e.setKill(d, b, mixer2.kill[d][b]); }
+      e.setFader(d, mixer2.fader[d]);
+      e.setCue(d, mixer2.cue[d]);
+    }
+    e.setSplitCue(mixer2.split);
+    e.samples = [...mixer2.samples];
+  }
+  const fmtEq = (v: number) => (v === 0 ? '0 dB' : `${v < 0 ? (v * 26).toFixed(0) : '+' + (v * 6).toFixed(1)} dB`);
+  const eqKnobs: Knob[][] = [[], []];
+  const setKill = (d: number, b: number, on: boolean) => {
+    mixer2.kill[d][b] = on;
+    q(`#kill-${d}-${b}`).setAttribute('aria-pressed', String(on));
+    engine?.setKill(d, b, on);
+  };
+  const setFaderUI = (d: number, v: number) => {
+    mixer2.fader[d] = v;
+    q<HTMLInputElement>(`#fader-${d}`).value = String(Math.round(v * 1000));
+    engine?.setFader(d, v);
+  };
+  const setCue = (d: number, on: boolean) => {
+    mixer2.cue[d] = on;
+    q(`#cue-${d}`).setAttribute('aria-pressed', String(on));
+    engine?.setCue(d, on);
+  };
+  for (let d = 0; d < 2; d++) {
+    for (let b = 0; b < 3; b++) {
+      eqKnobs[d][b] = new Knob(q(`#eq-${d}-${b}`), (v) => { mixer2.eq[d][b] = v; engine?.setEq(d, b, v); }, fmtEq);
+      q(`#kill-${d}-${b}`).addEventListener('click', () => setKill(d, b, !mixer2.kill[d][b]));
+    }
+    q<HTMLInputElement>(`#fader-${d}`).addEventListener('input', (e) => setFaderUI(d, Number((e.target as HTMLInputElement).value) / 1000));
+    q(`#cue-${d}`).addEventListener('click', () => setCue(d, !mixer2.cue[d]));
+  }
+  q<HTMLInputElement>('#splitcue').addEventListener('change', (e) => { mixer2.split = (e.target as HTMLInputElement).checked; engine?.setSplitCue(mixer2.split); });
+  const holdFx = (id: string, fn: (on: boolean) => void) => {
+    const el = q(id);
+    let on = false;
+    const set = (v: boolean) => { if (v === on) return; on = v; el.classList.toggle('on', v); fn(v); };
+    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); void ensureAudio().then(() => set(true)); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, () => set(false));
+    el.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); set(true); } });
+    el.addEventListener('keyup', () => set(false));
+    return set;
+  };
+  const echoSet = holdFx('#fx-echo', (v) => engine?.setEcho(v));
+  const washSet = holdFx('#fx-wash', (v) => engine?.setWash(v));
+
+  // master level meter (peak, in dBFS) drawn in the frame loop
+  const meterBar = q('#meter-bar'), meterHold = q('#meter-hold'), meterDb = q('#meter-db');
+  const meterBuf = new Float32Array(2048);
+  let holdDb = -60, holdT = 0;
+  function drawMeter() {
+    if (!engine) return;
+    engine.analyser.getFloatTimeDomainData(meterBuf);
+    let pk = 0;
+    for (let i = 0; i < meterBuf.length; i++) { const a = Math.abs(meterBuf[i]); if (a > pk) pk = a; }
+    const db = pk > 0 ? 20 * Math.log10(pk) : -60;
+    const pos = (x: number) => Math.max(0, Math.min(1, (x + 48) / 48));
+    if (db > holdDb || performance.now() - holdT > 1500) { holdDb = db; holdT = performance.now(); }
+    const w = (meterBar.parentElement as HTMLElement).clientWidth;
+    meterBar.style.setProperty('--mw', `${w}px`);
+    meterBar.style.width = `${pos(db) * 100}%`;
+    meterHold.style.left = `${pos(holdDb) * 100}%`;
+    meterDb.textContent = db <= -59 ? '-∞ dB' : `${holdDb.toFixed(1)} dB`;
+  }
+
+  // ---------- MIDI ----------
+  const midiMsg = q('#midi-msg'), midiDev = q('#midi-dev');
+  const midi = new Midi({
+    status: (t) => { midiMsg.textContent = t; },
+    onChange: () => {
+      const dv = midi.devices();
+      const n = Object.keys(midi.bindings).length;
+      midiDev.textContent = midi.access ? `입력: ${dv.inputs.join(', ') || '없음 (컨트롤러를 꽂으면 바로 잡혀요)'} · 출력: ${dv.outputs.join(', ') || '없음'} · 연결된 조작부 ${n}개` : `저장된 연결 ${n}개`;
+    },
+  });
+  const reg = (id: string, label: string, kind: 'value' | 'button' | 'hold', el: HTMLElement, set: (v: number | boolean) => void) => midi.register({ id, label, kind, el, set });
+  reg('xf', '크로스페이더', 'value', xfIn, (v) => setXf(v as number));
+  reg('filter', '마스터 필터', 'value', q('#filter'), (v) => filterKnob.set((v as number) * 2 - 1, true));
+  reg('tempo', '템포', 'value', tempoIn, (v) => setTempo(60 + (v as number) * 100));
+  reg('play', '재생 / 정지', 'button', playBtn, () => playBtn.click());
+  reg('drop', 'DROP', 'button', dropBtn, () => dropBtn.click());
+  root.querySelectorAll<HTMLButtonElement>('[data-mix]').forEach((b) => reg(`mix${b.dataset.mix}`, b.textContent!.trim(), 'button', b, () => b.click()));
+  reg('echo', 'ECHO', 'hold', q('#fx-echo'), (v) => { void ensureAudio().then(() => echoSet(v as boolean)); });
+  reg('wash', 'WASH', 'hold', q('#fx-wash'), (v) => { void ensureAudio().then(() => washSet(v as boolean)); });
+  for (let d = 0; d < 2; d++) {
+    const D = 'AB'[d];
+    ['저음', '중음', '고음'].forEach((ko, b) => {
+      reg(`eq${d}${b}`, `덱 ${D} ${ko} EQ`, 'value', q(`#eq-${d}-${b}`), (v) => eqKnobs[d][b].set((v as number) * 2 - 1, true));
+      reg(`kill${d}${b}`, `덱 ${D} ${ko} 킬`, 'button', q(`#kill-${d}-${b}`), () => setKill(d, b, !mixer2.kill[d][b]));
+    });
+    reg(`fader${d}`, `덱 ${D} 채널 볼륨`, 'value', q(`#fader-${d}`), (v) => setFaderUI(d, v as number));
+    reg(`cue${d}`, `덱 ${D} CUE`, 'button', q(`#cue-${d}`), () => setCue(d, !mixer2.cue[d]));
+  }
+  const learnBtn = q<HTMLButtonElement>('#midi-learn');
+  q('#midi-connect').addEventListener('click', async () => {
+    if (await midi.connect()) {
+      learnBtn.disabled = false;
+      q<HTMLInputElement>('#midi-clock').disabled = false;
+      midi.onChangeNow();
+      midiMsg.textContent = Object.keys(midi.bindings).length ? 'MIDI 연결됨. 저장된 연결이 바로 동작해요. 새로 연결하려면 "학습 시작"을 누르세요.' : 'MIDI 연결됨. "학습 시작"을 누르고 화면의 조작부를 누른 뒤 컨트롤러를 움직이면 연결돼요.';
+    }
+  });
+  learnBtn.addEventListener('click', () => {
+    const on = !midi.learning;
+    midi.setLearning(on);
+    learnBtn.textContent = on ? '학습 끝' : '학습 시작';
+    learnBtn.classList.toggle('on', on);
+  });
+  q('#midi-forget').addEventListener('click', () => { midi.forget(); midiMsg.textContent = '저장된 MIDI 연결을 모두 지웠어요.'; });
+  q<HTMLInputElement>('#midi-clock').addEventListener('change', (e) => { midi.clockOut = (e.target as HTMLInputElement).checked; if (!midi.clockOut) midi.clockStop(); });
+  midi.onChangeNow();
+
+  // ---------- samples ----------
+  const smpMsg = q('#smp-msg');
+  async function setSample(i: number, name: string, data: ArrayBuffer, store: boolean) {
+    try {
+      const buf = await decode(data);
+      mixer2.samples[i] = buf;
+      if (engine) engine.samples[i] = buf;
+      q(`#smp-name-${i}`).textContent = `${name} · ${buf.duration.toFixed(2)}초`;
+      if (store) await saveSample(i, { name, data });
+      return true;
+    } catch {
+      smpMsg.textContent = `'${name}' 은(는) 이 브라우저가 읽을 수 있는 소리 파일이 아니에요 (wav, mp3, ogg, m4a 등).`;
+      return false;
+    }
+  }
+  for (let i = 0; i < 2; i++) {
+    q<HTMLInputElement>(`#smp-file-${i}`).addEventListener('change', async (e) => {
+      const f = (e.target as HTMLInputElement).files?.[0];
+      (e.target as HTMLInputElement).value = '';
+      if (f && (await setSample(i, f.name, await f.arrayBuffer(), true))) smpMsg.textContent = `s${i + 1}에 '${f.name}'을(를) 넣었어요. 코드에 s${i + 1}: x . . . 처럼 쓰면 울려요.`;
+    });
+    q(`#smp-play-${i}`).addEventListener('click', async () => {
+      const e = await ensureAudio();
+      if (!mixer2.samples[i]) { smpMsg.textContent = `s${i + 1}이 비어 있어요. 먼저 파일을 고르세요.`; return; }
+      const s = e.ctx.createBufferSource(); s.buffer = mixer2.samples[i]; s.connect(e.ctx.destination); s.start();
+    });
+    q(`#smp-del-${i}`).addEventListener('click', async () => {
+      mixer2.samples[i] = null; if (engine) engine.samples[i] = null;
+      q(`#smp-name-${i}`).textContent = '비어 있음';
+      await saveSample(i, null);
+    });
+  }
+  const smpBox = q('#samples');
+  smpBox.addEventListener('dragover', (e) => { e.preventDefault(); smpBox.classList.add('drag'); });
+  smpBox.addEventListener('dragleave', () => smpBox.classList.remove('drag'));
+  smpBox.addEventListener('drop', async (e) => {
+    e.preventDefault(); smpBox.classList.remove('drag');
+    const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('audio/') || /\.(wav|mp3|ogg|m4a|aif+|flac)$/i.test(f.name));
+    const slot = mixer2.samples[0] ? (mixer2.samples[1] ? 0 : 1) : 0;
+    for (const [k, f] of files.slice(0, 2).entries()) await setSample(files.length > 1 ? k : slot, f.name, await f.arrayBuffer(), true);
+    if (files.length) smpMsg.textContent = `${files.length}개 파일을 넣었어요.`;
+  });
+  void loadSamples().then(async (list) => { for (const [i, st] of list.entries()) if (st) await setSample(i, st.name, st.data, false); });
+
+  // ---------- export ----------
+  const exMsg = q('#ex-msg');
+  const exBars = () => Number(q<HTMLSelectElement>('#ex-bars').value);
+  const stamp = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
+  const currentPrograms = () => [0, 1].map((d) => editors[d].render().program ?? applied[d] ?? null);
+  const offlineSetup = (e: Engine) => { applyMixer(e); e.setSplitCue(false); e.setFilter(filterV); };
+  const saveBlob = (name: string, blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  q('#ex-wav').addEventListener('click', async () => {
+    exMsg.textContent = 'WAV를 계산하는 중…';
+    const blob = await renderWav({ programs: currentPrograms(), tempo: tempoUI, xf: xfUI, bars: exBars(), setup: offlineSetup });
+    saveBlob(`night-circuit-${stamp()}.wav`, blob);
+    exMsg.textContent = `WAV (${(blob.size / 1048576).toFixed(1)}MB, ${exBars()}마디)를 내보냈어요.`;
+  });
+  q('#ex-stems').addEventListener('click', async () => {
+    const progs = currentPrograms();
+    const list = usedTracks(progs);
+    for (const [k, tr] of list.entries()) {
+      exMsg.textContent = `트랙별 WAV 계산 중… ${k + 1} / ${list.length} (${TRACK_KO[tr]})`;
+      const blob = await renderWav({ programs: progs, tempo: tempoUI, xf: xfUI, bars: exBars(), solo: tr, setup: offlineSetup });
+      saveBlob(`night-circuit-${stamp()}-${String(k + 1).padStart(2, '0')}-${tr}.wav`, blob);
+    }
+    exMsg.textContent = `트랙 ${list.length}개를 각각 WAV로 내보냈어요. 브라우저가 "여러 파일 다운로드"를 물으면 허용해 주세요. 모든 파일은 같은 길이라 작곡 프로그램에 0초 위치로 나란히 놓으면 맞아요.`;
+  });
+  for (let d = 0; d < 2; d++) {
+    q(`#ex-mid-${d}`).addEventListener('click', () => {
+      const p = currentPrograms()[d];
+      if (!p) { exMsg.textContent = `덱 ${'AB'[d]} 코드에 오류가 있어서 MIDI 파일을 만들 수 없어요.`; return; }
+      const bytes = midiFile(p, exBars(), p.tempo ?? tempoUI);
+      saveBlob(`night-circuit-${stamp()}-deck${'AB'[d]}.mid`, new Blob([bytes], { type: 'audio/midi' }));
+      exMsg.textContent = `덱 ${'AB'[d]}의 음표를 MIDI 파일로 내보냈어요. 악기마다 트랙이 나뉘어 있고, 드럼은 10번 채널이에요. air는 매번 무작위라 빠졌어요.`;
+    });
+  }
+
   // ---------- tour ----------
   q('#tour-btn').addEventListener('click', () => startTour(root, TOUR));
 
@@ -410,6 +610,8 @@ export function init() {
     engine.setTempo(tempoUI);
     engine.setXf(xfUI);
     engine.setFilter(filterV);
+    applyMixer(engine);
+    engine.onStep = (st, t, sd) => midi.clockStep(st, t, sd, ctx!);
     for (const t of mutes) engine.setMute(t, true);
     for (const t of solos) engine.setSolo(t, true);
     engine.lookahead = document.hidden ? 1.5 : 0.12;
@@ -456,6 +658,7 @@ export function init() {
   }
   function stopPlay() {
     roll?.setStep(-1);
+    midi.clockStop();
     engine?.stop();
     playBtn.classList.remove('on');
     playBtn.setAttribute('aria-label', '재생');
@@ -516,7 +719,7 @@ export function init() {
     const f = 20 * Math.pow(5000 / 20, v);
     return `HP ${f >= 1000 ? (f / 1000).toFixed(1) + 'k' : Math.round(f)}Hz`;
   };
-  new Knob(q('#filter'), (v) => { filterV = v; engine?.setFilter(v); filterOut.textContent = fmtF(v); }, fmtF);
+  const filterKnob = new Knob(q('#filter'), (v) => { filterV = v; engine?.setFilter(v); filterOut.textContent = fmtF(v); }, fmtF);
   filterOut.textContent = fmtF(0);
   dropBtn.addEventListener('click', async () => {
     const e = await ensureAudio();
@@ -776,6 +979,7 @@ export function init() {
       el.style.opacity = String(0.12 + v * 0.88);
     }
     draw(time);
+    drawMeter();
   }
   requestAnimationFrame(frame);
   void lastStep;
