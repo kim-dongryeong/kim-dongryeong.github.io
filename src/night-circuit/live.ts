@@ -70,9 +70,9 @@ function cellTok(c: Cell, melodic: boolean): string {
 }
 function lineBody(cells: (Cell | null)[], bars: number, melodic: boolean): string {
   const out: string[] = [];
+  let hold = 0; // a tie (~) may continue into the next bar
   for (let b = 0; b < bars; b++) {
     const toks: string[] = [];
-    let hold = 0; // ties (~) only continue inside a bar
     for (let k = 0; k < 16; k++) {
       const c = cells[b * 16 + k];
       if (c) { toks.push(cellTok(c, melodic)); hold = melodic ? c.len - 1 : 0; }

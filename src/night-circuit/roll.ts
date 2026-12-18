@@ -76,9 +76,16 @@ export class PianoRoll {
     if (!force && src === this.lastSrc) return;
     this.lastSrc = src;
     const r = parse(src);
-    if (!r.program) { this.prog = null; this.say('코드에 오류가 있어서 피아노 롤을 그릴 수 없어요. 위 편집기의 빨간 줄을 먼저 고쳐 주세요.', 'err'); this.draw(); return; }
-    this.prog = r.program;
     const found = findLine(src, this.track);
+    // only errors on this track's own line or on the scale line (which sets the pitches) stop the roll;
+    // a mistake on another line (say the pad) leaves this track readable
+    const badLines = new Set(r.errors.map((e) => e.line));
+    const scaleLine = src.split('\n').findIndex((l) => /^\s*scale\b/i.test(l));
+    const name = this.track === 'bass' ? '베이스' : '플럭';
+    if (found && badLines.has(found.index)) { this.prog = null; this.say(`${name} 줄(${found.index + 1}번째 줄)에 오류가 있어서 피아노 롤을 그릴 수 없어요. 편집기에서 그 줄의 빨간 부분을 먼저 고쳐 주세요.`, 'err'); this.draw(); return; }
+    if (scaleLine >= 0 && badLines.has(scaleLine)) { this.prog = null; this.say(`scale 줄(${scaleLine + 1}번째 줄)에 오류가 있어서 음 높이를 정할 수 없어요. 그 줄을 먼저 고쳐 주세요.`, 'err'); this.draw(); return; }
+    this.prog = r.program ?? r.partial;
+    const otherErr = r.program ? '' : ` 다만 다른 줄(${[...badLines].map((l) => l + 1).join(', ')}번째 줄)에 오류가 있어서, 그 줄을 고치기 전까지는 덱 ${'AB'[this.deck]}가 마지막으로 문제없던 코드로 계속 연주해요. 여기서 바꾼 것도 그때부터 들려요.`;
     if (!found) {
       this.data = { bars: this.bars, notes: [] };
       this.say(`덱 ${'AB'[this.deck]}에는 아직 ${this.track === 'bass' ? '베이스' : '플럭'} 줄이 없어요. 칸을 누르거나 "멜로디 만들기"를 누르면 새 줄이 생겨요.`);
@@ -89,7 +96,7 @@ export class PianoRoll {
       this.data = lineToRoll(this.prog, this.track, found.line);
       if (force || this.data.bars !== this.bars) this.bars = this.data.bars;
       this.data.bars = this.bars;
-      this.say(this.deck === this.host.audibleDeck() ? '칸을 누르면 음이 생기고, 오른쪽으로 끌면 길어져요. 음을 다시 누르면 지워져요.' : `덱 ${'AB'[this.deck]}는 지금 크로스페이더 때문에 안 들려요. 편집은 되지만, 들으려면 크로스페이더를 ${'AB'[this.deck]} 쪽으로 옮기세요.`);
+      this.say((this.deck === this.host.audibleDeck() ? '칸을 누르면 음이 생기고, 오른쪽으로 끌면 길어져요. 음을 다시 누르면 지워져요.' : `덱 ${'AB'[this.deck]}는 지금 크로스페이더 때문에 안 들려요. 편집은 되지만, 들으려면 크로스페이더를 ${'AB'[this.deck]} 쪽으로 옮기세요.`) + otherErr, otherErr ? 'err' : '');
     }
     if (![...this.barsSel.options].some((o) => o.value === String(this.bars))) this.barsSel.add(new Option(`${this.bars}마디`, String(this.bars)));
     this.barsSel.value = String(this.bars);

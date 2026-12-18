@@ -64,7 +64,13 @@ export interface Program {
 }
 export interface Tok { line: number; col: number; len: number; cls: string; id?: string }
 export interface ParseError { line: number; col: number; len: number; msg: string }
-export interface ParseResult { program?: Program; tokens: Tok[]; errors: ParseError[] }
+export interface ParseResult {
+  program?: Program;
+  /** the program built from the lines that parsed, even when other lines have errors — for display only (the piano roll), never for playback */
+  partial: Program;
+  tokens: Tok[];
+  errors: ParseError[];
+}
 
 const P = (gain: number, o: Partial<Params> = {}): Params => ({ gain, pan: 0, reverb: 0, delay: 0, cutoff: 0.5, decay: 0.5, wave: '', fill: 0, rev: 0, thin: 0, vary: 0, poly: 0, ...o });
 export const DEFAULT_PARAMS: Record<TrackName, Params> = {
@@ -328,7 +334,7 @@ export function parse(src: string): ParseResult {
   }
 
   errors.sort((a, b) => a.line - b.line || a.col - b.col);
-  return { program: errors.length ? undefined : prog, tokens, errors };
+  return { program: errors.length ? undefined : prog, partial: prog, tokens, errors };
 }
 
 /** Euclidean rhythm: spread k hits as evenly as possible over n steps, then rotate by r */
@@ -360,12 +366,14 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: 
   groups.push(cur);
   const bars: Bar[] = [];
   let k = 0;
+  // a tie (~) may continue the last note of the previous bar, so these live across bars
+  let last: Ev | null = null;
+  let lastN = 16;
+  let prevBad = false;
   groups.forEach((g, gi) => {
     if (!g.length) { err(null, `${gi + 1}번째 마디가 비어 있습니다 ('|' 사이에 스텝이 없음).`); return; }
     if (g.length > 64) err(g[64], '한 마디에는 스텝을 64개까지 쓸 수 있습니다.');
     const bar: Bar = { n: g.length, events: [], ids: [] };
-    let last: Ev | null = null;
-    let prevBad = false;
     g.forEach((w, i) => {
       const id = `${idPrefix}${k++}`;
       bar.ids.push(id);
@@ -373,8 +381,9 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: 
       if (w.t === '.') { w.cls = 'rest'; last = null; prevBad = false; return; }
       if (w.t === '~' || w.t === '_') {
         w.cls = 'tie';
-        if (last) last.len++;
-        else if (!prevBad) err(w, "'~'(앞 음 늘이기) 앞에 이어 붙일 음이 없습니다. 이 마디의 음 바로 뒤에 쓰세요.");
+        // one step of this bar, measured in steps of the bar the note started in
+        if (last) last.len += lastN / bar.n;
+        else if (!prevBad) err(w, k === 1 ? "'~'(앞 음 늘이기)가 줄 맨 앞에 있어 이어 붙일 음이 없습니다. 음 바로 뒤에 쓰세요." : "'~'(앞 음 늘이기) 앞에 이어 붙일 음이 없습니다. 바로 앞이 쉼표(.)입니다. 음 바로 뒤에 쓰세요.");
         return;
       }
       let t = w.t, prob = 1, acc = false;
@@ -397,7 +406,7 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: 
         } else err(w, `'${w.t}' 은(는) 음이 아닙니다. 음계 번호(1–7, '5-' 는 한 옥타브 아래, '3+' 는 위), 음이름(c2, eb3, f#1), x(으뜸음) 중 하나를 쓰세요.`);
       }
       prevBad = !ev;
-      if (ev) { bar.events.push(ev); last = ev; } else last = null;
+      if (ev) { bar.events.push(ev); last = ev; lastN = bar.n; } else last = null;
     });
     bars.push(bar);
   });

@@ -889,7 +889,7 @@ const revCache = new WeakMap<Bar, Bar>();
 function reversed(b: Bar): Bar {
   let r = revCache.get(b);
   if (!r) {
-    r = { n: b.n, ids: b.ids, events: b.events.map((e) => ({ ...e, i: b.n - e.i - e.len })) };
+    r = { n: b.n, ids: b.ids, events: b.events.map((e) => { const len = Math.min(e.len, b.n - e.i); return { ...e, len, i: b.n - e.i - len }; }) };
     revCache.set(b, r);
   }
   return r;
