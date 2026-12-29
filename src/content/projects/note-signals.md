@@ -4,6 +4,7 @@ tagline: Highlight note-specific keywords in Obsidian without changing your Mark
 kind: Obsidian plugin
 order: 9
 links:
+  page: /note-signals/
   repo: https://github.com/kim-dongryeong/obsidian-note-signals
 ---
 

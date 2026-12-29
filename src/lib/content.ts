@@ -11,9 +11,9 @@ export async function getProjects() {
   return projects.sort((a, b) => a.data.order - b.data.order);
 }
 
-/** Where a project card should send the reader. */
-export function projectHref(p: { id: string; data: { links: { page?: string } } }) {
-  return p.data.links.page ?? `/projects/${p.id}/`;
+/** Where a project card should send the reader: its homepage at /<name>/, else the tool itself (also at /<name>/), else the short intro. */
+export function projectHref(p: { id: string; data: { links: { page?: string; run?: string } } }) {
+  return p.data.links.page ?? p.data.links.run ?? `/projects/${p.id}/`;
 }
 
 export function formatDate(d: Date, lang: 'en' | 'ko' = 'en') {

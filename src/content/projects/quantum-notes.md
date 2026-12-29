@@ -4,6 +4,7 @@ tagline: Interactive notes that build qubits, interference and Grover's search f
 kind: Interactive notes
 order: 10
 links:
+  page: /quantum/
   run: /quantum/coin-toss/
 ---
 

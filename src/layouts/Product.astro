@@ -1,0 +1,103 @@
+---
+// A product homepage at /<name>/, in the same style as /maverything/. Each page sets its colours and hero, and fills the sections.
+import css from '../styles/product.css?raw';
+import { SITE } from '../data/site';
+
+interface Props {
+  name: string;
+  title: string;
+  description: string;
+  tagline: string;
+  icon?: string;
+  /** Accent on light and on dark backgrounds; `light` must carry white text. */
+  brand: { light: string; dark: string };
+  /** CSS background of the hero, behind the optional image. */
+  hero: string;
+  heroImage?: string;
+  ogImage?: string;
+  nav?: { label: string; href: string }[];
+  repo?: string;
+  pills?: string[];
+  metrics?: { value: string; label: string }[];
+  license?: { label: string; href: string };
+}
+const { name, title, description, tagline, icon, brand, hero, heroImage, ogImage, nav = [], repo, pills = [], metrics = [], license } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = ogImage && new URL(ogImage, Astro.site);
+const vars = `--brand-light:${brand.light};--brand-dark:${brand.dark};--hero:${hero};${heroImage ? `--hero-image:url("${heroImage}")` : ''}`;
+const visual = Astro.slots.has('visual');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content={brand.light} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    {og && <meta property="og:image" content={og} />}
+    <meta name="twitter:card" content={heroImage ? 'summary_large_image' : 'summary'} />
+    <link rel="icon" href={icon ?? '/favicon.svg'} />
+    <style is:inline set:html={css}></style>
+    <slot name="head" />
+  </head>
+  <body style={vars}>
+    <nav class="nav" aria-label="Main">
+      <div class="wrap">
+        <a class="brand" href="/">{icon && <img src={icon} alt="" width="30" height="30" />} {SITE.name}</a>
+        <span class="spacer"></span>
+        {nav.map((n) => <a class="navlink" href={n.href}>{n.label}</a>)}
+        <a class="navlink" href="/projects/">All projects</a>
+        {repo && <a class="btn light" href={repo}>GitHub</a>}
+      </div>
+    </nav>
+    <header class:list={['hero', { 'has-image': heroImage, 'has-visual': visual }]} id="top">
+      <div class="wrap">
+        <div class="hero-copy">
+          {icon && <img class="hero-logo" src={icon} alt="" width="82" height="82" />}
+          <h1>{name}</h1>
+          <p class="tagline">{tagline}</p>
+          <div class="cta"><slot name="cta" /></div>
+          <div class="pills">{pills.map((p) => <span class="pill">{p}</span>)}</div>
+          {metrics.length > 0 && (
+            <div class="next-hint" aria-label="Key figures">
+              {metrics.map((m) => <div class="metric"><b>{m.value}</b><span>{m.label}</span></div>)}
+            </div>
+          )}
+        </div>
+        {visual && <slot name="visual" />}
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <div class="wrap">
+        <span>{name} · by <a href="/">{SITE.name}</a></span>
+        <span>
+          <a href="/projects/">All projects</a>
+          {repo && <> · <a href={repo}>GitHub</a></>}
+          {license && <> · <a href={license.href}>{license.label}</a></>}
+        </span>
+      </div>
+    </footer>
+    <script>
+      // Demo clips play by themselves only while on screen, and not at all if the visitor asked for less motion.
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const clips = document.querySelectorAll<HTMLVideoElement>('video[data-clip]');
+      if (!still) {
+        const io = new IntersectionObserver((es) => {
+          for (const e of es) {
+            const v = e.target as HTMLVideoElement;
+            if (e.isIntersecting) v.play().catch(() => {});
+            else v.pause();
+          }
+        }, { threshold: 0.25 });
+        clips.forEach((v) => io.observe(v));
+      }
+    </script>
+  </body>
+</html>

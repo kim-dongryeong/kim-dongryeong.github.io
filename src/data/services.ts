@@ -24,7 +24,7 @@ export const SERVICES: Service[] = [
       'Signed, self-updating builds you can hand to customers',
     ],
     proof: [
-      { label: 'Joule', href: '/projects/joule/' },
+      { label: 'Joule', href: '/joule/' },
       { label: 'Maverything', href: '/maverything/' },
       { label: 'Shortcut Viewer', href: '/shortcut-viewer/' },
     ],
@@ -39,7 +39,7 @@ export const SERVICES: Service[] = [
       'Small scripts that fill forms, move files or tidy windows for you',
       'A packaged installer so colleagues can use it without setup',
     ],
-    proof: [{ label: 'FrogControl', href: '/projects/frogcontrol/' }],
+    proof: [{ label: 'FrogControl', href: '/frogcontrol/' }],
   },
   {
     id: 'web-apps',
@@ -53,7 +53,7 @@ export const SERVICES: Service[] = [
     ],
     proof: [
       { label: '매칭 앱 결', href: '/portfolio/matching/' },
-      { label: 'Dish Ingredients', href: '/projects/dish-ingredients/' },
+      { label: 'Dish Ingredients', href: '/dish-ingredients/' },
       { label: 'Infomap', href: '/infomap/' },
     ],
   },
@@ -70,7 +70,7 @@ export const SERVICES: Service[] = [
     proof: [
       { label: '해는 언제 뜨고 질까', href: '/portfolio/daylight/' },
       { label: 'Infomap', href: '/infomap/' },
-      { label: 'Joule (3D battery history)', href: '/projects/joule/' },
+      { label: 'Joule (3D battery history)', href: '/joule/' },
     ],
   },
   {
@@ -146,8 +146,8 @@ export const SERVICES: Service[] = [
       'A shared note system a small team can keep up to date',
     ],
     proof: [
-      { label: 'Drive Attachments', href: '/projects/drive-attachments/' },
-      { label: 'Note Signals', href: '/projects/note-signals/' },
+      { label: 'Drive Attachments', href: '/drive-attachments/' },
+      { label: 'Note Signals', href: '/note-signals/' },
     ],
   },
   {

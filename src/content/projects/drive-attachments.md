@@ -4,6 +4,7 @@ tagline: Store Obsidian attachments in your own Google Drive and keep your vault
 kind: Obsidian plugin
 order: 8
 links:
+  page: /drive-attachments/
   repo: https://github.com/kim-dongryeong/obsidian-drive-attachments
 ---
 

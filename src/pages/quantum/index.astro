@@ -1,0 +1,45 @@
+---
+import Product from '../../layouts/Product.astro';
+---
+<Product
+  name="Quantum computing, from two coin tosses"
+  title="Quantum computing, from two coin tosses"
+  description="Two interactive notes, in Korean, that build qubits, interference and Grover's search from first principles."
+  tagline="Two interactive notes that build qubits, interference and Grover's search from first principles. Written in Korean."
+  brand={{ light: '#3b4cca', dark: '#a5b0ff' }}
+  hero="radial-gradient(circle at 80% 30%,#3a47a8,#1c2360 50%,#0d1033)"
+  nav={[{ label: 'The notes', href: '#notes' }]}
+  pills={['Interactive', 'In Korean', 'Runs in your browser']}
+>
+  <Fragment slot="cta">
+    <a class="btn primary" href="/quantum/coin-toss/">Start with two coin tosses</a>
+    <a class="btn dark" href="/quantum/grover/">Go to the four boxes</a>
+  </Fragment>
+  <svg slot="visual" class="q" viewBox="0 0 440 320" role="img" aria-label="Chance of each result after two tosses. A fair coin: heads 50 percent, tails 50 percent. A qubit: 0 always, 1 never.">
+    <text x="105" y="28">A fair coin, twice</text><text x="335" y="28">A qubit, twice</text>
+    <g class="c"><rect x="40" y="160" width="54" height="110" rx="4" /><rect x="116" y="160" width="54" height="110" rx="4" /></g>
+    <g class="u"><rect x="270" y="50" width="54" height="220" rx="4" /><rect x="346" y="267" width="54" height="3" /></g>
+    <g class="n"><text x="67" y="150">50%</text><text x="143" y="150">50%</text><text x="373" y="257">0%</text><text x="297" y="76" class="in">100%</text></g>
+    <path d="M24 270.5H186M254 270.5H416" stroke="#fff" stroke-opacity=".5" />
+    <text x="67" y="296">heads</text><text x="143" y="296">tails</text><text x="297" y="296">0</text><text x="373" y="296">1</text>
+  </svg>
+
+  <section id="notes">
+    <div class="wrap">
+      <p class="eyebrow">The notes</p>
+      <h2>Toss a coin twice and it is still random. Toss a qubit twice and it isn't.</h2>
+      <p class="lead">That difference is interference. The first note explains where it comes from, and the second puts it to work.</p>
+      <div class="gallery">
+        <a class="card qn" href="/quantum/coin-toss/"><h3 lang="ko">동전 두 번 던지기</h3><p><b>Two coin tosses.</b> Builds a qubit from a pair of coin tosses and ends at the Bloch sphere, gates as rotations, and decoherence.</p></a>
+        <a class="card qn" href="/quantum/grover/"><h3 lang="ko">4개 상자 찾기</h3><p><b>Finding one of four boxes.</b> Finds a marked box among four with Grover's algorithm, in a single query.</p></a>
+      </div>
+    </div>
+  </section>
+</Product>
+
+<style is:global>
+  .q { width: 100%; height: auto; } .q text { fill: rgba(255, 255, 255, .92); font: 600 15px system-ui, sans-serif; text-anchor: middle; }
+  .q .c rect { fill: #8f9bd8; } .q .u rect { fill: #ffd166; } .q .n .in { fill: #14183f; }
+  .hero.has-visual h1 { font-size: clamp(38px, 4.6vw, 58px); line-height: 1.04; }
+  .qn { color: var(--ink); } .qn:hover { text-decoration: none; border-color: var(--brand); } .qn h3 { color: var(--brand); }
+</style>

@@ -1,0 +1,86 @@
+---
+import Product from '../layouts/Product.astro';
+const repo = 'https://github.com/kim-dongryeong/obsidian-drive-attachments';
+const install = 'obsidian://show-plugin?id=drive-attachments';
+const a = '/assets/drive-attachments';
+---
+<Product
+  name="Drive Attachments"
+  title="Drive Attachments - keep Obsidian attachments in Google Drive"
+  description="A free Obsidian plugin that uploads attachments to your own Google Drive and leaves a link and a preview in the note."
+  tagline="Keep Obsidian attachments in your own Google Drive, and your vault small and fast to sync."
+  brand={{ light: '#1a62c9', dark: '#8ab6ff' }}
+  hero="radial-gradient(circle at 80% 30%,#27549c,#152a56 50%,#0b1530)"
+  ogImage={`${a}/hero.jpg`}
+  repo={repo}
+  nav={[{ label: 'Features', href: '#features' }, { label: 'Privacy', href: '#privacy' }, { label: 'Install', href: '#install' }]}
+  pills={['Obsidian on desktop', 'AGPL-3.0', 'No extra account', 'No tracking']}
+  license={{ label: 'AGPL-3.0', href: `${repo}/blob/main/LICENSE` }}
+>
+  <Fragment slot="cta">
+    <a class="btn primary" href={install}>Install in Obsidian</a>
+    <a class="btn dark" href={repo}>Source on GitHub</a>
+  </Fragment>
+  <div slot="visual" class="shot"><video data-clip src={`${a}/hero.mp4`} poster={`${a}/hero.jpg`} width="820" height="748" muted loop playsinline controls preload="none" aria-label="An image is dropped into a note, uploaded to Google Drive and shown as a preview"></video></div>
+
+  <section id="features">
+    <div class="wrap">
+      <p class="eyebrow">Notes in the vault, files in Drive</p>
+      <h2>Drop a file. It goes to Drive and stays visible in your note.</h2>
+      <p class="lead">Images, videos and PDFs preview right in the note. Each link uses the file's permanent Drive ID, so it still works after you rename or move the file.</p>
+      <div class="gallery">
+        <div class="shot"><video data-clip src={`${a}/drop.mp4`} poster={`${a}/drop.jpg`} width="560" height="510" muted loop playsinline controls preload="none" aria-label="A video file is dropped into a note"></video><div class="caption">Drop a file, even a video</div></div>
+        <div class="shot"><video data-clip src={`${a}/paste.mp4`} poster={`${a}/paste.jpg`} width="560" height="510" muted loop playsinline controls preload="none" aria-label="A screenshot is pasted into a note"></video><div class="caption">Paste a screenshot</div></div>
+      </div>
+      <div class="feature-grid">
+        <div class="card"><h3>Search your Drive</h3><p>Find any file from Obsidian by name, folder, type, owner or date, and insert it as a link or a preview.</p></div>
+        <div class="card"><h3>No accidental duplicates</h3><p>If the same file is already in your Drive, the plugin finds it and offers to link to that one.</p></div>
+        <div class="card"><h3>Move an old vault over</h3><p>One command moves existing attachments to Drive and rewrites the links. You review every change first, and local copies go to your trash.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Drive in the sidebar</p>
+        <h2>Manage files without leaving your notes.</h2>
+        <p class="lead">Browse My Drive and shared drives in a side panel. Rename, move, color, star, download or delete files there.</p>
+      </div>
+      <div class="shot"><video data-clip src={`${a}/organize.mp4`} poster={`${a}/organize.jpg`} width="820" height="600" muted loop playsinline controls preload="none" aria-label="Several files are selected in the Drive panel and moved to the trash"></video></div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap install">
+      <div>
+        <p class="eyebrow">Privacy</p>
+        <h2>Straight from Obsidian to your Drive.</h2>
+        <p class="lead">There is no server in the middle. You connect with a free Google app that you create for yourself, so nobody else handles your files.</p>
+      </div>
+      <table class="table">
+        <tr><th>Topic</th><th>Behavior</th></tr>
+        <tr><td>Uploaded files</td><td>Private in your Drive, never made public by the plugin</td></tr>
+        <tr><td>Google sign-in</td><td>Saved in the plugin's <code>data.json</code> inside your vault. Don't share or publish that file.</td></tr>
+        <tr><td>Deleting</td><td>By default, only files the plugin created</td></tr>
+        <tr><td>Tracking and ads</td><td>None</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="band" id="install">
+    <div class="wrap install">
+      <div>
+        <p class="eyebrow">Install</p>
+        <h2>One setup, about 10 to 15 minutes.</h2>
+        <ol class="steps">
+          <li>In Obsidian, open Settings → Community plugins → Browse, search for “Drive Attachments”, then install and enable it.</li>
+          <li>Create your own Google app by following the guide with screenshots.</li>
+          <li>Import the file you downloaded from Google into the plugin settings and approve the sign-in.</li>
+        </ol>
+        <div class="cta" style="margin-top:24px"><a class="btn primary" href={install}>Install in Obsidian</a><a class="btn light" href={`${repo}/blob/main/docs/setup-guide.md`}>Setup guide with screenshots</a></div>
+      </div>
+      <div class="card"><h3>Google says the app isn't verified?</h3><p>That is expected, because you made the app for yourself. Choose Advanced, then “Go to” your app, to continue. The plugin works on desktop only, because its sign-in isn't available on phones.</p></div>
+    </div>
+  </section>
+</Product>

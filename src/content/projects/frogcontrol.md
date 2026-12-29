@@ -6,6 +6,7 @@ icon: /icons/frogcontrol.png
 order: 5
 featured: true
 links:
+  page: /frogcontrol/
   repo: https://github.com/kim-dongryeong/FrogControl
   video: https://www.youtube.com/@frogcontrol5392
 ---
