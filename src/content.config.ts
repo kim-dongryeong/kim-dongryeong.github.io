@@ -33,6 +33,7 @@ const projects = defineCollection({
         run: z.string().optional(),
         repo: z.string().optional(),
         download: z.string().optional(),
+        video: z.string().optional(),
       })
       .default({}),
   }),
