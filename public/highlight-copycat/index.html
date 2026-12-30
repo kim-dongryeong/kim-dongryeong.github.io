@@ -83,9 +83,9 @@ mark{background:var(--c,var(--hl-y));color:var(--mark-ink);border-radius:.22em;p
 .nav ul{display:flex;gap:30px}
 .nav li a{text-decoration:none;padding:8px 0}
 h1{grid-column:1/-1;font-size:clamp(50px,6.3vw,85px);padding-top:14px;white-space:nowrap}
-h1 br{display:none}
+h1 br,.m-only{display:none}
 .lead{margin-top:22px;font-size:20px;line-height:1.42;font-weight:500;text-wrap:pretty}
-.get{margin-top:22px;padding-right:clamp(130px,13vw,180px)}
+.get{margin-top:22px;padding-right:clamp(150px,14vw,196px)}
 .cta{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 17px;border-radius:16px;background:var(--plum);color:var(--on-plum);font:700 clamp(15px,4.4vw,17px)/1.15 Gabarito,Figtree,sans-serif;text-decoration:none;text-align:center;box-shadow:0 10px 24px -8px rgba(43,18,56,.5);transition:transform 160ms var(--ease-out)}
 a.cta:active{transform:scale(.97)}
 span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;font-size:22px;text-align:left}
@@ -118,9 +118,9 @@ span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;fo
 .pic{height:clamp(84px,16svh,150px);flex:none;overflow:hidden}
 @media (prefers-color-scheme:dark){.pic{filter:brightness(.62)}}
 .pic svg{width:100%;height:100%}
-.body{padding:20px 30px 0}
+.body{padding:20px 30px 0;margin-block:auto}
 .body h3{font:700 27px/1.1 Gabarito,Figtree,sans-serif;letter-spacing:-.015em;margin-bottom:10px}
-.snip{position:relative;font-size:22px;line-height:1.5;max-width:408px;font-weight:450}
+.snip{position:relative;font-size:22px;line-height:1.5;max-width:430px;font-weight:450}
 .snip .w{cursor:pointer;color:inherit}
 .snip .w,.snip .s{padding:.09em 0;transition:background-color 140ms ease}
 .on{background:var(--c);color:var(--mark-ink)!important}
@@ -174,7 +174,7 @@ span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;fo
 
 /* keys */
 .keys{grid-column:1/-1;justify-self:center;position:relative;z-index:4;margin-top:-34px;display:flex;gap:10px;padding:6px;border-radius:24px}
-.key{position:relative;width:88px;height:84px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 35px/1 Gabarito,Figtree,sans-serif;color:#2b1238;background:linear-gradient(#fff,#f3eafb);box-shadow:inset 0 2px 0 #fff,inset 0 -2px 3px rgba(97,50,140,.12),0 8px 0 #c5abe0,0 9px 1px rgba(62,10,90,.35),0 24px 30px -4px rgba(62,10,90,.5);transition:transform 130ms var(--ease-out),box-shadow 130ms var(--ease-out)}
+.key{position:relative;width:88px;height:84px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 35px/1 Gabarito,Figtree,sans-serif;color:#2b1238;background:linear-gradient(#f6eeff,#dccbff);box-shadow:inset 0 2px 0 #fff,inset 0 -2px 3px rgba(97,50,140,.12),0 8px 0 #9c80dd,0 9px 1px rgba(62,10,90,.35),0 24px 30px -4px rgba(62,10,90,.5);transition:transform 130ms var(--ease-out),box-shadow 130ms var(--ease-out)}
 .key svg{width:36px;height:36px}
 .key em{font:700 15px/1 Figtree,sans-serif}
 .key small{font:700 22px/1 Gabarito,Figtree,sans-serif}
@@ -183,7 +183,7 @@ span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;fo
 .keys .key.t.down,.keys:active .key.t{box-shadow:inset 0 2px 0 #fffbc4,0 1px 0 #cf9100,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
 .turn{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:-52px;font-weight:600;font-size:17px}
 .turn span{max-width:26em}
-.replay{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:.22em;transition:transform 160ms var(--ease-out)}
+.replay{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:.22em;transition:transform 160ms var(--ease-out)}
 .replay:active{transform:scale(.97)}
 .replay svg{flex:none;width:18px;height:18px}
 
@@ -197,29 +197,31 @@ span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;fo
 .cursor{position:absolute;left:0;top:0;z-index:8;width:30px;pointer-events:none;opacity:0;filter:drop-shadow(0 3px 4px rgba(43,18,56,.45))}
 
 /* ---------- comments ---------- */
-.yt{background:var(--yellow);color:var(--on-yellow);padding-block:clamp(84px,10vw,150px)}
-.yt .top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px 60px;align-items:end}
-.yt .top p{font-size:20px;color:var(--on-yellow-2);text-wrap:pretty}
-.pair{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:clamp(28px,4.6vw,68px);align-items:end;margin-top:clamp(48px,6vw,84px)}
+.yt{background:var(--yellow);color:var(--on-yellow);padding-block:clamp(80px,8.5vw,124px)}
+.yt .top{display:grid;gap:20px}
+.yt .top h2{max-width:11em}
+.yt .top p{font-size:20px;color:var(--on-yellow);font-weight:500;text-wrap:pretty}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,3.6vw,52px);align-items:start;margin-top:clamp(48px,6vw,84px)}
+.pair figure{display:flex;flex-direction:column}.pair .leaf{flex:1}
 .pair figcaption{font:700 21px/1.2 Gabarito,Figtree,sans-serif;margin-bottom:14px}
 .leaf{position:relative;background:var(--win);color:var(--note-ink);border-radius:20px;box-shadow:0 2px 2px rgba(90,55,0,.12),0 40px 70px -22px rgba(90,55,0,.5)}
 .mess{padding:clamp(18px,2.6vw,38px);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;font-size:19px;line-height:1.42}
 .mess>*{align-self:center}
-.mess .big{white-space:nowrap;font:700 clamp(34px,4vw,60px)/1.12 Figtree,sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.mess .big{white-space:nowrap;font:700 clamp(30px,2.9vw,42px)/1.12 Figtree,sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}
 .mess .em,.tidy .em{font-size:1.1em;line-height:1.45}
 .flag{color:var(--flag);font-weight:700;font-size:16px;line-height:1.2;display:flex;align-items:center;gap:9px}
 .flag::before{content:"";width:clamp(12px,3vw,42px);height:2px;border-radius:2px;background:currentColor;flex:none}
 .flag.tall::before{width:10px;height:56px;background:none;border:2px solid;border-left:0;border-radius:0 7px 7px 0}
-.tidy{padding:30px 32px 32px;font-size:19px;line-height:1.5}
+.tidy{padding:clamp(18px,2.6vw,38px);font-size:21px;line-height:1.5}
 .tidy .meta{font-size:13px;line-height:1.35}
 .tidy .meta b{font-weight:700}
 .tidy .meta+p{margin-top:5px}
-.tidy .perch{--cw:clamp(150px,15vw,214px);right:34px}
+.tidy .perch{--cw:clamp(130px,12vw,172px);right:34px}
 .good figcaption{max-width:9em}
 
 /* ---------- how ---------- */
-.how{padding-block:clamp(92px,11vw,168px)}
-.steps{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:48px clamp(28px,4vw,64px);margin-top:clamp(48px,6vw,88px)}
+.how{padding-block:clamp(80px,8.5vw,124px)}
+.steps{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:48px clamp(28px,4vw,64px);margin-top:clamp(32px,4vw,56px)}
 .word{font-size:clamp(50px,6.4vw,92px);height:1.4em;display:flex;align-items:center;gap:.16em;white-space:nowrap}
 .word .m{background:var(--hl-p);color:var(--mark-ink);padding:.03em .13em .1em;margin-left:-.06em;border-radius:.14em}
 .word .k{font-size:.56em;width:1.62em;height:1.62em;border-radius:.4em;display:grid;place-items:center;letter-spacing:0;color:#2b1238;background:linear-gradient(#fff04f,#ffd21a);box-shadow:inset 0 2px 0 #fffbc4,0 6px 0 #cf9100,0 16px 20px -4px rgba(62,10,90,.35);translate:0 -3px}
@@ -241,7 +243,7 @@ span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;fo
 .shot img{width:100%;height:auto}
 
 /* ---------- questions ---------- */
-.ask{padding-block:clamp(92px,11vw,168px) clamp(170px,18vw,250px)}
+.ask{padding-block:clamp(80px,8.5vw,124px) clamp(170px,17vw,230px)}
 .ask .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:56px clamp(32px,6vw,96px);align-items:start}
 .ask h2{font-size:clamp(38px,4.8vw,68px)}
 .ask .priv p{font-size:20px;margin-top:26px;color:var(--ink-2);max-width:25em;text-wrap:pretty}
@@ -267,17 +269,17 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   .side{display:none}.nmain{grid-template-columns:minmax(0,1fr)}
   .snip{font-size:19px}.lead{font-size:18px}.get{padding-right:134px}span.cta{white-space:normal;font-size:20px}.page{padding-bottom:44px}
   .note>.perch{--cw:112px;right:10px}
-  .keys{gap:6px}.key{width:70px;height:68px;border-radius:16px;font-size:27px}.key svg{width:27px;height:27px}.key small{font-size:17px}.turn{margin-top:-46px;line-height:1.3}.turn span{max-width:13em}
+  .keys{gap:6px}.key{width:70px;height:68px;border-radius:16px;font-size:27px}.key svg{width:27px;height:27px}.key small{font-size:17px}.flag{max-width:128px}.flag::before{width:14px}.yt .top p{max-width:30em}.turn{margin-top:-46px;line-height:1.3}.turn span{max-width:13em}
 }
 @media (max-width:920px){
   body{font-size:17px}
   .hero .wrap{display:flex;flex-direction:column;min-height:0;padding-bottom:34px}
   .nav{height:54px;flex:none}.nav ul{display:none}.brand{font-size:18px}.brand img{width:32px;height:32px}
-  h1{font-size:clamp(35px,11.1vw,72px);padding-top:4px}h1 br{display:inline}
+  h1{font-size:clamp(35px,11.1vw,72px);padding-top:4px}h1 br,.m-only{display:inline}
   .lead{font-size:16.5px;line-height:1.38;margin-top:10px}
   .stage{display:block;margin-top:14px;padding-bottom:0}
-  .get{order:3;padding:0;margin-top:22px}
-  a.cta{width:100%}span.cta{font-size:20px;white-space:normal}
+  .get{padding:0;margin-top:10px}.get .fine{display:none}
+  a.cta{width:100%}span.cta{font-size:18px;white-space:normal}
   .win,.win>.in{border-radius:15px}
   .tabs,.pic,.nbar .tools,.side,.bar>svg{display:none}
   .bar{height:38px;padding:0 10px}.url{height:25px;font-size:12.5px;padding:0 11px}
@@ -361,12 +363,12 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
     </nav>
 
     <h1>Copy highlights. <br>Keep the colors.</h1>
-    <p class="lead">Highlight colors get lost when you paste into OneNote or another note app. This free Chrome extension brings them along, from the highlighter you already use.</p>
+    <p class="lead">Highlight colors get lost when you paste into OneNote or another note app. This free Chrome extension brings them along<span class="m-only">, from the highlighter you already use</span>.</p>
     <div class="get">
       <!-- MAIN BUTTON (used twice on this page). When the extension is in the store, replace each <span class="cta">…</span> with:
            <a class="cta" href="https://chromewebstore.google.com/detail/hbopnppfmhbfecbkkggjnlannikdjfjm">Add to Chrome</a> -->
       <span class="cta">Coming soon to the Chrome Web Store</span>
-      <p class="fine">It also tidies copied <a href="#comments">YouTube comments</a>.</p>
+      <p class="fine">Works with <a href="#how">the highlighter you already use</a>: Liner, Web Highlights, Obsidian Web Clipper and more.</p>
     </div>
 
     <section class="stage" id="stage" aria-label="Demonstration: highlighted text copied from a web page into a note">
@@ -460,7 +462,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
             <p class="em">😀<br>👍</p><span class="flag tall">Emoji on separate lines</span>
             <p>Reply</p><span class="flag">Not part of the comment</span>
           </div></figure>
-        <figure class="good"><figcaption>With Highlight CopyCat</figcaption>
+        <figure class="good"><figcaption>With CopyCat</figcaption>
           <div class="leaf tidy">
             <div class="perch" aria-hidden="true"><div class="clip"><div class="head"><svg viewBox="0 0 660 576"><use href="#cat"/><use href="#happy"/></svg></div></div><svg class="paws" viewBox="0 0 660 160"><use href="#paws"/></svg></div>
             <p class="meta"><b>@curious-cat</b><br>2 months ago</p>
@@ -474,9 +476,9 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
     <div class="wrap">
       <h2 id="h-how">Nothing new to learn</h2>
       <ol class="steps">
-        <li><p class="word"><span class="m">Highlight</span></p><p>Use the highlighter you have: <a href="https://chromewebstore.google.com/detail/dffaiikpbncahnghlfnkhagffaemhgfo">Multi Find</a>, <a href="https://chromewebstore.google.com/detail/multi-highlight/ghinpogonpmlphfkmnjfapdaoaainejn">Multi Highlight</a> or <a href="https://chromewebstore.google.com/detail/super-simple-highlighter/hhlhjgianpocpoppaiihmlpgcoehlhio">Super Simple Highlighter</a>.</p></li>
+        <li><p class="word"><span class="m">Highlight</span></p><p>Use the highlighter you have. These work: <a href="https://chromewebstore.google.com/detail/liner-ai-copilot-summariz/bmhcbmnbenmcecpmpepghooflbehcack">Liner</a>, <a href="https://chromewebstore.google.com/detail/web-highlights-pdf-web-hi/hldjnlbobkdkghfidgoecgmklcemanhm">Web Highlights</a>, <a href="https://chromewebstore.google.com/detail/obsidian-web-clipper/cnjifjpddelmedmihgijeibhnjfabmlf">Obsidian Web Clipper</a>, <a href="https://chromewebstore.google.com/detail/super-simple-highlighter/hhlhjgianpocpoppaiihmlpgcoehlhio">Super Simple Highlighter</a>, <a href="https://chromewebstore.google.com/detail/multi-highlight/ghinpogonpmlphfkmnjfapdaoaainejn">Multi Highlight</a> and <a href="https://chromewebstore.google.com/detail/dffaiikpbncahnghlfnkhagffaemhgfo">Multi Find</a>.</p></li>
         <li><p class="word">Copy <span class="k" aria-hidden="true">C</span></p><p>Select the text and press the usual <span class="combo">Ctrl+C, or ⌘C on a Mac</span>.</p></li>
-        <li><p class="word"><span class="n"><span>Paste</span></span></p><p>Paste into OneNote or another note app. The colors are there.</p></li>
+        <li><p class="word">Paste <span class="k" aria-hidden="true">V</span></p><p>Paste into OneNote or another note app. The colors are there.</p></li>
       </ol>
     </div>
   </section>
@@ -494,7 +496,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
       <div class="priv"><h2 id="h-priv">What you copy stays on your computer</h2><p>No account, no ads, no tracking. The extension sends nothing over the internet. Read the <a href="privacy/">privacy policy</a>.</p></div>
       <div>
         <h2 class="vh">Questions</h2>
-        <details open><summary>Does it make highlights?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>No. It copies the highlights made with Multi Find, Multi Highlight or Super Simple Highlighter, so you need one of those. YouTube comments work without them.</p></details>
+        <details open><summary>Does it make highlights?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>No. It copies the highlights another extension made. It is tested with Liner, Web Highlights, Obsidian Web Clipper, Super Simple Highlighter, Multi Highlight and Multi Find. For YouTube comments you need no highlighter.</p></details>
         <details><summary>Where does it work?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>In Chrome 137 or later on a computer. It does not work on phones or tablets.</p></details>
         <details><summary>How do I turn it off?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>Click the cat in the Chrome toolbar. Click it again to turn it back on. Right-click the cat and choose Options to open the settings.</p></details>
         <details><summary>Why does Chrome say it can read all websites?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>Because you can copy from any page. It looks at your selection only when you copy, and keeps none of it.</p></details>
