@@ -1,0 +1,8 @@
+---
+// Text with its signals already highlighted in the HTML, so the page explains itself without JavaScript.
+import { cut, finder } from './paint';
+interface Props { text: string; rows: string[] }
+const { text, rows } = Astro.props;
+const parts = cut(text, finder(rows)(text));
+---
+{parts.map((p) => p.color === undefined ? p.text : <mark class={`sig s${p.color + 1}`}>{p.text}</mark>)}

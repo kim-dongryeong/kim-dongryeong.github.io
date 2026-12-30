@@ -1,119 +1,224 @@
 ---
-import Product from '../layouts/Product.astro';
+// The page is its own demo: the notes on it are highlighted with the plugin's matching rules and palettes (src/note-signals/).
+import '../note-signals/page.css';
+import Lit from '../note-signals/Lit.astro';
+import Pills from '../note-signals/Pills.astro';
+import { PALETTES } from '../note-signals/palettes';
+import { HERO, LONG } from '../note-signals/texts';
+
 const repo = 'https://github.com/kim-dongryeong/obsidian-note-signals';
-const build = `git clone ${repo}.git
-cd obsidian-note-signals
-npm install
-npm run build
-npm run deploy -- /path/to/your/vault`;
-const yaml = `---
-note_signals:
-  - "project | initiative | 프로젝트"
-  - "decision | choice"
-  - "follow up | next action"
----`;
+/** Set to true once the plugin is in the Obsidian community directory: the install section then becomes one button. */
+const LISTED = false;
+const title = 'Note Signals: highlight the words that matter in an Obsidian note';
+const description = 'A free Obsidian plugin. Pick a word and every occurrence in that note lights up, one color per topic. Your sentences are not changed.';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = new URL('/assets/note-signals/og.png', Astro.site);
+const colors = PALETTES.map((p, i) => {
+  const rule = (theme: string, list: readonly string[]) => `${i ? '' : `html[data-theme="${theme}"],`}[data-theme="${theme}"] [data-palette="${p.id}"],[data-theme="${theme}"][data-palette="${p.id}"]{${list.map((c, n) => `--c${n + 1}:${c};--t${n + 1}:${p.text?.[n] ?? 'currentcolor'}`).join(';')}}`;
+  return rule('light', p.light) + rule('dark', p.dark);
+}).join('');
+const team = ['decision', 'owner', 'deadline | due'];
+const teamNotes = [
+  ['Launch meeting', 'The decision is to move the launch to May. Theo is the owner of the new date. The press list is due on Monday.'],
+  ['Weekly check-in', 'No owner yet for the photos. Sara needs a decision before the deadline on Friday.'],
+];
+const farm = 'The harvest report is late again. Rain cut the yield by a third, so the price will rise before the festival.';
+const sentence = 'Mina sends the final draft on Friday, if the budget allows it.';
+const sentenceRows = ['Mina', 'Friday', 'budget', 'draft'];
+const steps = [
+  ['Point at a word', 'Right-click it while you write, or set a hotkey for it. It lights up in the whole note.'],
+  ['See where it appears', 'The sidebar counts every word and shows its places in the note. Click to go to the next one.'],
+  ['Read it your way', 'The highlights are the same in Live Preview and Reading view, light or dark.'],
+];
+const matches: [string, string[], string][] = [
+  ['The next action is a call.', ['next action'], 'Phrases work, not only single words.'],
+  ['We moved it from C++ to Rust.', ['C++'], 'Punctuation is matched as you write it.'],
+  ['프로젝트는 다음 주에 시작한다.', ['프로젝트'], 'Korean, Japanese and Chinese work without spaces around the word.'],
+  ['Open note signals in a note.', ['note signals', 'note'], 'When two entries start with the same word, the longer one wins.'],
+];
 ---
-<Product
-  name="Note Signals"
-  title="Note Signals - highlight a note's own keywords in Obsidian"
-  description="A free Obsidian plugin that highlights the keywords you list in a note's frontmatter, without changing the Markdown."
-  tagline="Highlight the words that matter in each Obsidian note, without changing your Markdown."
-  brand={{ light: '#6741d9', dark: '#b9a3ff' }}
-  hero="radial-gradient(circle at 80% 30%,#5a3bb0,#2c1d5e 50%,#150e30)"
-  repo={repo}
-  nav={[{ label: 'Try it', href: '#try' }, { label: 'Features', href: '#features' }, { label: 'Install', href: '#install' }]}
-  pills={['Obsidian plugin', 'MIT', 'Works offline', 'Version 0.1.0']}
-  license={{ label: 'MIT', href: `${repo}/blob/main/LICENSE` }}
->
-  <Fragment slot="cta">
-    <a class="btn primary" href="#try">Try it here</a>
-    <a class="btn dark" href={repo}>Source on GitHub</a>
-  </Fragment>
-  <pre slot="visual" class="codebox"><span class="c"># at the top of your note</span>{'\n'}{yaml}</pre>
+<!doctype html>
+<html lang="en" data-theme="light" data-palette="dawn" data-style="fill">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content="Note Signals for Obsidian" />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A note in which the chosen words are highlighted in three colors" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#d9e8f5" />
+    <link rel="icon" href="/icons/note-signals.svg" />
+    <link rel="preload" href="/assets/note-signals/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={colors}></style>
+    <script is:inline>
+      document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="mark-name" href="#main"><img src="/icons/note-signals.svg" alt="" width="28" height="28" />Note Signals</a>
+      <nav aria-label="Main">
+        <button type="button" class="link" id="theme" hidden>Dark</button>
+        <a href={repo}>GitHub</a>
+        <a class="nav-install" href="#install">Install</a>
+      </nav>
+    </header>
 
-  <section id="try">
-    <div class="wrap">
-      <p class="eyebrow">Try it</p>
-      <h2>Edit the keywords and watch the note.</h2>
-      <p class="lead">Each line is one color. Separate words that mean the same thing with <code>|</code>. This demo runs in your browser with the plugin's matching rules and colors.</p>
-      <div class="split mt" style="align-items:stretch">
-        <div class="ns"><label for="ns-keys">Keywords</label><textarea id="ns-keys" rows="4" spellcheck="false">{'project | initiative | 프로젝트\ndecision | choice\nfollow up | next action'}</textarea>
-          <label for="ns-text">Note</label><textarea id="ns-text" rows="8" spellcheck="false">{'The project starts in March. We compared two suppliers, and the decision was to stay with the first one. That choice saves a month.\n\nFollow up: ask for the final price. The next action is a call on Tuesday.\n\n프로젝트 일정은 다음 주에 다시 확인한다.'}</textarea></div>
-        <div class="ns"><span class="lbl">What you see</span><div id="ns-out" class="card" aria-live="polite"></div></div>
-      </div>
-    </div>
-  </section>
+    <main id="main">
+      <section class="hero wrap">
+        <div class="pitch">
+          <h1><span>Pick a word.</span> See it everywhere in your note.</h1>
+          <p class="lead">Note Signals is a free Obsidian plugin. Tell a note which words matter: it highlights them all, one color per topic, and shows you where they are. Your text stays as you wrote it.</p>
+          <p class="go"><a class="button" href="#install">Install Note Signals</a><a href={repo}>View the source</a></p>
+          {!LISTED && <p class="small how">It is new and not in the community directory yet. Installing it takes about a minute.</p>}
+          <div class="quick" id="quick" hidden>
+            <p id="quick-label">Try other colors: <b id="quick-name">Dawn</b></p>
+            <div role="group" aria-labelledby="quick-label">
+              {PALETTES.map((p) => <button type="button" data-set-palette={p.id} data-palette={p.id} aria-label={p.name} title={p.name} aria-pressed={p.id === 'dawn' ? 'true' : 'false'}><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i></button>)}
+            </div>
+          </div>
+        </div>
+        <article class="sheet demo" id="demo" aria-label="A sample note you can try">
+          <h2 class="note-title">{HERO.title}</h2>
+          <Pills rows={HERO.rows}><input id="demo-add" class="add" type="text" placeholder="Type a word" aria-label="Type a word to highlight in the note" autocomplete="off" autocapitalize="off" spellcheck="false" hidden /></Pills>
+          <p class="hint" id="demo-hint" hidden>Click any word in the note to highlight it. Click it again to stop.</p>
+          <div class="text" id="demo-text">{HERO.body.map((t) => <p><Lit text={t} rows={HERO.rows} /></p>)}</div>
+          <div class="overview" id="demo-strip" aria-hidden="true" hidden></div>
+          <p class="status" id="demo-status" aria-live="polite">Every highlighted word, from the first line to the last.</p>
+        </article>
+      </section>
 
-  <section class="band" id="features">
-    <div class="wrap">
-      <p class="eyebrow">Display only</p>
-      <h2>The file stays exactly as you wrote it.</h2>
-      <div class="feature-grid">
-        <div class="card"><h3>Keywords per note</h3><p>Every note has its own list, so a word can matter in one note and stay quiet in the next.</p></div>
-        <div class="card"><h3>Reading and editing</h3><p>Highlights appear in Reading view and Live Preview. Source mode stays plain.</p></div>
-        <div class="card"><h3>Any language</h3><p>Matching ignores upper and lower case and works with Korean and other scripts. If two keywords overlap, the longer one wins.</p></div>
-        <div class="card"><h3>Leaves code alone</h3><p>Frontmatter, code and text you already highlighted are skipped.</p></div>
-        <div class="card"><h3>Eight colors</h3><p>Colors follow the order of your list, with separate sets for light and dark themes.</p></div>
-        <div class="card"><h3>Local</h3><p>No network requests, no analytics and no settings to store.</p></div>
-      </div>
-    </div>
-  </section>
+      <section class="wrap" id="obsidian">
+        <div class="bar"><h2>See it in Obsidian.</h2><button type="button" class="link" id="film-toggle" hidden>Pause</button></div>
+        <figure class="film">
+          <video class="only-light" muted loop playsinline preload="none" width="1600" height="1000" poster="/assets/note-signals/obsidian-light.webp" aria-label="Screen recording: a word is highlighted from the right-click menu, then the sidebar jumps from one of its places to the next."><source src="/assets/note-signals/obsidian-light.mp4" type="video/mp4" /></video>
+          <video class="only-dark" muted loop playsinline preload="none" width="1600" height="1000" poster="/assets/note-signals/obsidian-dark.webp" aria-label="Screen recording: a word is highlighted from the right-click menu, then the sidebar jumps from one of its places to the next."><source src="/assets/note-signals/obsidian-dark.mp4" type="video/mp4" /></video>
+        </figure>
+        <ul class="steps" id="steps">{steps.map(([head, text]) => <li><h3>{head}</h3><p>{text}</p></li>)}</ul>
+      </section>
 
-  <section id="install">
-    <div class="wrap install">
-      <div>
-        <p class="eyebrow">Install</p>
-        <h2>Early version: build it from source.</h2>
-        <p class="lead">Note Signals isn't in Obsidian's community plugin list yet. With Node.js installed, these commands build it and copy it into your vault. Then reload Obsidian and enable Note Signals.</p>
-        <p class="note">Requires Obsidian 1.5.7 or later. In any note, the command “Add example signals to current note” gives you a list to start from.</p>
-      </div>
-      <pre class="codebox">{build}</pre>
-    </div>
-  </section>
-</Product>
+      <section class="wrap" id="read">
+        <h2>A long note, at a glance.</h2>
+        <p class="lead">The strip is the whole note, from the first line to the last. Every tick is a place where one of your words appears, so you can see where each person comes in and how the note ends. <span class="mouse">Click</span><span class="touch">Tap</span> a row to go from one place to the next.</p>
+        <div class="tabs" role="tablist" aria-label="Sample notes" id="tabs" hidden>
+          {LONG.map((n, i) => <button type="button" role="tab" id={`tab-${n.id}`} aria-controls="reader" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-note={n.id} lang={n.lang}>{n.tab}</button>)}
+        </div>
+        <div class="reader sheet" id="reader">
+          <div class="overview" id="overview" aria-hidden="true"></div>
+          <article lang={LONG[0].lang} id="reader-note">
+            <div class="scroll" id="reader-scroll" tabindex="0" role="region" aria-label="Sample note">
+              <h3 class="note-title" id="reader-title">{LONG[0].title}</h3>
+              <div class="text" id="reader-text">{LONG[0].body.map((t) => <p><Lit text={t} rows={LONG[0].rows} /></p>)}</div>
+            </div>
+          </article>
+          <aside class="panel" aria-label="Signals of the sample note" id="panel">
+            <ul id="rows">{LONG[0].rows.map((r, i) => <li><span class="names">{r.split(' | ').map((a) => <mark class={`sig s${i + 1}`}>{a}</mark>)}</span></li>)}</ul>
+            <form id="panel-add" hidden><input type="text" placeholder="Add a word or phrase" aria-label="Add a word or phrase to this note" autocomplete="off" autocapitalize="off" spellcheck="false" /></form>
+            <p class="status" id="panel-status" aria-live="polite"></p>
+          </aside>
+        </div>
+      </section>
 
-<style is:global>
-  .ns { display: flex; flex-direction: column; gap: 8px; }
-  .ns label, .ns .lbl { font-weight: 700; font-size: 14px; color: var(--muted); }
-  .ns textarea { width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: 14.5px/1.65 ui-monospace, SFMono-Regular, Menlo, "Apple SD Gothic Neo", monospace; resize: vertical; }
-  #ns-out { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; line-height: 1.8; }
-  .sig { border-radius: .22em; padding: .04em .16em; color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; background: var(--l); }
-  @media (prefers-color-scheme: dark) { .sig { background: var(--d); } }
-</style>
+      <section class="wrap" id="lists">
+        <h2>Each note has its own list.</h2>
+        <p class="lead">These two notes contain the same sentences. In the farm budget, the words about money matter. In the festival plan, it is the delay.</p>
+        <div class="pair">
+          <article class="sheet"><h3 class="note-title">Farm budget</h3><Pills rows={['yield | price']} /><div class="text"><p><Lit text={farm} rows={['yield | price']} /></p></div></article>
+          <article class="sheet"><h3 class="note-title">Festival plan</h3><Pills rows={['late', 'festival']} /><div class="text"><p><Lit text={farm} rows={['late', 'festival']} /></p></div></article>
+        </div>
+        <div class="share">
+          <h3>Or let many notes share one.</h3>
+          <p>Put a link to another note in the list, and the words on that note’s list are highlighted here too. Change them in one place and every note follows.<span class="js-only"> Try it: turn a word off in “Team words”.</span></p>
+          <div class="trio">
+            <article class="sheet list"><h4 class="note-title">Team words</h4><div class="pills" id="team-words">{team.map((r, i) => <span class={`pill s${i + 1}`}>{r}</span>)}</div></article>
+            {teamNotes.map(([name, text]) => <article class="sheet"><h4 class="note-title">{name}</h4><Pills rows={[]}><span class="pill linked">[[Team words]]</span></Pills><div class="text"><p data-team={text}><Lit text={text} rows={team} /></p></div></article>)}
+          </div>
+        </div>
+      </section>
 
-<script>
-  // Same rules as the plugin's src/config.ts and src/highlight.ts.
-  const LIGHT = ['#d0ebff', '#d3f9d8', '#fff3bf', '#ffdeeb', '#e5dbff', '#c3fae8', '#ffe8cc', '#dbe4ff'];
-  const DARK = ['#1864ab', '#2b8a3e', '#a07800', '#a61e4d', '#6741d9', '#087f5b', '#c25e00', '#364fc7'];
-  const keys = document.querySelector<HTMLTextAreaElement>('#ns-keys')!;
-  const text = document.querySelector<HTMLTextAreaElement>('#ns-text')!;
-  const out = document.querySelector<HTMLElement>('#ns-out')!;
-  function draw() {
-    const colors = new Map<string, number>();
-    const terms: string[] = [];
-    keys.value.split('\n').filter((l) => l.trim()).forEach((line, i) => {
-      for (const t of line.split('|').map((x) => x.trim()).filter(Boolean)) {
-        const k = t.toLocaleLowerCase();
-        if (!colors.has(k)) { colors.set(k, i % 8); terms.push(t); }
-      }
-    });
-    out.textContent = '';
-    if (!terms.length) { out.textContent = text.value; return; }
-    terms.sort((a, b) => b.length - a.length || a.localeCompare(b));
-    const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'giu');
-    let at = 0;
-    for (const m of text.value.matchAll(re)) {
-      out.append(text.value.slice(at, m.index));
-      const c = colors.get(m[0].toLocaleLowerCase());
-      const s = document.createElement('mark');
-      s.textContent = m[0];
-      if (c !== undefined) { s.className = 'sig'; s.style.setProperty('--l', LIGHT[c]); s.style.setProperty('--d', DARK[c]); }
-      out.append(s);
-      at = m.index + m[0].length;
-    }
-    out.append(text.value.slice(at));
-  }
-  keys.addEventListener('input', draw);
-  text.addEventListener('input', draw);
-  draw();
-</script>
+      <section class="wrap file-section" id="file">
+        <div>
+          <h2>Your file stays clean.</h2>
+          <p class="lead">The highlights are drawn on screen. No <code>==marks==</code> and no HTML are added to your sentences, so the note reads the same in Git, in search and in every other app. Only your list of words is saved, in the properties at the top.</p>
+          <p class="small">When you add or remove a word with the plugin, Obsidian rewrites the properties of that note, so comments in the YAML are lost.</p>
+          <fieldset class="switch" id="file-switch" hidden><legend class="sr">Show the note</legend>
+            <label><input type="radio" name="file" value="screen" checked /><span>On screen</span></label>
+            <label><input type="radio" name="file" value="file" /><span>In the file</span></label>
+          </fieldset>
+        </div>
+        <article class="sheet file" id="file-note" data-view="screen">
+          <div class="screen-only"><Pills rows={HERO.rows} /></div>
+          <pre class="file-only">{`---\nnote_signals:\n${HERO.rows.map((r) => `  - ${r}`).join('\n')}\n---`}</pre>
+          <div class="text">{HERO.body.slice(0, 2).map((t) => <p><Lit text={t} rows={HERO.rows} /></p>)}</div>
+        </article>
+      </section>
+
+      <section class="wrap" id="colors">
+        <h2>Colors that are easy to read.</h2>
+        <p class="lead">Seven palettes for light and dark themes, and three highlight styles.<span class="js-only"> Pick one to see it on this whole page.</span></p>
+        <fieldset class="palettes"><legend class="sr">Palette</legend>
+          {PALETTES.map((p, i) => <label data-palette={p.id}><input type="radio" name="palette" value={p.id} checked={i === 0} /><span class="name">{p.name}</span><span class="sample"><Lit text={sentence} rows={sentenceRows} /></span></label>)}
+        </fieldset>
+        <fieldset class="styles sheet"><legend class="sr">Highlight style</legend>
+          {['Fill', 'Marker', 'Underline'].map((s, i) => <label data-style={s.toLowerCase()}><input type="radio" name="style" value={s.toLowerCase()} checked={i === 0} /><span class="name"><mark class={`sig s${i + 1}`}>{s}</mark></span></label>)}
+        </fieldset>
+      </section>
+
+      <section class="wrap" id="matching">
+        <h2>What it matches</h2>
+        <dl class="matching sheet">
+          {matches.map(([text, rows, note]) => <div><dt><Lit text={text} rows={rows} /></dt><dd>{note}</dd></div>)}
+          <div><dt><code>const budget = 0</code></dt><dd>Code, math, comments and text you already highlighted are left alone.</dd></div>
+        </dl>
+        <p class="small">A short word is also found inside longer ones, unless you turn on “Match whole words only”. You can also match case, and highlight in source mode.</p>
+      </section>
+
+      <section class="wrap install" id="install">
+        <div>
+          <h2>Add it to Obsidian.</h2>
+          {LISTED ? (
+            <p class="go"><a class="button" href="obsidian://show-plugin?id=note-signals">Open in Obsidian</a><span>or search for “Note Signals” in Settings, Community plugins.</span></p>
+          ) : (
+            <>
+              <p class="lead">Note Signals is new and not in the community plugin directory yet. Until it is, there are two ways.</p>
+              <h3>With BRAT, and you get updates</h3>
+              <p>BRAT is a community plugin that installs plugins from GitHub. If you have it, <a href="obsidian://brat?plugin=kim-dongryeong/obsidian-note-signals">add Note Signals with BRAT</a>. If not, install BRAT from Settings, Community plugins, first.</p>
+              <h3>By hand</h3>
+              <ol>
+                <li>Download <code>main.js</code>, <code>manifest.json</code> and <code>styles.css</code> from the <a href={`${repo}/releases/latest`}>latest release</a>.</li>
+                <li>Put them in the folder <code>.obsidian/plugins/note-signals</code> of your vault. Create the folder if it is not there; <code>.obsidian</code> is hidden in most file managers.</li>
+                <li>Restart Obsidian and turn on Note Signals in Settings, Community plugins.</li>
+              </ol>
+            </>
+          )}
+          <p class="small">Requires Obsidian 1.5.7 or later. Free, MIT license, no network requests, no analytics.</p>
+        </div>
+        <div class="first">
+          <h3>Try your first word</h3>
+          <p>Open a note for editing, right-click a word and choose <b>Highlight “word” in this note</b>. In Reading view, select the word and run the same command from the command palette.</p>
+          <p>You can also write the list yourself, in the properties at the top of a note:</p>
+          <pre id="yaml">{`---\nnote_signals:\n${HERO.rows.map((r) => `  - ${r}`).join('\n')}\n---`}</pre>
+          <button type="button" class="link" id="copy" hidden>Copy list</button><span class="sr" id="copy-status" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <span>Made by <a href="/">Kim Dongryeong</a></span>
+      <a href="/projects/">Other projects</a>
+      <a href={`${repo}/issues`}>Report a problem</a>
+      <a href={`${repo}/blob/main/LICENSE`}>MIT license</a>
+    </footer>
+    <script>import '../note-signals/page.ts';</script>
+  </body>
+</html>
