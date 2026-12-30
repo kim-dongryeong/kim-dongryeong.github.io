@@ -10,6 +10,6 @@ links:
   page: /highlight-copycat/
 ---
 
-Highlight a web page, copy it as usual, and the colors arrive in OneNote and other note apps. It works with highlights from Multi Find, Multi Highlight and Super Simple Highlighter.
+Highlight a web page, copy it as usual, and the colors arrive in OneNote and other note apps. It works with highlights from Liner, Web Highlights, Obsidian Web Clipper, Super Simple Highlighter, Multi Highlight and Multi Find.
 
 YouTube comments keep their line breaks, their emoji stay in the line, and user names are not pasted in huge letters. Everything happens on your computer.

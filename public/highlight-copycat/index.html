@@ -3,132 +3,741 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Highlight CopyCat: copy web highlights with their colors</title>
-<meta name="description" content="A Chrome extension that keeps highlight colors and YouTube line breaks when you copy text into OneNote and other note apps.">
-<meta property="og:title" content="Highlight CopyCat: copy web highlights with their colors">
-<meta property="og:description" content="Keeps highlight colors and YouTube line breaks when you copy text into your notes.">
+<title>Highlight CopyCat: copy highlights, keep the colors</title>
+<meta name="description" content="A free Chrome extension that keeps your highlight colors when you copy text from a web page into your notes. It also tidies YouTube comments.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#c3b0ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#33207a" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Highlight CopyCat: copy highlights, keep the colors">
+<meta property="og:description" content="A free Chrome extension that keeps your highlight colors when you paste web text into your notes.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kimdongryeong.kr/highlight-copycat/">
 <meta property="og:image" content="https://kimdongryeong.kr/highlight-copycat/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://kimdongryeong.kr/highlight-copycat/">
-<link rel="icon" href="img/icon.png">
+<link rel="icon" href="img/favicon.png">
+<script>
+/* "pre" empties the note before the first paint so the film can fill it. Without JavaScript the finished note is shown. */
+document.documentElement.className = 'js' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : ' pre');
+</script>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--fg:#2a1a14;--mut:#6f5a50;--line:#eadfd8;--soft:#fbf6f2;--acc:#b04a0c;--on:#fff;--bar:#f3ebe5;--card:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#171210;--fg:#f6ebe4;--mut:#bfaaa0;--line:#3a2e28;--soft:#201917;--acc:#ffab73;--on:#2b1204;--bar:#2c2320;--card:#201917}}
+@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:400 800;font-display:swap}
+
+:root{
+  color-scheme:light dark;
+  --ink:#2b1238; --ink-2:#6a5276; --ground:#fff; --line:#eadff0;
+  --plum:#2b1238; --on-plum:#fff;
+  --win:#fff; --win-bar:#f4eef8; --win-tab:#e6dcee; --win-line:#e9e0ef; --side:#faf6fc;
+  --note-ink:#2b1238; --note-2:#735c80;
+  --hl-y:#ffe53b; --hl-p:#ff9ccb; --hl-g:#7cebb0; --hl-v:#c9b5ff; --mark-ink:#241030;
+  --sel:rgba(52,116,255,.22);
+  --yellow:#ffdc2b; --on-yellow:#2b1238; --on-yellow-2:#5b3f1a; --flag:#b3202f;
+  --violet:#5636cc; --on-violet:#fff; --on-violet-2:#e5dcff;
+  --hero:#c3b0ff;
+  --shadow-1:0 1px 1px rgba(62,10,90,.12),0 10px 20px -6px rgba(62,10,90,.18),0 44px 80px -18px rgba(62,10,90,.42);
+  --shadow-2:0 1px 1px rgba(62,10,90,.14),0 16px 28px -8px rgba(62,10,90,.24),0 60px 100px -20px rgba(62,10,90,.5);
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --snap:cubic-bezier(.34,1.56,.64,1);
+  --gut:clamp(16px,4.2vw,64px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --ink:#fbf0ff; --ink-2:#c9b2d6; --ground:#180b22; --line:#3b2549;
+  --plum:#fff; --on-plum:#2b1238;
+  --win:#24152f; --win-bar:#35213f; --win-tab:#1c0f26; --win-line:#432c50; --side:#1d1027;
+  --note-ink:#fbf0ff; --note-2:#c2abcf;
+  --sel:rgba(110,160,255,.42);
+  --yellow:#651638; --on-yellow:#ffe24d; --on-yellow-2:#ffd3df; --flag:#ffa0a0;
+  --violet:#2e1c78;
+  --hero:#33207a;
+  --shadow-1:0 0 0 1px rgba(255,255,255,.07),0 44px 80px -18px rgba(0,0,0,.65);
+  --shadow-2:0 0 0 1px rgba(255,255,255,.09),0 60px 100px -20px rgba(0,0,0,.75);
+}}
+
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main,footer{max-width:960px;margin:auto;padding:0 20px}
-header{text-align:center;padding:56px 0 34px}
-h1{font-size:clamp(32px,6vw,50px);line-height:1.12;letter-spacing:-.02em;margin:16px 0 12px;text-wrap:balance}
-h2{font-size:27px;line-height:1.25;letter-spacing:-.01em;margin:64px 0 18px;text-wrap:balance}
-h3{margin:0 0 4px;font-size:18px}
-p{margin:0 0 14px}.mut{color:var(--mut)}
-.lead{font-size:20px;color:var(--mut);max-width:640px;margin:0 auto 26px;text-wrap:balance}
-.btn{display:inline-block;background:var(--acc);color:var(--on);font-weight:650;font-size:20px;padding:15px 34px;border-radius:12px;text-decoration:none}
-.btn.soon{background:var(--bar);color:var(--fg)}
-.under{margin:12px 0 0;font-size:15px;color:var(--mut)}
-a{color:var(--acc)}a:focus-visible,summary:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-@media(max-width:680px){.pair{grid-template-columns:minmax(0,1fr);gap:18px}}
-.paper{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
-.paper>b{display:block;padding:9px 18px;font-size:15px;background:var(--bar);color:var(--mut)}
-.paper>div{padding:18px;font-size:18px}
-.paper h3{font-size:21px;margin-bottom:6px}.paper p{margin:0}
-.good>b{background:#ffe14d;color:#3a2a00}
-/* A highlight. In the notes it is painted from left to right, like with a pen. */
-mark{color:#24163f;background:#ffe14d;padding:.05em 0}mark.g{background:#7ee8b5}
-.notes mark{--pen:#ffe14d;color:inherit;background:linear-gradient(var(--pen),var(--pen)) no-repeat 0 0/0 100%;transition:background-size .55s ease-out,color .3s}
-.notes mark.g{--pen:#7ee8b5;transition-delay:.35s}
-.demo:has(#cat:checked) .notes mark{background-size:100% 100%;color:#24163f}
-.demo:has(#cat:checked) .notes>b{background:#ffe14d;color:#3a2a00}
-.sw{display:flex;justify-content:center;align-items:center;gap:12px;width:fit-content;margin:22px auto 0;padding:6px 10px;font-weight:650;cursor:pointer}
-.sw input{appearance:none;width:52px;height:30px;margin:0;border-radius:99px;background:#8f7b70;position:relative;cursor:pointer;transition:background .2s}
-.sw input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:translate .2s}
-.sw input:checked{background:#d9601a}.sw input:checked::after{translate:22px}
-.sw input:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
-.cap{text-align:center;font-size:15px;color:var(--mut);margin:0}
-.cap .on{display:none}.demo:has(#cat:checked) .on{display:inline}.demo:has(#cat:checked) .off{display:none}
-.yt{line-height:1.5}.yt .big{font-size:34px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.yt small{font-size:14px;display:block}
-figure{margin:0}figcaption{text-align:center;font-size:15px;color:var(--mut);margin-top:10px}
-.shot{width:100%;max-width:640px;height:auto;display:block;margin:auto;border-radius:14px;border:1px solid var(--line)}
-ol{padding-left:22px}li{margin-bottom:6px}
-footer{border-top:1px solid var(--line);margin-top:64px;padding-top:22px;padding-bottom:44px;font-size:15px}
-footer a{display:inline-block;margin:0 18px 6px 0}
-@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
-@media(forced-colors:active){mark,.sw input,.sw input::after{forced-color-adjust:none}}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 18px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+ol,ul{list-style:none}
+h1,h2,.word{font-family:Gabarito,Figtree,system-ui,sans-serif;font-weight:800;letter-spacing:-.025em;line-height:.98;text-wrap:balance}
+h2{font-size:clamp(38px,5.6vw,80px)}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1.5px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:8px}
+::selection{background:#ffe53b;color:#241030}
+img,svg{display:block;max-width:100%}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-80px;z-index:50;background:var(--plum);color:var(--on-plum);padding:10px 16px;border-radius:10px}
+.skip:focus{top:12px}
+.wrap{max-width:1320px;margin-inline:auto;padding-inline:var(--gut)}
+html:not(.js) .needs-js{display:none!important}
+mark{background:var(--c,var(--hl-y));color:var(--mark-ink);border-radius:.22em;padding:.06em .1em;margin:0 -.1em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.y{--c:var(--hl-y)}.p{--c:var(--hl-p)}.g{--c:var(--hl-g)}.v{--c:var(--hl-v)}
+
+/* ---------- hero ---------- */
+.hero{background:var(--hero);position:relative;overflow:clip}
+.hero .wrap{min-height:min(100svh,960px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:52px}
+.nav{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:76px;font-weight:600;font-size:17px}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;font:700 20px/1 Gabarito,Figtree,sans-serif}
+.brand img{width:38px;height:38px}
+.nav ul{display:flex;gap:30px}
+.nav li a{text-decoration:none;padding:8px 0}
+h1{grid-column:1/-1;font-size:clamp(50px,6.3vw,85px);padding-top:14px;white-space:nowrap}
+h1 br,.m-only{display:none}
+.lead{margin-top:22px;font-size:20px;line-height:1.42;font-weight:500;text-wrap:pretty}
+.get{margin-top:22px;padding-right:clamp(150px,14vw,196px)}
+.cta{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 17px;border-radius:16px;background:var(--plum);color:var(--on-plum);font:700 clamp(15px,4.4vw,17px)/1.15 Gabarito,Figtree,sans-serif;text-decoration:none;text-align:center;box-shadow:0 10px 24px -8px rgba(43,18,56,.5);transition:transform 160ms var(--ease-out)}
+a.cta:active{transform:scale(.97)}
+span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;font-size:22px;text-align:left}
+.fine{font-size:16px;line-height:1.4;margin-top:8px;font-weight:500}
+
+.stage{grid-column:1/-1;position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 52px;align-items:stretch;align-content:start;margin-top:30px;padding-bottom:30px;isolation:isolate}
+.win{position:relative;background:var(--win);color:var(--note-ink);border-radius:18px;box-shadow:var(--shadow-1);min-width:0;transition:transform 700ms var(--ease-out)}
+.win>.in{border-radius:18px;overflow:hidden;height:100%;display:flex;flex-direction:column}
+.note{box-shadow:var(--shadow-2)}
+.lights{display:flex;gap:8px;flex:none}
+.lights i{width:12px;height:12px;border-radius:50%;background:#ff6d63}
+.lights i+i{background:#ffc130}.lights i+i+i{background:#35cb5b}
+
+/* browser */
+.tabs{background:var(--win-tab);height:42px;display:flex;align-items:flex-end;gap:16px;padding-left:16px;flex:none}
+.tabs .lights{align-self:center}
+.tab{background:var(--win-bar);height:33px;border-radius:11px 11px 0 0;padding:0 14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tab svg{width:16px;height:16px}
+.bar{background:var(--win-bar);height:48px;display:flex;align-items:center;gap:12px;padding:0 14px;flex:none;border-bottom:1px solid var(--win-line)}
+.bar>svg{width:18px;height:18px;flex:none;color:var(--note-2)}
+.url{flex:1;min-width:0;height:31px;border-radius:16px;background:var(--win);display:flex;align-items:center;padding:0 14px;font-size:13.5px;color:var(--note-2);white-space:nowrap;overflow:hidden}
+.catbtn{position:relative;width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;transition:background-color 160ms ease,transform 160ms var(--ease-out)}
+.catbtn img{width:28px;height:28px;transition:filter 200ms ease,opacity 200ms ease}
+.catbtn:active,.catbtn.down{transform:scale(.88)}
+.catbtn b{position:absolute;right:-3px;bottom:-2px;font:800 9.5px/1 Figtree,sans-serif;background:#574463;color:#fff;border-radius:4px;padding:3px 4px;opacity:0;transition:opacity 160ms ease}
+.catbtn[aria-checked=false] img{filter:grayscale(1);opacity:.65}
+.catbtn[aria-checked=false] b{opacity:1}
+@media (hover:hover) and (pointer:fine){.catbtn:hover{background:var(--win-line)}}
+.art{flex:1;display:flex;flex-direction:column}
+.pic{height:clamp(84px,16svh,150px);flex:none;overflow:hidden}
+@media (prefers-color-scheme:dark){.pic{filter:brightness(.62)}}
+.pic svg{width:100%;height:100%}
+.body{padding:20px 30px 0;margin-block:auto}
+.body h3{font:700 27px/1.1 Gabarito,Figtree,sans-serif;letter-spacing:-.015em;margin-bottom:10px}
+.snip{position:relative;font-size:22px;line-height:1.5;max-width:430px;font-weight:450}
+.snip .w{cursor:pointer;color:inherit}
+.snip .w,.snip .s{padding:.09em 0;transition:background-color 140ms ease}
+.on{background:var(--c);color:var(--mark-ink)!important}
+.on.first{border-radius:.24em 0 0 .24em;box-shadow:-.1em 0 0 var(--c)}
+.on.last{border-radius:0 .24em .24em 0;box-shadow:.1em 0 0 var(--c)}
+.on.first.last{border-radius:.24em;box-shadow:-.1em 0 0 var(--c),.1em 0 0 var(--c)}
+.paint .w{touch-action:manipulation}
+.paint{-webkit-user-select:none;user-select:none}
+.w:focus-visible{outline-offset:1px;outline-width:2.5px;outline-color:var(--note-ink);border-radius:4px}
+.sel{position:absolute;background:var(--sel);transform-origin:0 50%;pointer-events:none;border-radius:2px}
+.pens{display:flex;align-items:center;gap:4px;margin:auto 0 0;padding:14px 30px 18px;border:0;font-size:14.5px;font-weight:600;color:var(--note-2)}
+.pens span{margin-right:6px}
+.pens label{position:relative;width:34px;height:34px;display:grid;place-items:center;cursor:pointer}
+.pens input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.pens i{width:23px;height:23px;border-radius:8px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(43,18,56,.16);transition:transform 180ms var(--ease-out)}
+.pens input:checked+i{transform:scale(1.14);box-shadow:0 0 0 2.5px var(--win),0 0 0 5px var(--note-ink)}
+.pens input:focus-visible+i{outline:3px solid var(--note-ink);outline-offset:7px}
+
+/* note app */
+.nbar{height:52px;display:flex;align-items:center;gap:18px;padding:0 calc(clamp(120px,10.6vw,152px) + 40px) 0 18px;background:var(--win-bar);border-bottom:1px solid var(--win-line);flex:none}
+.nbar .tools{display:flex;gap:16px;margin-left:auto;color:var(--note-2);align-items:center}
+.nbar .tools svg{width:19px;height:19px}
+.nbar strong{font:700 15.5px/1 Figtree,sans-serif}
+.nmain{display:grid;grid-template-columns:122px minmax(0,1fr);flex:1}
+.side{background:var(--side);border-right:1px solid var(--win-line);padding:18px 8px;font-size:13.5px;color:var(--note-2);font-weight:550}
+.side li{padding:7px 10px;border-radius:9px;white-space:nowrap}
+.side li.cur{background:var(--win-line);color:var(--note-ink);font-weight:700}
+.page{padding:20px 20px 18px 24px;min-width:0;display:flex;flex-direction:column}
+.page h3{font:700 27px/1.1 Gabarito,Figtree,sans-serif;letter-spacing:-.015em}
+.slot{margin-top:26px;position:relative}
+.slot h4{margin:0 0 5px;font:700 15px/1.3 Figtree,sans-serif;color:var(--note-2);display:flex;gap:7px;align-items:center}
+.slot h4 svg{width:19px;height:19px;flex:none}
+.slot.yes h4{color:var(--note-ink)}
+.slot.no .paste{color:var(--note-2)}
+.paste{transition:opacity 180ms ease}
+.pre .paste,.paste.empty{opacity:0}
+
+/* cat that looks over an edge */
+.perch{position:absolute;bottom:100%;width:var(--cw);pointer-events:none}
+.perch .clip{overflow:hidden;padding-top:6px}
+.perch .head{transform:translateY(0);transition:transform 520ms var(--snap)}
+.perch .paws{position:absolute;left:0;width:100%;top:100%;margin-top:calc(var(--cw)*-.105);transition:transform 260ms var(--ease-out),opacity 120ms ease}
+.perch.gone .head{transform:translateY(104%);transition:transform 220ms var(--ease-in-out)}
+.perch.gone .paws{opacity:0;transform:translateY(-35%)}
+.pre .note .perch .head{transform:translateY(104%)}.pre .note .perch .paws{opacity:0}
+.note>.perch{--cw:clamp(120px,10.6vw,152px);right:22px}
+.browser>.perch{--cw:76px;right:8px}
+.eyes{transition:transform 140ms ease-out}
+.blink{transform-box:fill-box;transform-origin:50% 50%;animation:blink 5.2s infinite}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.08)}}
+
+/* keys */
+.keys{grid-column:1/-1;justify-self:center;position:relative;z-index:4;margin-top:-34px;display:flex;gap:10px;padding:6px;border-radius:24px}
+.key{position:relative;width:88px;height:84px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 35px/1 Gabarito,Figtree,sans-serif;color:#2b1238;background:linear-gradient(#f6eeff,#dccbff);box-shadow:inset 0 2px 0 #fff,inset 0 -2px 3px rgba(97,50,140,.12),0 8px 0 #9c80dd,0 9px 1px rgba(62,10,90,.35),0 24px 30px -4px rgba(62,10,90,.5);transition:transform 130ms var(--ease-out),box-shadow 130ms var(--ease-out)}
+.key svg{width:36px;height:36px}
+.key em{font:700 15px/1 Figtree,sans-serif}
+.key small{font:700 22px/1 Gabarito,Figtree,sans-serif}
+.key.t{background:linear-gradient(#fff04f,#ffd21a);box-shadow:inset 0 2px 0 #fffbc4,inset 0 -2px 3px rgba(150,90,0,.18),0 8px 0 #cf9100,0 9px 1px rgba(62,10,90,.35),0 24px 30px -4px rgba(62,10,90,.5)}
+.keys .key.down,.keys:active .key{transform:translateY(7px);box-shadow:inset 0 2px 0 #fff,0 1px 0 #c5abe0,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
+.keys .key.t.down,.keys:active .key.t{box-shadow:inset 0 2px 0 #fffbc4,0 1px 0 #cf9100,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
+.turn{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:-52px;font-weight:600;font-size:17px}
+.turn span{max-width:26em}
+.replay{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:.22em;transition:transform 160ms var(--ease-out)}
+.replay:active{transform:scale(.97)}
+.replay svg{flex:none;width:18px;height:18px}
+
+/* things that fly */
+.fly{position:absolute;left:0;top:0;z-index:6;pointer-events:none;will-change:transform}
+.sheet{position:relative;padding:14px 16px;border-radius:14px;background:var(--win);color:var(--note-ink);box-shadow:0 2px 3px rgba(62,10,90,.2),0 34px 50px -10px rgba(62,10,90,.55)}
+.sheet .snip{max-width:none}
+.sheet .on{transition:none}
+.sheet .perch{--cw:128px;left:50%;margin-left:-64px}
+.strip{position:absolute;left:0;top:0;z-index:7;border-radius:5px;pointer-events:none}
+.cursor{position:absolute;left:0;top:0;z-index:8;width:30px;pointer-events:none;opacity:0;filter:drop-shadow(0 3px 4px rgba(43,18,56,.45))}
+
+/* ---------- comments ---------- */
+.yt{background:var(--yellow);color:var(--on-yellow);padding-block:clamp(80px,8.5vw,124px)}
+.yt .top{display:grid;gap:20px}
+.yt .top h2{max-width:11em}
+.yt .top p{font-size:20px;color:var(--on-yellow);font-weight:500;text-wrap:pretty}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,3.6vw,52px);align-items:start;margin-top:clamp(48px,6vw,84px)}
+.pair figure{display:flex;flex-direction:column}.pair .leaf{flex:1}
+.pair figcaption{font:700 21px/1.2 Gabarito,Figtree,sans-serif;margin-bottom:14px}
+.leaf{position:relative;background:var(--win);color:var(--note-ink);border-radius:20px;box-shadow:0 2px 2px rgba(90,55,0,.12),0 40px 70px -22px rgba(90,55,0,.5)}
+.mess{padding:clamp(18px,2.6vw,38px);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;font-size:19px;line-height:1.42}
+.mess>*{align-self:center}
+.mess .big{white-space:nowrap;font:700 clamp(30px,2.9vw,42px)/1.12 Figtree,sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.mess .em,.tidy .em{font-size:1.1em;line-height:1.45}
+.flag{color:var(--flag);font-weight:700;font-size:16px;line-height:1.2;display:flex;align-items:center;gap:9px}
+.flag::before{content:"";width:clamp(12px,3vw,42px);height:2px;border-radius:2px;background:currentColor;flex:none}
+.flag.tall::before{width:10px;height:56px;background:none;border:2px solid;border-left:0;border-radius:0 7px 7px 0}
+.tidy{padding:clamp(18px,2.6vw,38px);font-size:21px;line-height:1.5}
+.tidy .meta{font-size:13px;line-height:1.35}
+.tidy .meta b{font-weight:700}
+.tidy .meta+p{margin-top:5px}
+.tidy .perch{--cw:clamp(130px,12vw,172px);right:34px}
+.good figcaption{max-width:9em}
+
+/* ---------- how ---------- */
+.how{padding-block:clamp(80px,8.5vw,124px)}
+.steps{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:48px clamp(28px,4vw,64px);margin-top:clamp(32px,4vw,56px)}
+.word{font-size:clamp(50px,6.4vw,92px);height:1.4em;display:flex;align-items:center;gap:.16em;white-space:nowrap}
+.word .m{background:var(--hl-p);color:var(--mark-ink);padding:.03em .13em .1em;margin-left:-.06em;border-radius:.14em}
+.word .k{font-size:.56em;width:1.62em;height:1.62em;border-radius:.4em;display:grid;place-items:center;letter-spacing:0;color:#2b1238;background:linear-gradient(#fff04f,#ffd21a);box-shadow:inset 0 2px 0 #fffbc4,0 6px 0 #cf9100,0 16px 20px -4px rgba(62,10,90,.35);translate:0 -3px}
+.word .k svg{width:.95em;height:.95em}
+.word .k+.k{margin-left:.02em}
+.word .n{background:var(--win);color:var(--note-ink);padding:.12em .32em .18em;margin-left:-.04em;border-radius:.2em;box-shadow:0 0 0 1px var(--win-line),0 22px 34px -12px rgba(62,10,90,.38)}
+.word .n span{background:var(--hl-p);color:var(--mark-ink);border-radius:.14em;padding:0 .1em .05em}
+.steps p:not(.word){margin-top:14px;max-width:21em;color:var(--ink-2);text-wrap:pretty}
+.steps a{color:var(--ink);font-weight:600}
+
+/* ---------- settings ---------- */
+.set{background:var(--violet);color:var(--on-violet);overflow:clip}
+.set .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:40px clamp(32px,6vw,96px);align-items:center}
+.set .txt{padding-block:clamp(84px,9vw,130px)}
+.set .txt p{font-size:20px;margin-top:26px;color:var(--on-violet-2);max-width:26em;text-wrap:pretty}
+.set :focus-visible{outline-color:#fff}
+.shot{align-self:end;margin-top:clamp(60px,7vw,100px);background:var(--win-bar);border-radius:20px 20px 0 0;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 -10px 90px -10px rgba(18,4,60,.7)}
+.shot .lights{padding:14px 16px}
+.shot img{width:100%;height:auto}
+
+/* ---------- questions ---------- */
+.ask{padding-block:clamp(80px,8.5vw,124px) clamp(170px,17vw,230px)}
+.ask .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:56px clamp(32px,6vw,96px);align-items:start}
+.ask h2{font-size:clamp(38px,4.8vw,68px)}
+.ask .priv p{font-size:20px;margin-top:26px;color:var(--ink-2);max-width:25em;text-wrap:pretty}
+.ask .priv a{color:var(--ink)}
+details{border-bottom:1.5px solid var(--line)}
+details:first-of-type{border-top:1.5px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 2px;font:700 21px/1.25 Gabarito,Figtree,sans-serif}
+summary::-webkit-details-marker{display:none}
+summary svg{width:20px;height:20px;flex:none;transition:transform 220ms var(--ease-out)}
+details[open] summary svg{transform:rotate(45deg)}
+details p{padding:0 40px 22px 2px;color:var(--ink-2);text-wrap:pretty}
+
+footer{background:var(--hero);position:relative}
+footer .wrap{padding-block:clamp(70px,7vw,104px) 52px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:22px 40px;position:relative}
+footer .perch{--cw:clamp(170px,19vw,260px);left:var(--gut)}
+.end{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:22px 40px;padding-bottom:clamp(40px,5vw,72px)}
+footer ul{display:flex;flex-wrap:wrap;gap:6px 30px;font-weight:600}
+footer li a{display:inline-block;padding:8px 0}
+footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
+
+/* ---------- smaller screens ---------- */
+@media (max-width:1240px) and (min-width:921px){
+  .side{display:none}.nmain{grid-template-columns:minmax(0,1fr)}
+  .snip{font-size:19px}.lead{font-size:18px}.get{padding-right:134px}span.cta{white-space:normal;font-size:20px}.page{padding-bottom:44px}
+  .note>.perch{--cw:112px;right:10px}
+  .keys{gap:6px}.key{width:70px;height:68px;border-radius:16px;font-size:27px}.key svg{width:27px;height:27px}.key small{font-size:17px}.flag{max-width:128px}.flag::before{width:14px}.yt .top p{max-width:30em}.turn{margin-top:-46px;line-height:1.3}.turn span{max-width:13em}
+}
+@media (max-width:920px){
+  body{font-size:17px}
+  .hero .wrap{display:flex;flex-direction:column;min-height:0;padding-bottom:34px}
+  .nav{height:54px;flex:none}.nav ul{display:none}.brand{font-size:18px}.brand img{width:32px;height:32px}
+  h1{font-size:clamp(35px,11.1vw,72px);padding-top:4px}h1 br,.m-only{display:inline}
+  .lead{font-size:16.5px;line-height:1.38;margin-top:10px}
+  .stage{display:block;margin-top:14px;padding-bottom:0}
+  .get{padding:0;margin-top:10px}.get .fine{display:none}
+  a.cta{width:100%}span.cta{font-size:18px;white-space:normal}
+  .win,.win>.in{border-radius:15px}
+  .tabs,.pic,.nbar .tools,.side,.bar>svg{display:none}
+  .bar{height:38px;padding:0 10px}.url{height:25px;font-size:12.5px;padding:0 11px}
+  .catbtn{width:34px;height:34px}.catbtn img{width:25px;height:25px}
+  .lights{gap:6px}.lights i{width:10px;height:10px}
+  .body{padding:11px 16px 0}.body h3{font-size:19px;margin-bottom:4px}
+  .snip{font-size:clamp(14.5px,4.1vw,20px);line-height:1.5;max-width:none}
+  .pens{padding:5px 16px 7px;font-size:13.5px;gap:1px}.pens i{width:20px;height:20px;border-radius:7px}
+  .note{margin-top:70px}
+  .nbar{height:34px;padding:0 16px;gap:12px}.nbar strong{font-size:13.5px}
+  .nmain{grid-template-columns:minmax(0,1fr)}
+  .page{padding:0 16px 13px}.page h3{display:none}
+  .slot{margin-top:9px}.slot h4{font-size:13.5px;margin-bottom:1px}
+  .note>.perch{--cw:78px;right:14px}
+  .browser>.perch{--cw:54px;right:6px}.sheet .perch{--cw:92px;margin-left:-46px}
+  .keys{position:absolute;margin:0;top:var(--ky,176px);left:12px;gap:7px;padding:4px}
+  .key{width:60px;height:50px;border-radius:14px;font-size:21px;gap:1px}.key em{font-size:12px}.key svg{width:22px;height:22px}.key small{font-size:15px}
+  .turn{margin-top:10px;font-size:15px;gap:10px;line-height:1.3}
+  .cursor{width:24px}
+  .yt .top,.pair,.steps,.set .wrap,.ask .wrap{grid-template-columns:minmax(0,1fr)}
+  .pair{gap:120px}
+  .mess{column-gap:10px;font-size:17px}.flag{font-size:14px;max-width:112px;gap:6px}
+  .mess .big{font-size:clamp(27px,8.6vw,60px)}
+  .tidy{padding:22px 20px 24px;font-size:17px}.tidy .perch{right:18px}
+  .steps{gap:40px}
+  .set .txt{padding-bottom:0}.shot{margin-top:8px}
+  footer ul{gap:4px 26px}
+}
+@media (max-width:350px){.note>.perch{--cw:60px;right:8px}.tidy .perch{--cw:132px;right:10px}.good figcaption{max-width:6.5em}.pens span{display:none}.turn span{font-size:13.5px}.mess{grid-template-columns:minmax(0,1fr)}.flag{max-width:none;margin-bottom:8px}.flag.tall::before{width:20px;height:2px;border:0;background:currentColor}}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .blink{animation:none}
+  .win,.perch .head,.perch .paws,.key,.pens i,summary svg,.eyes{transition:none}
+}
 </style>
 </head>
 <body>
-<main>
-<header>
-  <img src="img/icon.png" width="96" height="96" alt="">
-  <h1>Copy your highlights, colors included</h1>
-  <p class="lead">You highlight a web page, copy it into your notes, and the colors are gone. Highlight CopyCat brings them along.</p>
-  <!-- When the extension is published, replace this span with:
-  <a class="btn" href="https://chromewebstore.google.com/detail/hbopnppfmhbfecbkkggjnlannikdjfjm">Add to Chrome</a> -->
-  <span class="btn soon">Coming soon to the Chrome Web Store</span>
-  <p class="under">Free. For Chrome 137 or later on a computer. No account, no ads, no tracking.<br>To copy colors, you also need Multi Find, Multi Highlight or Super Simple Highlighter.</p>
+<a class="skip" href="#main">Skip to the page</a>
+
+<!-- Cat parts, drawn from the coordinates of the app icon -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="fur" gradientUnits="userSpaceOnUse" x1="400" y1="110" x2="580" y2="640"><stop stop-color="#ffc974"/><stop offset="1" stop-color="#ff963a"/></linearGradient>
+    <linearGradient id="milk" x1=".4" y1="0" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe9cf"/></linearGradient>
+    <path id="hd" d="M490 150C690 150 804 268 804 408C804 576 660 640 490 640C320 640 176 576 176 408C176 268 290 150 490 150Z"/>
+    <clipPath id="hc"><use href="#hd"/></clipPath>
+    <rect id="pw" x="-66" y="-72" width="132" height="144" rx="64"/>
+    <clipPath id="pc"><use href="#pw"/></clipPath>
+    <g id="ear">
+      <path d="M238 300L248 118L420 200Z" fill="url(#fur)" stroke="url(#fur)" stroke-width="60" stroke-linejoin="round"/>
+      <path d="M268 270L275 165L376 215Z" fill="#ff8e93" stroke="#ff8e93" stroke-width="28" stroke-linejoin="round"/>
+    </g>
+    <g id="paw">
+      <use href="#pw" fill="url(#milk)"/>
+      <path d="M-20 34V54M20 34V54" stroke="#d98a50" stroke-opacity=".85" stroke-width="10" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <symbol id="cat" viewBox="160 72 660 576">
+    <use href="#ear"/><use href="#ear" transform="translate(980 0) scale(-1 1)"/>
+    <use href="#hd" fill="url(#fur)"/>
+    <g clip-path="url(#hc)">
+      <g fill="none" stroke="#e8741f" stroke-opacity=".9" stroke-linecap="round"><path d="M490 130V262" stroke-width="42"/><path d="M410 130C410 170 412 200 420 230M570 130C570 170 568 200 560 230" stroke-width="36"/></g>
+      <ellipse cx="490" cy="566" rx="175" ry="125" fill="url(#milk)"/>
+    </g>
+    <ellipse cx="288" cy="482" rx="46" ry="29" fill="#ff6b6b" fill-opacity=".55"/><ellipse cx="692" cy="482" rx="46" ry="29" fill="#ff6b6b" fill-opacity=".55"/>
+    <ellipse cx="490" cy="468" rx="29" ry="20" fill="#f2606e"/>
+    <path d="M428 506C434 550 486 550 490 504C494 550 546 550 552 506" fill="none" stroke="#4a2418" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="paws" viewBox="160 570 660 160"><use href="#paw" transform="translate(300 650)"/><use href="#paw" transform="translate(680 650)"/></symbol>
+  <symbol id="open" viewBox="160 72 660 576"><g fill="#4a2418"><ellipse cx="340" cy="390" rx="39" ry="49"/><ellipse cx="640" cy="390" rx="39" ry="49"/></g><g fill="#fff"><ellipse cx="354" cy="366" rx="15" ry="17"/><ellipse cx="654" cy="366" rx="15" ry="17"/><circle cx="326" cy="414" r="7.5" opacity=".85"/><circle cx="626" cy="414" r="7.5" opacity=".85"/></g></symbol>
+  <symbol id="happy" viewBox="160 72 660 576"><path d="M298 408C310 358 370 358 382 408M598 408C610 358 670 358 682 408" fill="none" stroke="#4a2418" stroke-width="20" stroke-linecap="round"/></symbol>
+  <symbol id="asleep" viewBox="160 72 660 576"><path d="M298 388C310 432 370 432 382 388M598 388C610 432 670 432 682 388" fill="none" stroke="#4a2418" stroke-width="20" stroke-linecap="round"/></symbol>
+  <symbol id="cmd" viewBox="0 0 24 24"><path d="M9 9V6.2A2.8 2.8 0 1 0 6.2 9H17.800A2.8 2.8 0 1 0 15 6.200V17.800A2.8 2.8 0 1 0 17.800 15H6.200A2.8 2.8 0 1 0 9 17.800Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="hero">
+  <div class="wrap">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="./"><img src="img/icon.webp" alt="" width="38" height="38">Highlight CopyCat</a>
+      <ul><li><a href="#comments">YouTube comments</a></li><li><a href="#how">How to use</a></li><li><a href="#questions">Questions</a></li></ul>
+    </nav>
+
+    <h1>Copy highlights. <br>Keep the colors.</h1>
+    <p class="lead">Highlight colors get lost when you paste into OneNote or another note app. This free Chrome extension brings them along<span class="m-only">, from the highlighter you already use</span>.</p>
+    <div class="get">
+      <!-- MAIN BUTTON (used twice on this page). When the extension is in the store, replace each <span class="cta">…</span> with:
+           <a class="cta" href="https://chromewebstore.google.com/detail/hbopnppfmhbfecbkkggjnlannikdjfjm">Add to Chrome</a> -->
+      <span class="cta">Coming soon to the Chrome Web Store</span>
+      <p class="fine">Works with <a href="#how">the highlighter you already use</a>: Liner, Web Highlights, Obsidian Web Clipper and more.</p>
+    </div>
+
+    <section class="stage" id="stage" aria-label="Demonstration: highlighted text copied from a web page into a note">
+      <div class="win browser" id="browser">
+        <div class="perch gone" aria-hidden="true"><div class="clip"><div class="head"><svg viewBox="0 0 660 576"><use href="#cat"/><use href="#open"/></svg></div></div><svg class="paws" viewBox="0 0 660 160"><use href="#paws"/></svg></div>
+        <div class="in">
+          <div class="tabs" aria-hidden="true"><span class="lights"><i></i><i></i><i></i></span><span class="tab"><svg viewBox="0 0 16 16"><circle cx="8" cy="7" r="6" fill="#ff7a8e"/><path d="M4 11v3M8 12v3M12 11v3" stroke="#ff7a8e" stroke-width="2.400" stroke-linecap="round"/></svg>Three hearts, blue blood</span></div>
+          <div class="bar">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.500M14.500 2.500v3.500H11"/></svg>
+            <span class="url" aria-hidden="true">sea-stories.example/octopus</span>
+            <button class="catbtn needs-js" id="catbtn" type="button" role="switch" aria-checked="true" aria-label="Highlight CopyCat" title="Turn Highlight CopyCat on or off"><img src="img/icon.webp" alt="" width="28" height="28"><b aria-hidden="true">OFF</b></button>
+          </div>
+          <div class="art">
+            <div class="pic" aria-hidden="true">
+              <svg viewBox="0 0 620 138" preserveAspectRatio="xMidYMid slice">
+                <defs><linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e6defc"/><stop offset="1" stop-color="#d8ccf8"/></linearGradient><linearGradient id="oct" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f3b3a4"/><stop offset="1" stop-color="#e59aae"/></linearGradient></defs>
+                <rect width="620" height="138" fill="url(#sea)"/>
+                <path d="M0 0H120L30 138H0ZM210 0H290L190 138H90ZM420 0H470L400 138H330Z" fill="#fff" opacity=".07"/>
+                <path d="M0 138V120C60 104 120 122 190 116S330 100 420 114S560 104 620 116V138Z" fill="#c3b3ee"/>
+                <g fill="none" stroke="#a9cfc6" stroke-width="9" stroke-linecap="round"><path transform="translate(46)" d="M68 128C60 104 80 94 68 66"/><path transform="translate(46)" d="M90 128C98 112 84 102 94 88"/><path transform="translate(-70)" d="M560 128C550 102 572 92 558 60"/><path transform="translate(-70)" d="M582 128C590 110 576 100 586 82"/></g>
+                <g fill="none" stroke="url(#oct)" stroke-width="17" stroke-linecap="round">
+                  <path d="M276 84C240 92 232 118 196 112C176 108 176 88 192 88"/><path d="M286 92C264 112 252 128 222 128"/><path d="M298 96C292 114 284 124 268 130"/><path d="M310.500 96C312 112 310 120 312 131"/><path d="M324 96C330 114 338 124 354 130"/><path d="M336 92C358 112 370 128 400 128"/><path d="M346 84C382 92 392 118 428 110C448 104 446 84 430 86"/>
+                </g>
+                <path d="M311 8C352 8 372 36 366 62C362 82 350 100 311 100S260 82 256 62C250 36 270 8 311 8Z" fill="url(#oct)"/>
+                <ellipse cx="288" cy="28" rx="13" ry="7" fill="#fff" opacity=".35" transform="rotate(-32 288 28)"/>
+                <circle cx="292" cy="64" r="7.500" fill="#3b1550"/><circle cx="330" cy="64" r="7.500" fill="#3b1550"/><circle cx="294.500" cy="61" r="2.600" fill="#fff"/><circle cx="332.500" cy="61" r="2.600" fill="#fff"/>
+                <path d="M304 74q7 6 14 0" fill="none" stroke="#3b1550" stroke-width="3" stroke-linecap="round"/>
+                <g fill="#fff"><path d="M130 40q14-12 28 0q-14 12-28 0ZM126 32l9 8-9 8Z"/><path transform="translate(2 8)" d="M462 32q11-9 22 0q-11 9-22 0ZM487 26l-7 6 7 6Z" fill="#fff"/></g>
+                <g fill="none" stroke="#fff" stroke-width="2" opacity=".5"><circle cx="396" cy="30" r="5"/><circle cx="408" cy="16" r="3"/><circle cx="226" cy="52" r="4"/></g>
+              </svg>
+            </div>
+            <div class="body">
+              <h3>Three hearts, blue blood</h3>
+              <div class="snip" id="src">An octopus has <mark class="y">three hearts.</mark> Two pump blood <mark class="p">to the gills,</mark> and the third sends it around the body. The blood itself <mark class="g">is blue.</mark></div>
+            </div>
+            <div class="pens needs-js" role="radiogroup" aria-label="Highlighter color">
+              <span aria-hidden="true">Your highlighter</span>
+              <label class="y"><input type="radio" name="pen" value="y" aria-label="Yellow"><i></i></label>
+              <label class="p"><input type="radio" name="pen" value="p" aria-label="Pink"><i></i></label>
+              <label class="g"><input type="radio" name="pen" value="g" aria-label="Green"><i></i></label>
+              <label class="v"><input type="radio" name="pen" value="v" aria-label="Violet" checked><i></i></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="win note" id="note">
+        <div class="perch" aria-hidden="true"><div class="clip"><div class="head"><svg viewBox="0 0 660 576"><use href="#cat"/><g class="eyes" id="eyes"><use class="blink" href="#open"/></g></svg></div></div><svg class="paws" viewBox="0 0 660 160"><use href="#paws"/></svg></div>
+        <div class="in">
+          <div class="nbar"><strong>My notes</strong>
+            <span class="tools" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"><path d="M6 3.500h4.500a3.100 3.100 0 0 1 0 6.300H6zM6 9.800h5.300a3.300 3.300 0 0 1 0 6.700H6z"/></svg>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.500 3.500H15M5 16.500h6.500M12 3.500l-4 13"/></svg>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5.500 3.500v5.500a4.500 4.500 0 0 0 9 0V3.500M5 17h10"/></svg>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 5h9M8 10h9M8 15h9M3.500 5h.1M3.500 10h.1M3.500 15h.1"/></svg>
+            </span></div>
+          <div class="nmain">
+            <ul class="side" aria-hidden="true"><li>Inbox</li><li class="cur">Sea animals</li><li>Lectures</li><li>Recipes</li><li>Trip ideas</li></ul>
+            <div class="page">
+              <h3>Sea animals</h3>
+              <div class="slot no" id="no"><h4>Normal copy: colors lost</h4>
+                <div class="snip paste">An octopus has three hearts. Two pump blood to the gills, and the third sends it around the body. The blood itself is blue.</div></div>
+              <div class="slot yes" id="yes"><h4><img src="img/icon.webp" alt="" width="20" height="20">With CopyCat: colors kept</h4>
+                <div class="snip paste">An octopus has <mark class="y">three hearts.</mark> Two pump blood <mark class="p">to the gills,</mark> and the third sends it around the body. The blood itself <mark class="g">is blue.</mark></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="keys needs-js" id="keys" type="button" aria-label="Copy the text into the note"><span class="key" id="mod"><small>Ctrl</small></span><span class="key t" data-k="C">C<em>Copy</em></span><span class="key t" data-k="V">V<em>Paste</em></span></button>
+
+      <div class="turn needs-js"><span>Your turn: highlight some words, then press the keys.</span>
+        <button class="replay" id="replay" type="button"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.500M5.500 2.500v3.500H9"/></svg>Replay</button></div>
+      <p class="vh" role="status" id="say"></p>
+      <svg class="cursor" id="cursor" viewBox="0 0 24 28" aria-hidden="true"><path d="M3 2v20l5.300-4.800L11.800 25l4-1.800-3.500-7.500 7.200-.5z" fill="#1c0b28" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg>
+    </section>
+  </div>
 </header>
 
-<section class="demo" aria-label="Demonstration">
-  <div class="pair">
-    <div class="paper"><b>Web page</b><div><h3>How memory works</h3><p>We forget most new facts within a day. <mark>Spaced repetition</mark> slows this down: review a fact just before you would forget it. <mark class="g">Sleep</mark> then helps the brain keep it.</p></div></div>
-    <div class="paper notes"><b>Your notes</b><div><h3>How memory works</h3><p>We forget most new facts within a day. <mark>Spaced repetition</mark> slows this down: review a fact just before you would forget it. <mark class="g">Sleep</mark> then helps the brain keep it.</p></div></div>
-  </div>
-  <label class="sw"><input type="checkbox" role="switch" id="cat" checked> Highlight CopyCat</label>
-  <p class="cap" aria-live="polite"><span class="off">Off: the text arrives without its colors</span><span class="on">On: the colors arrive with the text</span></p>
-</section>
+<main id="main">
+  <section class="yt" id="comments" aria-labelledby="h-yt">
+    <div class="wrap">
+      <div class="top"><h2 id="h-yt">YouTube comments, tidied on the way</h2><p>The same comment, pasted into OneNote. You do not need a highlighter for this one.</p></div>
+      <div class="pair">
+        <figure><figcaption>Normal copy</figcaption>
+          <div class="leaf mess">
+            <p class="big">@curious-cat</p><span class="flag">Huge name</span>
+            <p>2 months ago</p><span></span>
+            <p>This lecture was really helpful. I watched it twice. Looking forward to the next one!</p><span class="flag">Lines run together</span>
+            <p class="em">😀<br>👍</p><span class="flag tall">Emoji on separate lines</span>
+            <p>Reply</p><span class="flag">Not part of the comment</span>
+          </div></figure>
+        <figure class="good"><figcaption>With CopyCat</figcaption>
+          <div class="leaf tidy">
+            <div class="perch" aria-hidden="true"><div class="clip"><div class="head"><svg viewBox="0 0 660 576"><use href="#cat"/><use href="#happy"/></svg></div></div><svg class="paws" viewBox="0 0 660 160"><use href="#paws"/></svg></div>
+            <p class="meta"><b>@curious-cat</b><br>2 months ago</p>
+            <p>This lecture was really helpful.<br>I watched it twice.<br>Looking forward to the next one! <span class="em">😀👍</span></p>
+          </div></figure>
+      </div>
+    </div>
+  </section>
 
-<h2>Copy and paste the way you always do</h2>
-<div class="cols">
-  <div><h3>Your colors come along</h3><p class="mut">It works with highlights from <a href="https://chromewebstore.google.com/detail/dffaiikpbncahnghlfnkhagffaemhgfo">Multi Find</a>, <a href="https://chromewebstore.google.com/detail/multi-highlight/ghinpogonpmlphfkmnjfapdaoaainejn">Multi Highlight</a> and <a href="https://chromewebstore.google.com/detail/super-simple-highlighter/hhlhjgianpocpoppaiihmlpgcoehlhio">Super Simple Highlighter</a>.</p></div>
-  <div><h3>Nothing new to learn</h3><p class="mut">Use the same shortcut or the right-click menu. Links, tables and fonts are copied by Chrome, as before.</p></div>
-  <div><h3>The page stays as it was</h3><p class="mut">It adjusts the selected text only for the moment of the copy, then puts everything back.</p></div>
-</div>
+  <section class="how" id="how" aria-labelledby="h-how">
+    <div class="wrap">
+      <h2 id="h-how">Nothing new to learn</h2>
+      <ol class="steps">
+        <li><p class="word"><span class="m">Highlight</span></p><p>Use the highlighter you have. These work: <a href="https://chromewebstore.google.com/detail/liner-ai-copilot-summariz/bmhcbmnbenmcecpmpepghooflbehcack">Liner</a>, <a href="https://chromewebstore.google.com/detail/web-highlights-pdf-web-hi/hldjnlbobkdkghfidgoecgmklcemanhm">Web Highlights</a>, <a href="https://chromewebstore.google.com/detail/obsidian-web-clipper/cnjifjpddelmedmihgijeibhnjfabmlf">Obsidian Web Clipper</a>, <a href="https://chromewebstore.google.com/detail/super-simple-highlighter/hhlhjgianpocpoppaiihmlpgcoehlhio">Super Simple Highlighter</a>, <a href="https://chromewebstore.google.com/detail/multi-highlight/ghinpogonpmlphfkmnjfapdaoaainejn">Multi Highlight</a> and <a href="https://chromewebstore.google.com/detail/dffaiikpbncahnghlfnkhagffaemhgfo">Multi Find</a>.</p></li>
+        <li><p class="word">Copy <span class="k" aria-hidden="true">C</span></p><p>Select the text and press the usual <span class="combo">Ctrl+C, or ⌘C on a Mac</span>.</p></li>
+        <li><p class="word">Paste <span class="k" aria-hidden="true">V</span></p><p>Paste into OneNote or another note app. The colors are there.</p></li>
+      </ol>
+    </div>
+  </section>
 
-<h2>YouTube comments that stay readable</h2>
-<div class="pair">
-  <div class="paper"><b>Normal copy</b><div class="yt"><div class="big">@curious-cat</div><small>2 months ago</small>This lecture was really helpful. Looking forward to the next one!<br>😄<br>👍<br>Reply</div></div>
-  <div class="paper good"><b>With Highlight CopyCat</b><div class="yt"><small>@curious-cat</small><small>2 months ago</small>This lecture was really helpful.<br>Looking forward to the next one! 😄👍</div></div>
-</div>
-<p class="cap" style="margin-top:12px">An example of a comment pasted into OneNote.</p>
-<p style="margin-top:18px">Line breaks stay, emoji stay in the line, names stay small, and the word “Reply” is left out. This works without any highlights. If another site loses its line breaks too, add it in the settings.</p>
+  <section class="set" aria-labelledby="h-set">
+    <div class="wrap">
+      <div class="txt"><h2 id="h-set">Works right away. Adjust it if you like.</h2><p>Choose how big names and comments should be, and whether to keep, shrink or leave out profile pictures. The settings speak 11 languages.</p></div>
+      <div class="shot"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="img/settings-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/settings-light.webp" width="1440" height="1330" alt="The settings page, with an on and off switch, a language menu, text sizes for YouTube comments, and an example of the pasted result."></picture></div>
+    </div>
+  </section>
 
-<h2>Make it fit your notes</h2>
-<figure>
-  <picture><source media="(prefers-color-scheme:dark)" srcset="img/settings-dark.webp"><img class="shot" loading="lazy" src="img/settings-light.webp" width="1440" height="1330" alt="The settings page: text sizes for YouTube comments, a switch for the Reply button text, the profile picture, and an example of the pasted result"></picture>
-  <figcaption>The settings page shows an example of the result while you change it.</figcaption>
-</figure>
-<p style="margin-top:18px">Choose the text sizes, and keep, shrink or leave out profile pictures. The settings come in 11 languages and start in the language of your Chrome.</p>
-
-<h2>Getting started</h2>
-<ol>
-  <li>Install Highlight CopyCat from the Chrome Web Store once it is available there.</li>
-  <li>Highlight a page with one of the three extensions above. For YouTube comments you can skip this step.</li>
-  <li>Select the text, copy it, and paste it into your notes.</li>
-</ol>
-<p>Click the cat in the toolbar to turn it off or on. If you do not see the cat, click the puzzle piece in the toolbar and pin Highlight CopyCat. Right-click the cat and choose Options for the settings.</p>
-
-<h2>Good to know</h2>
-<p>Chrome will say that the extension can read and change data on all websites. It needs this because you can copy from any page. It looks at your selection only when you copy, keeps none of it, and sends nothing anywhere. The <a href="privacy/">privacy policy</a> has the details.</p>
-<p>It does not make highlights itself. Emoji that belong to a single YouTube channel are copied as pictures. If a page has its own “Copy” button, that button works as before, without the colors. Highlight CopyCat is not affiliated with the makers of the products named here, and its source code is not public.</p>
+  <section class="ask" id="questions" aria-labelledby="h-priv">
+    <div class="wrap">
+      <div class="priv"><h2 id="h-priv">What you copy stays on your computer</h2><p>No account, no ads, no tracking. The extension sends nothing over the internet. Read the <a href="privacy/">privacy policy</a>.</p></div>
+      <div>
+        <h2 class="vh">Questions</h2>
+        <details open><summary>Does it make highlights?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>No. It copies the highlights another extension made. It is tested with Liner, Web Highlights, Obsidian Web Clipper, Super Simple Highlighter, Multi Highlight and Multi Find. For YouTube comments you need no highlighter.</p></details>
+        <details><summary>Where does it work?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>In Chrome 137 or later on a computer. It does not work on phones or tablets.</p></details>
+        <details><summary>How do I turn it off?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>Click the cat in the Chrome toolbar. Click it again to turn it back on. Right-click the cat and choose Options to open the settings.</p></details>
+        <details><summary>Why does Chrome say it can read all websites?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>Because you can copy from any page. It looks at your selection only when you copy, and keeps none of it.</p></details>
+        <details><summary>When do the colors not come along?<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><p>When you cut instead of copy, or when you use a “Copy” button that belongs to the page itself.</p></details>
+      </div>
+    </div>
+  </section>
 </main>
+
 <footer>
-  <a href="mailto:kdr@kdr.kr?subject=Highlight%20CopyCat">Report a problem</a>
-  <a href="privacy/">Privacy policy</a>
-  <a href="/projects/">All projects</a>
-  <a href="/">Kim Dongryeong</a>
+  <div class="wrap">
+    <div class="perch" aria-hidden="true"><div class="clip"><div class="head"><svg viewBox="0 0 660 576"><use href="#cat"/><use href="#asleep"/></svg></div></div><svg class="paws" viewBox="0 0 660 160"><use href="#paws"/></svg></div>
+    <div class="end"><h2>Bring your colors along</h2><span class="cta">Coming soon to the Chrome Web Store</span></div>
+    <span class="brand">Highlight CopyCat</span>
+    <ul><li><a href="mailto:kdr@kdr.kr">Report a problem</a></li><li><a href="privacy/">Privacy policy</a></li><li><a href="/projects/">All projects</a></li><li><a href="/">Kim Dongryeong</a></li></ul>
+    <p class="legal">Highlight CopyCat is independent. It is not affiliated with the makers of the products named on this page.</p>
+  </div>
 </footer>
+
 <script>
-// Shows the difference once: off at first, then on. The visitor can use the switch at any time.
-const cat=document.getElementById("cat");
-if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
-  cat.checked=false;
-  const timer=setTimeout(()=>{cat.checked=true},2200);
-  cat.addEventListener("change",()=>clearTimeout(timer));
-}
+(() => {
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  const stage = $('stage'), src = $('src'), keys = $('keys'), catbtn = $('catbtn'), cursor = $('cursor');
+  const no = $('no').querySelector('.paste'), yes = $('yes').querySelector('.paste');
+  const deskCat = $('browser').querySelector('.perch'), noteCat = $('note').querySelector('.perch');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const OUT = 'cubic-bezier(.23,1,.32,1)', INOUT = 'cubic-bezier(.77,0,.175,1)';
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  if (mac) $('mod').innerHTML = '<svg aria-hidden="true"><use href="#cmd"/></svg>';
+
+  /* The text as words, each with a color or none. */
+  const START = [];
+  src.childNodes.forEach(n => n.textContent.trim().split(/\s+/).forEach(t => START.push([t, n.className || ''])));
+  let words = START.map(w => w.slice());
+  function build(el, live) {
+    el.textContent = '';
+    words.forEach(([t], i) => {
+      if (i) el.append(Object.assign(document.createElement('span'), { className: 's', textContent: ' ' }));
+      const w = Object.assign(document.createElement('span'), { className: 'w', textContent: t });
+      if (live) { w.dataset.i = i; w.setAttribute('role', 'button'); w.tabIndex = i ? -1 : 0; }
+      el.append(w);
+    });
+    color(el);
+  }
+  const NAMES = { y: 'yellow', p: 'pink', g: 'green', v: 'violet' };
+  function color(el) {
+    const kids = el.querySelectorAll('.w,.s');
+    words.forEach(([t, c], i) => {
+      const w = kids[i * 2], before = i && words[i - 1][1] === c, after = i < words.length - 1 && words[i + 1][1] === c;
+      w.className = 'w' + (c ? ' on ' + c + (before ? '' : ' first') + (after ? '' : ' last') : '');
+      if (w.dataset.i) { w.setAttribute('aria-pressed', !!c); w.setAttribute('aria-label', t + (c ? ', ' + NAMES[c] : '')); }
+      if (kids[i * 2 + 1]) kids[i * 2 + 1].className = 's' + (c && after ? ' on ' + c : '');
+    });
+  }
+  src.setAttribute('role', 'group');
+  src.setAttribute('aria-label', 'Article text. Use the arrow keys to move between words and Space to highlight one.');
+  src.classList.add('paint');
+  build(src, true); build(yes);
+
+  /* Small animation helpers. Every run has a number; starting a new run stops the old one. */
+  let run = 0; const live = new Set();
+  const STOP = {};
+  const wait = (ms, r) => new Promise((ok, no) => setTimeout(() => r === run ? ok() : no(STOP), ms));
+  const move = (el, frames, opts) => { const a = el.animate(frames, { fill: 'both', ...opts }); live.add(a); return a; };
+  function halt() {
+    run++; live.forEach(a => a.cancel()); live.clear();
+    stage.querySelectorAll('.fly,.strip,.sel').forEach(e => e.remove());
+    keys.querySelectorAll('.down').forEach(k => k.classList.remove('down')); catbtn.classList.remove('down'); deskCat.classList.add('gone'); cursor.style.opacity = 0;
+    root.classList.remove('pre');
+    return run;
+  }
+  const box = el => { const a = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: a.left - s.left, y: a.top - s.top, w: a.width, h: a.height }; };
+  const setCat = on => catbtn.setAttribute('aria-checked', on);
+  const isOn = () => catbtn.getAttribute('aria-checked') === 'true';
+
+  let at = { x: 0, y: 0 };
+  function point(x, y, ms) {
+    move(cursor, [{ transform: `translate(${at.x}px,${at.y}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: ms, easing: INOUT });
+    at = { x, y };
+  }
+  function lines() {
+    const base = src.getBoundingClientRect(), rows = [];
+    src.querySelectorAll('.w').forEach(w => {
+      const r = w.getBoundingClientRect(), y = Math.round(r.top - base.top), last = rows[rows.length - 1];
+      if (last && Math.abs(last.y - y) < 6) last.r = r.right - base.left; else rows.push({ y, l: r.left - base.left, r: r.right - base.left, h: r.height });
+    });
+    return rows;
+  }
+  function select(ms) {
+    src.querySelectorAll('.sel').forEach(e => e.remove());
+    const rows = lines();
+    rows.forEach((o, i) => {
+      const d = document.createElement('div'); d.className = 'sel';
+      d.style.cssText = `left:${o.l - 2}px;top:${o.y}px;width:${o.r - o.l + 4}px;height:${o.h}px`;
+      src.append(d);
+      if (ms) move(d, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: ms / rows.length, delay: i * ms / rows.length, easing: 'linear' });
+    });
+    return rows;
+  }
+  const deselect = () => src.querySelectorAll('.sel').forEach(d => { const a = move(d, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }); a.onfinish = () => d.remove(); });
+  async function press(l, r) {
+    const caps = [$('mod'), keys.querySelector(`[data-k=${l}]`)];
+    caps.forEach(k => k.classList.add('down')); await wait(200, r); caps.forEach(k => k.classList.remove('down'));
+  }
+
+  /* The copied text lifts off the page and lands in the note. Without the cat its colors come loose on the way. */
+  async function carry(withCat, r) {
+    const target = withCat ? yes : no, pad = 16, padY = 14, a = box(src), b = box(target), side = b.x > a.x + 200;
+    target.classList.add('empty');
+    const x = document.createElement('div'), y = document.createElement('div'), sheet = document.createElement('div'), text = document.createElement('div');
+    x.className = 'fly'; sheet.className = 'sheet'; text.className = 'snip'; text.style.width = a.w + 'px';
+    x.setAttribute('aria-hidden', 'true');
+    build(text); sheet.append(text); y.append(sheet); x.append(y); stage.append(x);
+    let rider;
+    if (withCat) { rider = noteCat.cloneNode(true); rider.classList.add('gone'); rider.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); sheet.append(rider); deskCat.classList.add('gone'); noteCat.classList.add('gone'); rider.offsetWidth; rider.classList.remove('gone'); }
+    const T = withCat ? 1150 : 950, x0 = a.x - pad, x1 = b.x - pad, y0 = a.y - padY, y1 = b.y - padY;
+    const top = side ? Math.min(y0, y1) - (withCat ? 46 : 70) : y0 - 14, k = b.w / a.w;
+    move(x, side ? [{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }]
+      : [{ transform: `translateX(${x0}px)`, easing: 'ease-out' }, { transform: `translateX(${x0 + 10}px)`, offset: .45, easing: 'ease-in-out' }, { transform: `translateX(${x1}px)` }], { duration: T, easing: 'cubic-bezier(.6,0,.2,1)' });
+    move(y, [{ transform: `translateY(${y0}px)`, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: `translateY(${top}px)`, offset: .42, easing: 'cubic-bezier(.6,0,.2,1)' }, { transform: `translateY(${y1}px)` }], { duration: T });
+    const flight = move(sheet, [{ transform: 'none' }, { transform: `rotate(${side ? -4 : -2}deg) scale(${side ? 1.05 : 1.02})`, offset: .3 }, { transform: `rotate(${side ? 3 : 1.500}deg) scale(1.03)`, offset: .68 }, { transform: `scale(${Math.min(1, k)})` }], { duration: T, easing: 'ease-in-out' });
+    if (!withCat) setTimeout(() => { if (r === run) spill(text); }, T * .36);
+    await wait(T - 150, r); press('V', r).catch(() => {});
+    await wait(150, r);
+    if (withCat) build(yes); else no.textContent = words.map(w => w[0]).join(' ');
+    target.classList.remove('empty');
+    if (withCat) {
+      rider.classList.add('gone'); noteCat.classList.remove('gone');
+    }
+    sheet.style.boxShadow = 'none'; sheet.style.background = 'transparent';
+    move(x, [{ transform: `translateX(${x1}px)`, opacity: 1 }, { transform: `translateX(${x1}px)`, opacity: 0 }], { duration: 220, easing: 'ease' }).onfinish = () => x.remove();
+  }
+  function spill(text) {
+    const floor = stage.clientHeight - 30;
+    let n = 0;
+    text.querySelectorAll('.on').forEach(e => {
+      const isWord = e.classList.contains('w');
+      if (isWord || e.textContent.trim()) {
+        const c = box(e), s = document.createElement('div'), color = getComputedStyle(e).backgroundColor, d = n++ * 45, dir = n % 2 ? 1 : -1;
+        s.className = 'strip'; s.style.cssText = `width:${c.w + 5}px;height:${c.h}px;background:${color}`;
+        stage.append(s);
+        const y1 = Math.max(floor - c.h - (n % 3) * 7, c.y + 120);
+        move(s, [
+          { transform: `translate(${c.x}px,${c.y}px)`, opacity: 1, easing: 'cubic-bezier(.2,.6,.5,1)' },
+          { transform: `translate(${c.x + dir * 14}px,${c.y - 26}px) rotate(${dir * 14}deg)`, opacity: 1, offset: .16, easing: 'cubic-bezier(.5,0,.9,.6)' },
+          { transform: `translate(${c.x + dir * (30 + n * 7)}px,${y1}px) rotate(${dir * (90 + n * 13)}deg)`, opacity: 1, offset: .62, easing: 'cubic-bezier(.2,.7,.4,1)' },
+          { transform: `translate(${c.x + dir * (38 + n * 8)}px,${y1 - 16}px) rotate(${dir * (128 + n * 13)}deg)`, opacity: .9, offset: .74 },
+          { transform: `translate(${c.x + dir * (44 + n * 8)}px,${y1 + 4}px) rotate(${dir * (176 + n * 6)}deg)`, opacity: 0 }
+        ], { duration: 1500, delay: d }).onfinish = () => s.remove();
+      }
+      e.classList.remove('on');
+    });
+  }
+
+  async function film() {
+    const r = halt();
+    words = START.map(w => w.slice()); color(src);
+    if (calm.matches) return finish();
+    no.classList.add('empty'); yes.classList.add('empty'); noteCat.classList.add('gone'); setCat(false);
+    try {
+      const rows = lines(), a = box(src), first = rows[0], last = rows[rows.length - 1];
+      at = { x: a.x + a.w * .7, y: a.y + a.h + 60 };
+      cursor.style.opacity = ''; move(cursor, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, composite: 'replace' });
+      cursor.style.opacity = 1;
+      await wait(320, r);
+      point(a.x + first.l - 2, a.y + first.y + first.h * .5, 380); await wait(390, r);
+      select(480); point(a.x + last.r, a.y + last.y + last.h * .5, 480); await wait(520, r);
+      press('C', r).catch(() => {}); await wait(90, r);
+      await carry(false, r);
+      await wait(120, r);
+      const c = box(catbtn); point(c.x + c.w * .55, c.y + c.h * .6, 420); await wait(430, r);
+      catbtn.classList.add('down'); setCat(true); deskCat.classList.remove('gone');
+      await wait(140, r); catbtn.classList.remove('down');
+      await wait(420, r);
+      press('C', r).catch(() => {}); await wait(90, r);
+      move(cursor, [{ transform: `translate(${at.x}px,${at.y}px)`, opacity: 1 }, { transform: `translate(${at.x}px,${at.y}px)`, opacity: 0 }], { duration: 250 });
+      await carry(true, r);
+      deselect();
+    } catch (e) { if (e !== STOP) { finish(); throw e; } }
+  }
+  function finish() {
+    setCat(true); no.classList.remove('empty'); yes.classList.remove('empty'); noteCat.classList.remove('gone'); build(yes);
+    no.textContent = words.map(w => w[0]).join(' ');
+  }
+
+  /* The visitor's own copy. */
+  async function copy() {
+    const partial = no.classList.contains('empty') || yes.classList.contains('empty');
+    if (partial) setCat(true); /* pressed during the film: go straight to the good part */
+    const on = isOn(), r = halt();
+    $('say').textContent = on ? 'Pasted into the note with the highlight colors.' : 'Pasted into the note as plain text. The colors are lost.';
+    no.classList.remove('empty'); yes.classList.remove('empty');
+    if (calm.matches) { if (on) build(yes); return; }
+    try { select(0); press('C', r).catch(() => {}); await wait(110, r); await carry(on, r); deselect(); }
+    catch (e) { if (e !== STOP) throw e; }
+  }
+  keys.addEventListener('click', copy);
+  $('replay').addEventListener('click', film);
+  catbtn.addEventListener('click', () => { const on = !isOn(); halt(); finish(); setCat(on); noteCat.classList.toggle('gone', !on); $('say').textContent = on ? 'Highlight CopyCat is on.' : 'Highlight CopyCat is off. Copied text will lose its colors.'; });
+  addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c' && !e.repeat && String(getSelection()) === '' && stage.getBoundingClientRect().bottom > innerHeight * .4) copy();
+  });
+
+  /* Painting words */
+  let pen = 'v', erase = false, dragging = false;
+  document.querySelectorAll('.pens input').forEach(i => { if (i.checked) pen = i.value; i.addEventListener('change', () => { pen = i.value; }); });
+  const paint = i => { words[i][1] = erase ? '' : pen; color(src); };
+  function interrupt() { if (live.size) { const partial = no.classList.contains('empty') || yes.classList.contains('empty'); halt(); if (partial) finish(); } }
+  const wordAt = e => e.target.closest && e.target.closest('.w[data-i]');
+  src.addEventListener('pointerdown', e => {
+    const w = wordAt(e); if (!w || e.pointerType === 'touch' || e.button) return;
+    interrupt(); erase = words[w.dataset.i][1] === pen; dragging = true; paint(w.dataset.i);
+  });
+  src.addEventListener('pointerover', e => { const w = wordAt(e); if (dragging && w) paint(w.dataset.i); });
+  addEventListener('pointerup', () => { dragging = false; });
+  src.addEventListener('click', e => { const w = wordAt(e); if (w && e.pointerType === 'touch') { interrupt(); erase = words[w.dataset.i][1] === pen; paint(w.dataset.i); } });
+  src.addEventListener('keydown', e => {
+    const w = wordAt(e); if (!w) return;
+    const i = +w.dataset.i, step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (step) { const n = src.querySelector(`.w[data-i="${i + step}"]`); if (n) { w.tabIndex = -1; n.tabIndex = 0; n.focus(); } e.preventDefault(); }
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); interrupt(); erase = words[i][1] === pen; paint(i); }
+  });
+
+  /* The cat watches the pointer. */
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !calm.matches) {
+    const eyes = $('eyes');
+    addEventListener('pointermove', e => {
+      const b = noteCat.getBoundingClientRect(); if (b.bottom < 0) return;
+      const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height * .55), d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / 260);
+      eyes.style.transform = `translate(${dx / d * 17 * m}px,${dy / d * 14 * m}px)`;
+    }, { passive: true });
+  }
+
+  /* On a phone the keys sit in the gap between the two windows. */
+  const place = () => { const b = $('browser'); stage.style.setProperty('--ky', b.offsetHeight + 33 - keys.offsetHeight / 2 + 'px'); };
+  let width = innerWidth;
+  place(); addEventListener('resize', () => { if (innerWidth === width) return; width = innerWidth; place(); interrupt(); });
+
+  const go = () => { place(); calm.matches ? finish() : film(); };
+  (document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).then(go);
+})();
 </script>
 </body>
 </html>
