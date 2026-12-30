@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highlight CopyCat: copy web highlights with their colors</title>
+<meta name="description" content="A Chrome extension that keeps highlight colors and YouTube line breaks when you copy text into OneNote and other note apps.">
+<meta property="og:title" content="Highlight CopyCat: copy web highlights with their colors">
+<meta property="og:description" content="Keeps highlight colors and YouTube line breaks when you copy text into your notes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kimdongryeong.kr/highlight-copycat/">
+<meta property="og:image" content="https://kimdongryeong.kr/highlight-copycat/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://kimdongryeong.kr/highlight-copycat/">
+<link rel="icon" href="img/icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#2a1a14;--mut:#6f5a50;--line:#eadfd8;--soft:#fbf6f2;--acc:#b04a0c;--on:#fff;--bar:#f3ebe5;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#171210;--fg:#f6ebe4;--mut:#bfaaa0;--line:#3a2e28;--soft:#201917;--acc:#ffab73;--on:#2b1204;--bar:#2c2320;--card:#201917}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,footer{max-width:960px;margin:auto;padding:0 20px}
+header{text-align:center;padding:56px 0 34px}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.12;letter-spacing:-.02em;margin:16px 0 12px;text-wrap:balance}
+h2{font-size:27px;line-height:1.25;letter-spacing:-.01em;margin:64px 0 18px;text-wrap:balance}
+h3{margin:0 0 4px;font-size:18px}
+p{margin:0 0 14px}.mut{color:var(--mut)}
+.lead{font-size:20px;color:var(--mut);max-width:640px;margin:0 auto 26px;text-wrap:balance}
+.btn{display:inline-block;background:var(--acc);color:var(--on);font-weight:650;font-size:20px;padding:15px 34px;border-radius:12px;text-decoration:none}
+.btn.soon{background:var(--bar);color:var(--fg)}
+.under{margin:12px 0 0;font-size:15px;color:var(--mut)}
+a{color:var(--acc)}a:focus-visible,summary:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:680px){.pair{grid-template-columns:minmax(0,1fr);gap:18px}}
+.paper{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.paper>b{display:block;padding:9px 18px;font-size:15px;background:var(--bar);color:var(--mut)}
+.paper>div{padding:18px;font-size:18px}
+.paper h3{font-size:21px;margin-bottom:6px}.paper p{margin:0}
+.good>b{background:#ffe14d;color:#3a2a00}
+/* A highlight. In the notes it is painted from left to right, like with a pen. */
+mark{color:#24163f;background:#ffe14d;padding:.05em 0}mark.g{background:#7ee8b5}
+.notes mark{--pen:#ffe14d;color:inherit;background:linear-gradient(var(--pen),var(--pen)) no-repeat 0 0/0 100%;transition:background-size .55s ease-out,color .3s}
+.notes mark.g{--pen:#7ee8b5;transition-delay:.35s}
+.demo:has(#cat:checked) .notes mark{background-size:100% 100%;color:#24163f}
+.demo:has(#cat:checked) .notes>b{background:#ffe14d;color:#3a2a00}
+.sw{display:flex;justify-content:center;align-items:center;gap:12px;width:fit-content;margin:22px auto 0;padding:6px 10px;font-weight:650;cursor:pointer}
+.sw input{appearance:none;width:52px;height:30px;margin:0;border-radius:99px;background:#8f7b70;position:relative;cursor:pointer;transition:background .2s}
+.sw input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:translate .2s}
+.sw input:checked{background:#d9601a}.sw input:checked::after{translate:22px}
+.sw input:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.cap{text-align:center;font-size:15px;color:var(--mut);margin:0}
+.cap .on{display:none}.demo:has(#cat:checked) .on{display:inline}.demo:has(#cat:checked) .off{display:none}
+.yt{line-height:1.5}.yt .big{font-size:34px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.yt small{font-size:14px;display:block}
+figure{margin:0}figcaption{text-align:center;font-size:15px;color:var(--mut);margin-top:10px}
+.shot{width:100%;max-width:640px;height:auto;display:block;margin:auto;border-radius:14px;border:1px solid var(--line)}
+ol{padding-left:22px}li{margin-bottom:6px}
+footer{border-top:1px solid var(--line);margin-top:64px;padding-top:22px;padding-bottom:44px;font-size:15px}
+footer a{display:inline-block;margin:0 18px 6px 0}
+@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
+@media(forced-colors:active){mark,.sw input,.sw input::after{forced-color-adjust:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="img/icon.png" width="96" height="96" alt="">
+  <h1>Copy your highlights, colors included</h1>
+  <p class="lead">You highlight a web page, copy it into your notes, and the colors are gone. Highlight CopyCat brings them along.</p>
+  <!-- When the extension is published, replace this span with:
+  <a class="btn" href="https://chromewebstore.google.com/detail/hbopnppfmhbfecbkkggjnlannikdjfjm">Add to Chrome</a> -->
+  <span class="btn soon">Coming soon to the Chrome Web Store</span>
+  <p class="under">Free. For Chrome 137 or later on a computer. No account, no ads, no tracking.<br>To copy colors, you also need Multi Find, Multi Highlight or Super Simple Highlighter.</p>
+</header>
+
+<section class="demo" aria-label="Demonstration">
+  <div class="pair">
+    <div class="paper"><b>Web page</b><div><h3>How memory works</h3><p>We forget most new facts within a day. <mark>Spaced repetition</mark> slows this down: review a fact just before you would forget it. <mark class="g">Sleep</mark> then helps the brain keep it.</p></div></div>
+    <div class="paper notes"><b>Your notes</b><div><h3>How memory works</h3><p>We forget most new facts within a day. <mark>Spaced repetition</mark> slows this down: review a fact just before you would forget it. <mark class="g">Sleep</mark> then helps the brain keep it.</p></div></div>
+  </div>
+  <label class="sw"><input type="checkbox" role="switch" id="cat" checked> Highlight CopyCat</label>
+  <p class="cap" aria-live="polite"><span class="off">Off: the text arrives without its colors</span><span class="on">On: the colors arrive with the text</span></p>
+</section>
+
+<h2>Copy and paste the way you always do</h2>
+<div class="cols">
+  <div><h3>Your colors come along</h3><p class="mut">It works with highlights from <a href="https://chromewebstore.google.com/detail/dffaiikpbncahnghlfnkhagffaemhgfo">Multi Find</a>, <a href="https://chromewebstore.google.com/detail/multi-highlight/ghinpogonpmlphfkmnjfapdaoaainejn">Multi Highlight</a> and <a href="https://chromewebstore.google.com/detail/super-simple-highlighter/hhlhjgianpocpoppaiihmlpgcoehlhio">Super Simple Highlighter</a>.</p></div>
+  <div><h3>Nothing new to learn</h3><p class="mut">Use the same shortcut or the right-click menu. Links, tables and fonts are copied by Chrome, as before.</p></div>
+  <div><h3>The page stays as it was</h3><p class="mut">It adjusts the selected text only for the moment of the copy, then puts everything back.</p></div>
+</div>
+
+<h2>YouTube comments that stay readable</h2>
+<div class="pair">
+  <div class="paper"><b>Normal copy</b><div class="yt"><div class="big">@curious-cat</div><small>2 months ago</small>This lecture was really helpful. Looking forward to the next one!<br>😄<br>👍<br>Reply</div></div>
+  <div class="paper good"><b>With Highlight CopyCat</b><div class="yt"><small>@curious-cat</small><small>2 months ago</small>This lecture was really helpful.<br>Looking forward to the next one! 😄👍</div></div>
+</div>
+<p class="cap" style="margin-top:12px">An example of a comment pasted into OneNote.</p>
+<p style="margin-top:18px">Line breaks stay, emoji stay in the line, names stay small, and the word “Reply” is left out. This works without any highlights. If another site loses its line breaks too, add it in the settings.</p>
+
+<h2>Make it fit your notes</h2>
+<figure>
+  <picture><source media="(prefers-color-scheme:dark)" srcset="img/settings-dark.webp"><img class="shot" loading="lazy" src="img/settings-light.webp" width="1440" height="1330" alt="The settings page: text sizes for YouTube comments, a switch for the Reply button text, the profile picture, and an example of the pasted result"></picture>
+  <figcaption>The settings page shows an example of the result while you change it.</figcaption>
+</figure>
+<p style="margin-top:18px">Choose the text sizes, and keep, shrink or leave out profile pictures. The settings come in 11 languages and start in the language of your Chrome.</p>
+
+<h2>Getting started</h2>
+<ol>
+  <li>Install Highlight CopyCat from the Chrome Web Store once it is available there.</li>
+  <li>Highlight a page with one of the three extensions above. For YouTube comments you can skip this step.</li>
+  <li>Select the text, copy it, and paste it into your notes.</li>
+</ol>
+<p>Click the cat in the toolbar to turn it off or on. If you do not see the cat, click the puzzle piece in the toolbar and pin Highlight CopyCat. Right-click the cat and choose Options for the settings.</p>
+
+<h2>Good to know</h2>
+<p>Chrome will say that the extension can read and change data on all websites. It needs this because you can copy from any page. It looks at your selection only when you copy, keeps none of it, and sends nothing anywhere. The <a href="privacy/">privacy policy</a> has the details.</p>
+<p>It does not make highlights itself. Emoji that belong to a single YouTube channel are copied as pictures. If a page has its own “Copy” button, that button works as before, without the colors. Highlight CopyCat is not affiliated with the makers of the products named here, and its source code is not public.</p>
+</main>
+<footer>
+  <a href="mailto:kdr@kdr.kr?subject=Highlight%20CopyCat">Report a problem</a>
+  <a href="privacy/">Privacy policy</a>
+  <a href="/projects/">All projects</a>
+  <a href="/">Kim Dongryeong</a>
+</footer>
+<script>
+// Shows the difference once: off at first, then on. The visitor can use the switch at any time.
+const cat=document.getElementById("cat");
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
+  cat.checked=false;
+  const timer=setTimeout(()=>{cat.checked=true},2200);
+  cat.addEventListener("change",()=>clearTimeout(timer));
+}
+</script>
+</body>
+</html>
