@@ -167,25 +167,48 @@ span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;fo
 .perch.gone .paws{opacity:0;transform:translateY(-35%)}
 .pre .note .perch .head{transform:translateY(104%)}.pre .note .perch .paws{opacity:0}
 .note>.perch{--cw:clamp(120px,10.6vw,152px);right:22px}
-.browser>.perch{--cw:76px;right:8px}
+.browser>.perch{--cw:76px;right:8px;z-index:6}
 .eyes{transition:transform 140ms ease-out}
 .blink{transform-box:fill-box;transform-origin:50% 50%;animation:blink 5.2s infinite}
 @keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.08)}}
 
 /* keys */
 .keys{grid-column:1/-1;justify-self:center;position:relative;z-index:4;margin-top:-34px;display:flex;gap:10px;padding:6px;border-radius:24px}
-.key{position:relative;width:88px;height:84px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 35px/1 Gabarito,Figtree,sans-serif;color:#2b1238;background:linear-gradient(#f6eeff,#dccbff);box-shadow:inset 0 2px 0 #fff,inset 0 -2px 3px rgba(97,50,140,.12),0 8px 0 #9c80dd,0 9px 1px rgba(62,10,90,.35),0 24px 30px -4px rgba(62,10,90,.5);transition:transform 130ms var(--ease-out),box-shadow 130ms var(--ease-out)}
+.key{position:relative;width:88px;height:84px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 35px/1 Gabarito,Figtree,sans-serif;color:#2b1238;background:linear-gradient(#f6eeff,#dccbff);box-shadow:inset 0 2px 0 #fff,inset 0 -2px 3px rgba(97,50,140,.12),0 8px 0 #9c80dd,0 9px 1px rgba(62,10,90,.35),0 24px 30px -4px rgba(62,10,90,.5);transition:transform 130ms var(--ease-out),box-shadow 130ms var(--ease-out),opacity 200ms ease}
+.keys.show .key{transition-duration:260ms}
+.keys.show .key.down{opacity:1;transform:translateY(5px) scale(1.12);transition-duration:110ms;z-index:1}
 .key svg{width:36px;height:36px}
 .key em{font:700 15px/1 Figtree,sans-serif}
 .key small{font:700 22px/1 Gabarito,Figtree,sans-serif}
 .key.t{background:linear-gradient(#fff04f,#ffd21a);box-shadow:inset 0 2px 0 #fffbc4,inset 0 -2px 3px rgba(150,90,0,.18),0 8px 0 #cf9100,0 9px 1px rgba(62,10,90,.35),0 24px 30px -4px rgba(62,10,90,.5)}
-.keys .key.down,.keys:active .key{transform:translateY(7px);box-shadow:inset 0 2px 0 #fff,0 1px 0 #c5abe0,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
-.keys .key.t.down,.keys:active .key.t{box-shadow:inset 0 2px 0 #fffbc4,0 1px 0 #cf9100,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
+.key:focus-visible{outline-offset:12px;border-radius:20px}
+.keys.show .key{opacity:.45}
+.keys.show .key.lit{opacity:1;transform:translateY(-12px) scale(1.2);z-index:1}
+.key::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;pointer-events:none}
+.key.next::after{box-shadow:0 0 0 5px var(--win);animation:next 1.5s var(--ease-out) infinite}
+@keyframes next{0%{opacity:0;transform:scale(1)}25%{opacity:1}100%{opacity:0;transform:scale(1.34)}}
+.keys .key.down,.key:active{transform:translateY(7px);box-shadow:inset 0 2px 0 #fff,0 1px 0 #c5abe0,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
+.keys .key.t.down,.key.t:active{box-shadow:inset 0 2px 0 #fffbc4,0 1px 0 #cf9100,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
+.turn b{font-weight:800}
 .turn{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:-52px;font-weight:600;font-size:17px}
 .turn span{max-width:26em}
 .replay{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:.22em;transition:transform 160ms var(--ease-out)}
 .replay:active{transform:scale(.97)}
 .replay svg{flex:none;width:18px;height:18px}
+
+/* The film starts with the cat off. */
+.pre .catbtn img{filter:grayscale(1);opacity:.65}.pre .catbtn b{opacity:1}
+/* the moment CopyCat is switched on */
+.dim{position:absolute;z-index:5;pointer-events:none;opacity:0}
+.lens{position:absolute;left:0;top:0;z-index:7;width:156px;height:204px;margin:-102px 0 0 -78px;border-radius:34px;background:var(--win);color:var(--note-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font:700 21px/1 Gabarito,Figtree,sans-serif;pointer-events:none;box-shadow:0 0 0 7px var(--hl-y),0 30px 60px -10px rgba(20,4,40,.7)}
+.lens img{width:88px;height:88px;filter:grayscale(1);opacity:.55;transition:filter 260ms ease,opacity 260ms ease}
+.lens .sw{position:relative;width:88px;height:38px;border-radius:19px;background:#6f5c7c;color:#fff;font:800 16px/38px Figtree,sans-serif;padding:0 13px;text-align:right;transition:background-color 220ms ease}
+.lens .sw::before{content:"OFF"}
+.lens .sw::after{content:"";position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:50%;background:#fff;transition:transform 260ms var(--ease-out)}
+.lens.lit img{filter:none;opacity:1}
+.lens.lit .sw{background:#5636cc;text-align:left}.lens.lit .sw::before{content:"ON"}.lens.lit .sw::after{transform:translateX(50px)}
+.ray{position:absolute;left:0;top:0;z-index:6;width:10px;height:34px;margin:-17px 0 0 -5px;border-radius:5px;pointer-events:none;opacity:0}
+.tip{position:absolute;left:0;top:0;z-index:7;pointer-events:none;padding:9px 14px;border-radius:12px;background:var(--plum);color:var(--on-plum);font-weight:700;font-size:16px;line-height:1.2;white-space:nowrap}
 
 /* things that fly */
 .fly{position:absolute;left:0;top:0;z-index:6;pointer-events:none;will-change:transform}
@@ -214,7 +237,7 @@ span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;fo
 .flag.tall::before{width:10px;height:56px;background:none;border:2px solid;border-left:0;border-radius:0 7px 7px 0}
 .tidy{padding:clamp(18px,2.6vw,38px);font-size:21px;line-height:1.5}
 .tidy .meta{font-size:13px;line-height:1.35}
-.tidy .meta b{font-weight:700}
+.tidy .meta b{font-weight:700;font-size:21px}
 .tidy .meta+p{margin-top:5px}
 .tidy .perch{--cw:clamp(130px,12vw,172px);right:34px}
 .good figcaption{max-width:9em}
@@ -269,7 +292,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   .side{display:none}.nmain{grid-template-columns:minmax(0,1fr)}
   .snip{font-size:19px}.lead{font-size:18px}.get{padding-right:134px}span.cta{white-space:normal;font-size:20px}.page{padding-bottom:44px}
   .note>.perch{--cw:112px;right:10px}
-  .keys{gap:6px}.key{width:70px;height:68px;border-radius:16px;font-size:27px}.key svg{width:27px;height:27px}.key small{font-size:17px}.flag{max-width:128px}.flag::before{width:14px}.yt .top p{max-width:30em}.turn{margin-top:-46px;line-height:1.3}.turn span{max-width:13em}
+  .keys{gap:6px}.key{width:70px;height:68px;border-radius:16px;font-size:27px}.key svg{width:27px;height:27px}.key small{font-size:17px}.flag{max-width:128px}.flag::before{width:14px}.yt .top p{max-width:30em}.turn{margin-top:-46px;line-height:1.3}.turn span{max-width:16em}
 }
 @media (max-width:920px){
   body{font-size:17px}
@@ -279,7 +302,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   .lead{font-size:16.5px;line-height:1.38;margin-top:10px}
   .stage{display:block;margin-top:14px;padding-bottom:0}
   .get{padding:0;margin-top:10px}.get .fine{display:none}
-  a.cta{width:100%}span.cta{font-size:18px;white-space:normal}
+  a.cta{width:100%}span.cta{font-size:16.5px;white-space:normal}
   .win,.win>.in{border-radius:15px}
   .tabs,.pic,.nbar .tools,.side,.bar>svg{display:none}
   .bar{height:38px;padding:0 10px}.url{height:25px;font-size:12.5px;padding:0 11px}
@@ -294,16 +317,17 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   .page{padding:0 16px 13px}.page h3{display:none}
   .slot{margin-top:9px}.slot h4{font-size:13.5px;margin-bottom:1px}
   .note>.perch{--cw:78px;right:14px}
-  .browser>.perch{--cw:54px;right:6px}.sheet .perch{--cw:92px;margin-left:-46px}
+  .browser>.perch{--cw:54px;right:6px}.sheet .perch{--cw:72px;margin-left:-36px}
   .keys{position:absolute;margin:0;top:var(--ky,176px);left:12px;gap:7px;padding:4px}
   .key{width:60px;height:50px;border-radius:14px;font-size:21px;gap:1px}.key em{font-size:12px}.key svg{width:22px;height:22px}.key small{font-size:15px}
+  .lens{width:128px;height:172px;margin:-86px 0 0 -64px;font-size:18px;border-radius:28px}.lens img{width:70px;height:70px}
   .turn{margin-top:10px;font-size:15px;gap:10px;line-height:1.3}
   .cursor{width:24px}
   .yt .top,.pair,.steps,.set .wrap,.ask .wrap{grid-template-columns:minmax(0,1fr)}
   .pair{gap:120px}
   .mess{column-gap:10px;font-size:17px}.flag{font-size:14px;max-width:112px;gap:6px}
   .mess .big{font-size:clamp(27px,8.6vw,60px)}
-  .tidy{padding:22px 20px 24px;font-size:17px}.tidy .perch{right:18px}
+  .tidy{padding:22px 20px 24px;font-size:17px}.tidy .meta b{font-size:17px}.tidy .perch{right:18px}
   .steps{gap:40px}
   .set .txt{padding-bottom:0}.shot{margin-top:8px}
   footer ul{gap:4px 26px}
@@ -312,6 +336,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .blink{animation:none}
+  .key.next::after{animation:none;opacity:1}
   .win,.perch .head,.perch .paws,.key,.pens i,summary svg,.eyes{transition:none}
 }
 </style>
@@ -439,9 +464,9 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
         </div>
       </div>
 
-      <button class="keys needs-js" id="keys" type="button" aria-label="Copy the text into the note"><span class="key" id="mod"><small>Ctrl</small></span><span class="key t" data-k="C">C<em>Copy</em></span><span class="key t" data-k="V">V<em>Paste</em></span></button>
+      <div class="keys needs-js" id="keys" role="group" aria-label="Copy and paste keys"><button class="key" id="mod" type="button" aria-label="Ctrl: copy, then paste"><small>Ctrl</small></button><button class="key t" data-k="C" type="button" aria-label="C: copy the text">C<em>Copy</em></button><button class="key t" data-k="V" type="button" aria-label="V: paste into the note">V<em>Paste</em></button></div>
 
-      <div class="turn needs-js"><span>Your turn: highlight some words, then press the keys.</span>
+      <div class="turn needs-js"><span id="hint">Your turn. Highlight, copy, paste.</span>
         <button class="replay" id="replay" type="button"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.500M5.500 2.500v3.500H9"/></svg>Replay</button></div>
       <p class="vh" role="status" id="say"></p>
       <svg class="cursor" id="cursor" viewBox="0 0 24 28" aria-hidden="true"><path d="M3 2v20l5.300-4.800L11.800 25l4-1.800-3.500-7.500 7.200-.5z" fill="#1c0b28" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg>
@@ -485,7 +510,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
 
   <section class="set" aria-labelledby="h-set">
     <div class="wrap">
-      <div class="txt"><h2 id="h-set">Works right away. Adjust it if you like.</h2><p>Choose how big names and comments should be, and whether to keep, shrink or leave out profile pictures. The settings speak 11 languages.</p></div>
+      <div class="txt"><h2 id="h-set">Works right away. Adjust it if you like.</h2><p>Choose how big names, times and comments should be, and whether to keep, shrink or leave out profile pictures. The settings speak 11 languages.</p></div>
       <div class="shot"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <picture><source srcset="img/settings-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/settings-light.webp" width="1440" height="1330" alt="The settings page, with an on and off switch, a language menu, text sizes for YouTube comments, and an example of the pasted result."></picture></div>
     </div>
@@ -525,7 +550,9 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const OUT = 'cubic-bezier(.23,1,.32,1)', INOUT = 'cubic-bezier(.77,0,.175,1)';
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  if (mac) $('mod').innerHTML = '<svg aria-hidden="true"><use href="#cmd"/></svg>';
+  const modKey = $('mod'), hint = $('hint');
+  if (mac) { modKey.innerHTML = '<svg aria-hidden="true"><use href="#cmd"/></svg>'; modKey.setAttribute('aria-label', 'Command: copy, then paste'); }
+  const TURN = hint.textContent;
 
   /* The text as words, each with a color or none. */
   const START = [];
@@ -557,14 +584,15 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   build(src, true); build(yes);
 
   /* Small animation helpers. Every run has a number; starting a new run stops the old one. */
-  let run = 0; const live = new Set();
+  let run = 0, held = null, filming = false; const live = new Set(); /* held: the copied text, waiting to be pasted */
   const STOP = {};
   const wait = (ms, r) => new Promise((ok, no) => setTimeout(() => r === run ? ok() : no(STOP), ms));
   const move = (el, frames, opts) => { const a = el.animate(frames, { fill: 'both', ...opts }); live.add(a); return a; };
   function halt() {
-    run++; live.forEach(a => a.cancel()); live.clear();
-    stage.querySelectorAll('.fly,.strip,.sel').forEach(e => e.remove());
-    keys.querySelectorAll('.down').forEach(k => k.classList.remove('down')); catbtn.classList.remove('down'); deskCat.classList.add('gone'); cursor.style.opacity = 0;
+    run++; filming = false; live.forEach(a => a.cancel()); live.clear();
+    stage.querySelectorAll('.fly,.strip,.sel,.dim,.lens,.ray,.tip').forEach(e => e.remove());
+    held = null; keys.classList.remove('show'); hint.textContent = TURN;
+    keys.querySelectorAll('.key').forEach(k => k.classList.remove('down', 'lit', 'next')); catbtn.classList.remove('down'); deskCat.classList.add('gone'); cursor.style.opacity = 0;
     root.classList.remove('pre');
     return run;
   }
@@ -597,37 +625,93 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
     return rows;
   }
   const deselect = () => src.querySelectorAll('.sel').forEach(d => { const a = move(d, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }); a.onfinish = () => d.remove(); });
+  const pair = l => [modKey, keys.querySelector(`[data-k=${l}]`)];
   async function press(l, r) {
-    const caps = [$('mod'), keys.querySelector(`[data-k=${l}]`)];
-    caps.forEach(k => k.classList.add('down')); await wait(200, r); caps.forEach(k => k.classList.remove('down'));
+    const caps = pair(l);
+    caps.forEach(k => k.classList.add('down')); await wait(240, r); caps.forEach(k => k.classList.remove('down'));
+  }
+  /* In the film the two keys step forward first, so that the press is seen. */
+  async function show(l, r) {
+    const caps = pair(l);
+    keys.classList.add('show'); caps.forEach(k => k.classList.add('lit')); await wait(430, r);
+    caps.forEach(k => k.classList.add('down')); await wait(130, r);
+    wait(330, r).then(() => { caps.forEach(k => k.classList.remove('down')); return wait(260, r); })
+      .then(() => { caps.forEach(k => k.classList.remove('lit')); keys.classList.remove('show'); }).catch(() => {});
   }
 
-  /* The copied text lifts off the page and lands in the note. Without the cat its colors come loose on the way. */
-  async function carry(withCat, r) {
-    const target = withCat ? yes : no, pad = 16, padY = 14, a = box(src), b = box(target), side = b.x > a.x + 200;
-    target.classList.add('empty');
+  /* Copy: the text lifts off the page and waits there. */
+  async function lift(withCat, r, ms = 420) {
+    const pad = 16, padY = 14, a = box(src);
     const x = document.createElement('div'), y = document.createElement('div'), sheet = document.createElement('div'), text = document.createElement('div');
     x.className = 'fly'; sheet.className = 'sheet'; text.className = 'snip'; text.style.width = a.w + 'px';
     x.setAttribute('aria-hidden', 'true');
     build(text); sheet.append(text); y.append(sheet); x.append(y); stage.append(x);
     let rider;
     if (withCat) { rider = noteCat.cloneNode(true); rider.classList.add('gone'); rider.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); sheet.append(rider); deskCat.classList.add('gone'); noteCat.classList.add('gone'); rider.offsetWidth; rider.classList.remove('gone'); }
-    const T = withCat ? 1150 : 950, x0 = a.x - pad, x1 = b.x - pad, y0 = a.y - padY, y1 = b.y - padY;
-    const top = side ? Math.min(y0, y1) - (withCat ? 46 : 70) : y0 - 14, k = b.w / a.w;
+    const h = { withCat, run: r, x, y, sheet, text, rider, a, x0: a.x - pad, y0: a.y - padY - 16 };
+    held = h;
+    move(x, [{ transform: `translateX(${h.x0}px)` }, { transform: `translateX(${h.x0}px)` }], { duration: 1 });
+    move(y, [{ transform: `translateY(${a.y - padY}px)` }, { transform: `translateY(${h.y0}px)` }], { duration: ms, easing: OUT });
+    move(sheet, [{ transform: 'none' }, { transform: 'rotate(-1.5deg) scale(1.02)' }], { duration: ms, easing: OUT });
+    h.ready = wait(ms, r); h.ready.catch(() => {});
+    await h.ready;
+  }
+  /* Paste: it flies into the note. Without the cat its colors come loose on the way. */
+  async function land(h, r) {
+    const { withCat, x, y, sheet, text, rider, a, x0, y0 } = h, pad = 16, padY = 14, target = withCat ? yes : no;
+    await h.ready;
+    held = null;
+    const b = box(target), side = b.x > a.x + 200;
+    target.classList.add('empty');
+    const T = withCat ? 1250 : 1150, x1 = b.x - pad, y1 = b.y - padY;
+    const top = side ? Math.min(y0, y1) - (withCat ? 34 : 54) : y0 - 4, k = b.w / a.w;
     move(x, side ? [{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }]
       : [{ transform: `translateX(${x0}px)`, easing: 'ease-out' }, { transform: `translateX(${x0 + 10}px)`, offset: .45, easing: 'ease-in-out' }, { transform: `translateX(${x1}px)` }], { duration: T, easing: 'cubic-bezier(.6,0,.2,1)' });
     move(y, [{ transform: `translateY(${y0}px)`, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: `translateY(${top}px)`, offset: .42, easing: 'cubic-bezier(.6,0,.2,1)' }, { transform: `translateY(${y1}px)` }], { duration: T });
-    const flight = move(sheet, [{ transform: 'none' }, { transform: `rotate(${side ? -4 : -2}deg) scale(${side ? 1.05 : 1.02})`, offset: .3 }, { transform: `rotate(${side ? 3 : 1.500}deg) scale(1.03)`, offset: .68 }, { transform: `scale(${Math.min(1, k)})` }], { duration: T, easing: 'ease-in-out' });
-    if (!withCat) setTimeout(() => { if (r === run) spill(text); }, T * .36);
-    await wait(T - 150, r); press('V', r).catch(() => {});
-    await wait(150, r);
-    if (withCat) build(yes); else no.textContent = words.map(w => w[0]).join(' ');
+    move(sheet, [{ transform: 'rotate(-1.5deg) scale(1.02)' }, { transform: `rotate(${side ? -4 : -2}deg) scale(${side ? 1.05 : 1.02})`, offset: .3 }, { transform: `rotate(${side ? 3 : 1.500}deg) scale(1.03)`, offset: .68 }, { transform: `scale(${Math.min(1, k)})` }], { duration: T, easing: 'ease-in-out' });
+    if (!withCat) wait(T * .3, r).then(() => spill(text), () => {});
+    await wait(T, r);
+    if (withCat) build(yes); else no.textContent = plain();
     target.classList.remove('empty');
-    if (withCat) {
-      rider.classList.add('gone'); noteCat.classList.remove('gone');
-    }
+    if (withCat) { rider.classList.add('gone'); noteCat.classList.remove('gone'); }
     sheet.style.boxShadow = 'none'; sheet.style.background = 'transparent';
     move(x, [{ transform: `translateX(${x1}px)`, opacity: 1 }, { transform: `translateX(${x1}px)`, opacity: 0 }], { duration: 220, easing: 'ease' }).onfinish = () => x.remove();
+  }
+  const plain = () => words.map(w => w[0]).join(' ');
+  const make = (cls, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; e.setAttribute('aria-hidden', 'true'); stage.append(e); return e; };
+  function burst(x, y, from, to) {
+    for (let i = 0; i < 12; i++) {
+      const e = make('ray'), turn = `translate(${x}px,${y}px) rotate(${i * 30}deg)`;
+      e.style.background = `var(--hl-${'ypgv'[i % 4]})`;
+      move(e, [{ transform: `${turn} translateY(${-from}px) scaleY(.4)`, opacity: 1 }, { transform: `${turn} translateY(${-to}px) scaleY(1)`, opacity: 1, offset: .55 }, { transform: `${turn} translateY(${-to - 14}px) scaleY(.2)`, opacity: 0 }], { duration: 720, easing: OUT }).onfinish = () => e.remove();
+    }
+  }
+  /* Switching the cat on is the point of the film: everything else goes dark and the switch comes close. */
+  async function spotlight(r) {
+    const c = box(catbtn), hero = box(stage.closest('.hero')), dim = make('dim'), lens = make('lens', '<img src="img/icon.webp" alt=""><b>CopyCat</b><div class="sw"></div>');
+    const half = lens.offsetWidth / 2 + 10, bx = c.x + c.w / 2, by = c.y + c.h / 2;
+    const lx = Math.min(bx, stage.clientWidth - half), ly = by + lens.offsetHeight * .3, there = `translate(${lx}px,${ly}px)`;
+    dim.style.cssText = `left:${hero.x}px;top:${hero.y}px;width:${hero.w}px;height:${hero.h}px;background:radial-gradient(circle at ${lx - hero.x}px ${ly - hero.y}px,rgba(28,8,44,.25) 90px,rgba(28,8,44,.8) 360px)`;
+    move(dim, [{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' });
+    move(lens, [{ transform: `translate(${bx}px,${by}px) scale(.24)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: there, opacity: 1 }], { duration: 480, easing: OUT });
+    point(lx + 14, ly + lens.offsetHeight * .32, 620); await wait(900, r);
+    move(lens, [{ transform: there }, { transform: `${there} scale(.93)` }], { duration: 120, easing: OUT }); await wait(130, r);
+    lens.classList.add('lit'); setCat(true); deskCat.classList.remove('gone'); burst(lx, ly, half - 6, half + 34);
+    move(lens, [{ transform: `${there} scale(.93)` }, { transform: `${there} scale(1.08)`, offset: .45 }, { transform: there }], { duration: 420, easing: 'ease-out' });
+    hint.textContent = 'CopyCat is on.';
+    await wait(1050, r);
+    move(dim, [{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease' }).onfinish = () => dim.remove();
+    move(lens, [{ transform: there, opacity: 1 }, { opacity: 1, offset: .6 }, { transform: `translate(${bx}px,${by}px) scale(.24)`, opacity: 0 }], { duration: 340, easing: INOUT }).onfinish = () => lens.remove();
+    await wait(340, r);
+  }
+  /* The visitor's own click on the cat: a word next to the button says what happened. */
+  function tell(on) {
+    if (calm.matches) return;
+    const c = box(catbtn), t = make('tip'), x = c.x + c.w / 2, y = c.y + c.h + 12;
+    t.textContent = on ? 'CopyCat is on' : 'CopyCat is off';
+    const place = `translate(${Math.min(x - t.offsetWidth / 2, stage.clientWidth - t.offsetWidth)}px,${y}px)`;
+    move(t, [{ transform: `${place} scale(.94)`, opacity: 0 }, { transform: place, opacity: 1, offset: .1 }, { transform: place, opacity: 1, offset: .88 }, { transform: place, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).onfinish = () => t.remove();
+    if (on) burst(x, c.y + c.h / 2, 22, 44);
   }
   function spill(text) {
     const floor = stage.clientHeight - 30;
@@ -654,57 +738,94 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   async function film() {
     const r = halt();
     words = START.map(w => w.slice()); color(src);
-    if (calm.matches) return finish();
+    if (calm.matches) { setCat(true); return finish(); }
+    filming = true;
     no.classList.add('empty'); yes.classList.add('empty'); noteCat.classList.add('gone'); setCat(false);
     try {
       const rows = lines(), a = box(src), first = rows[0], last = rows[rows.length - 1];
+      hint.textContent = 'First, a normal copy.';
       at = { x: a.x + a.w * .7, y: a.y + a.h + 60 };
-      cursor.style.opacity = ''; move(cursor, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, composite: 'replace' });
-      cursor.style.opacity = 1;
-      await wait(320, r);
-      point(a.x + first.l - 2, a.y + first.y + first.h * .5, 380); await wait(390, r);
-      select(480); point(a.x + last.r, a.y + last.y + last.h * .5, 480); await wait(520, r);
-      press('C', r).catch(() => {}); await wait(90, r);
-      await carry(false, r);
-      await wait(120, r);
-      const c = box(catbtn); point(c.x + c.w * .55, c.y + c.h * .6, 420); await wait(430, r);
-      catbtn.classList.add('down'); setCat(true); deskCat.classList.remove('gone');
-      await wait(140, r); catbtn.classList.remove('down');
-      await wait(420, r);
-      press('C', r).catch(() => {}); await wait(90, r);
+      cursor.style.opacity = 1; move(cursor, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, composite: 'replace' });
+      await wait(350, r);
+      point(a.x + first.l - 2, a.y + first.y + first.h * .5, 480); await wait(500, r);
+      select(620); point(a.x + last.r, a.y + last.y + last.h * .5, 620); await wait(760, r);
+      await show('C', r); await lift(false, r); await wait(320, r);
+      await show('V', r); await land(held, r);
+      hint.textContent = 'The colors are gone.';
+      await wait(900, r);
+      hint.textContent = 'Now turn CopyCat on.';
+      await spotlight(r);
+      hint.textContent = 'The same copy, with CopyCat on.';
+      await wait(200, r);
+      await show('C', r);
       move(cursor, [{ transform: `translate(${at.x}px,${at.y}px)`, opacity: 1 }, { transform: `translate(${at.x}px,${at.y}px)`, opacity: 0 }], { duration: 250 });
-      await carry(true, r);
+      await lift(true, r); await wait(320, r);
+      await show('V', r); await land(held, r);
       deselect();
-    } catch (e) { if (e !== STOP) { finish(); throw e; } }
+      hint.textContent = 'The colors came along.';
+      await wait(2200, r);
+      hint.textContent = TURN;
+      filming = false;
+    } catch (e) { if (e !== STOP) { setCat(true); finish(); throw e; } }
   }
   function finish() {
-    setCat(true); no.classList.remove('empty'); yes.classList.remove('empty'); noteCat.classList.remove('gone'); build(yes);
-    no.textContent = words.map(w => w[0]).join(' ');
+    no.classList.remove('empty'); yes.classList.remove('empty'); noteCat.classList.toggle('gone', !isOn()); build(yes);
+    no.textContent = plain();
   }
 
-  /* The visitor's own copy. */
-  async function copy() {
-    const partial = no.classList.contains('empty') || yes.classList.contains('empty');
-    if (partial) setCat(true); /* pressed during the film: go straight to the good part */
-    const on = isOn(), r = halt();
-    $('say').textContent = on ? 'Pasted into the note with the highlight colors.' : 'Pasted into the note as plain text. The colors are lost.';
-    no.classList.remove('empty'); yes.classList.remove('empty');
-    if (calm.matches) { if (on) build(yes); return; }
-    try { select(0); press('C', r).catch(() => {}); await wait(110, r); await carry(on, r); deselect(); }
-    catch (e) { if (e !== STOP) throw e; }
+  /* The visitor's own keys. C copies, V pastes, and the Command key does whichever comes next. */
+  const say = t => { $('say').textContent = hint.textContent = t; };
+  const unfinished = () => no.classList.contains('empty') || yes.classList.contains('empty');
+  const waits = () => held && !filming; /* a copy of the visitor's own */
+  function begin() { /* pressed during the film: go straight to the good part */
+    const film = filming, partial = unfinished(), r = halt();
+    if (film) setCat(true);
+    if (partial) finish();
+    noteCat.classList.toggle('gone', !isOn());
+    return r;
   }
-  keys.addEventListener('click', copy);
+  const next = l => keys.querySelectorAll('.key').forEach(k => k.classList.toggle('next', k.dataset.k === l));
+  async function copy() {
+    const r = begin();
+    select(0); press('C', r).catch(() => {});
+    say('Copied. Now press V to paste.'); next('V');
+    if (calm.matches) { held = { withCat: isOn(), run: r }; return; }
+    try { await lift(isOn(), r); } catch (e) { if (e !== STOP) throw e; }
+  }
+  async function paste() {
+    const waiting = waits() ? held : null, r = waiting ? run : begin(), on = waiting ? waiting.withCat : isOn();
+    next(''); hint.textContent = 'Pasting…'; press('V', r).catch(() => {});
+    if (calm.matches) { held = null; src.querySelectorAll('.sel').forEach(e => e.remove()); if (on) build(yes); return pasted(on); }
+    try {
+      if (!waiting) { select(0); lift(on, r, 220).catch(() => {}); }
+      const h = held; held = null;
+      await land(h, r); deselect(); pasted(on);
+    } catch (e) { if (e !== STOP) throw e; }
+  }
+  const pasted = on => say(on ? 'Colors kept. Try it with the cat off.' : 'Colors gone. Click the cat icon.');
+  keys.addEventListener('click', e => {
+    const k = e.target.closest('.key'); if (!k) return;
+    (k.dataset.k || (waits() ? 'V' : 'C')) === 'C' ? copy() : paste();
+  });
+  /* The partner key goes down together with the one under the finger. */
+  keys.addEventListener('pointerdown', e => { const k = e.target.closest('.key'); if (k && !e.button) pair(k.dataset.k || (waits() ? 'V' : 'C')).forEach(c => c.classList.add('down')); });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => keys.querySelectorAll('.down').forEach(c => c.classList.remove('down')));
   $('replay').addEventListener('click', film);
-  catbtn.addEventListener('click', () => { const on = !isOn(); halt(); finish(); setCat(on); noteCat.classList.toggle('gone', !on); $('say').textContent = on ? 'Highlight CopyCat is on.' : 'Highlight CopyCat is off. Copied text will lose its colors.'; });
+  catbtn.addEventListener('click', () => {
+    const on = !isOn(); halt(); setCat(on); finish(); tell(on);
+    say(on ? 'CopyCat is on. Press C, then V.' : 'CopyCat is off. Press C, then V.');
+  });
   addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c' && !e.repeat && String(getSelection()) === '' && stage.getBoundingClientRect().bottom > innerHeight * .4) copy();
+    if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.repeat || stage.getBoundingClientRect().bottom < innerHeight * .4) return;
+    const l = e.key.toLowerCase();
+    if (l === 'c' && String(getSelection()) === '') copy(); else if (l === 'v') paste();
   });
 
   /* Painting words */
   let pen = 'v', erase = false, dragging = false;
   document.querySelectorAll('.pens input').forEach(i => { if (i.checked) pen = i.value; i.addEventListener('change', () => { pen = i.value; }); });
   const paint = i => { words[i][1] = erase ? '' : pen; color(src); };
-  function interrupt() { if (live.size) { const partial = no.classList.contains('empty') || yes.classList.contains('empty'); halt(); if (partial) finish(); } }
+  function interrupt() { if (live.size || held) begin(); }
   const wordAt = e => e.target.closest && e.target.closest('.w[data-i]');
   src.addEventListener('pointerdown', e => {
     const w = wordAt(e); if (!w || e.pointerType === 'touch' || e.button) return;
