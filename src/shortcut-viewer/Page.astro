@@ -60,7 +60,7 @@ const cap = t.js.cap[0];
       <a class="brand" href="#top"><img src={`${dir}img/icon.webp`} width="34" height="34" alt="" />Shortcut Viewer</a>
       <p class="soon">{t.soon}</p>
       <a class="lang" href={t.other.href} hreflang={t.other.lang} lang={t.other.lang}>{t.other.label}</a>
-      <a class="btn" href="/contact/">{t.cta}</a>
+      <a class="btn" href={`/contact/?about=shortcut-viewer${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a>
     </header>
 
     <main id="top">
@@ -78,18 +78,20 @@ const cap = t.js.cap[0];
 
           <div class="mac" aria-hidden="true">
             <div class="desk" id="desk">
-              <svg class="wall" viewBox="0 0 680 414" preserveAspectRatio="xMidYMid slice"><path fill="#0F5563" d="M0 0h680v414H0z" /><path fill="#17697A" d="M-40 300C120 210 260 330 420 250S640 150 760 210V460H-40z" /><path fill="#218193" d="M-40 372c140-60 250 30 390-20s260-70 400-20v120H-40z" /><g fill="#5FB583"><path d="M118 352a74 25 0 1 1-52-20l22 22z" /><path d="M610 128a52 17 0 1 0 36-14l-16 15z" /></g></svg>
+              <img class="wall" src={`${dir}img/pond.avif`} width="1360" height="828" alt="" />
               <div class="bar"><b>{t.desk.bar[0]}</b>{t.desk.bar.slice(1).map((b) => <span>{b}</span>)}<i></i><img src={`${dir}img/icon.webp`} width="32" height="32" alt="" /><span>{t.desk.time}</span></div>
               <div class="ghost is" id="ghost"></div>
-              <div class="win photo" data-w="photo"><div class="tb"><u></u><u></u><u></u><span>{t.desk.photo}</span></div>
-                <svg class="pic" viewBox="0 0 300 190" preserveAspectRatio="xMidYMid slice"><path fill="#FFD9B0" d="M0 0h300v190H0z" /><circle cx="212" cy="58" r="22" fill="#FF7E5C" /><path fill="#E58C8A" d="M0 108L64 52l46 40 44-30 70 52 76-34v110H0z" /><path fill="#7A4B73" d="M0 128l52-28 60 30 74-38 60 34 54-16v90H0z" /><path fill="#3F6F92" d="M0 142h300v48H0z" /><path fill="#FFB38A" d="M184 146h56v3h-56zM194 154h38v3h-38zM202 162h22v3h-22z" /><path fill="#2B2F4A" d="M62 158h52l-8 12H70zM86 128v28h-2v-28zM88 130l18 24H88z" /></svg></div>
-              <div class="win mail" data-w="mail"><div class="tb"><u></u><u></u><u></u><span>{t.desk.mail[0]}</span></div>
-                <div class="bd"><p class="to">{t.desk.mail[1]}</p><p>{t.desk.mail[2]}</p><span class="send" data-spot="1">{t.desk.mail[3]}</span></div></div>
-              <div class="win list" data-w="list"><div class="tb"><u></u><u></u><u></u><span>{t.desk.list[0]}</span></div>
-                <div class="bd"><p class="h">{t.desk.list[1]}</p>{t.desk.list.slice(2).map((s, i) => <p class:list={['ck', { on: i < 2 }]}>{s}</p>)}</div></div>
+              <div class="win photo" data-w="photo"><div class="tb"><u></u><u></u><u></u><span>{t.desk.photo}</span><em class="f">F2</em></div>
+                <img class="pic" src={`${dir}img/lake.avif`} width="990" height="650" alt="" /></div>
+              <div class="win mail" data-w="mail"><div class="tb"><u></u><u></u><u></u><span>{t.desk.mail[0]}</span><em class="f">F3</em></div>
+                <div class="bd"><p class="to">{t.desk.mail[1]}</p><p>{t.desk.mail[2]}</p><span class="send" data-spot="1">{t.desk.mail[3]}<em class="y">1</em></span></div></div>
+              <div class="win list" data-w="list"><div class="tb"><u></u><u></u><u></u><span>{t.desk.list[0]}</span><em class="f">F1</em></div>
+                <div class="bd"><p class="h">{t.desk.list[1]}</p>{t.desk.list.slice(2).map((s, i) => <p class:list={['ck', { on: i < 2 }]}>{s}{i === 2 && <em class="y">3</em>}</p>)}</div></div>
               <div class="win doc" data-w="doc"><div class="tb"><u></u><u></u><u></u><span>{t.desk.doc}</span></div>
                 <div class="bd"><div class="roll" id="roll"></div></div><i class="thumb" id="thumb"></i></div>
-              <div class="music"><i class="art"></i><span>{t.desk.music}</span><b data-spot="2"></b></div>
+              <div class="win atlas" data-w="map"><div class="tb"><u></u><u></u><u></u><span>Shortcut Viewer</span></div>
+                <div class="mini" id="map2"></div><p class="who2"><kbd>Command</kbd> <kbd>D</kbd> {first.D.map((u) => <span><i class={`c${u[0]}`}></i><b>{t.every.apps[u[0]]}</b> {u[1]}</span>)}</p></div>
+              <div class="music"><i class="art"></i><span>{t.desk.music}</span><b data-spot="2"><em class="y">2</em></b></div>
               <div class="pond" id="pond"><svg class="pebble" viewBox="0 0 400 170" preserveAspectRatio="none"><path id="pebble" /></svg><img src={`${dir}img/frog-awake.webp`} width="376" height="344" alt="" /><p class="q" id="q"></p><p class="a" id="a">{t.js.typed}</p></div>
               <div class="card" id="card"><span>{t.desk.timer}</span><b id="clock">10:00</b><i><u id="prog"></u></i></div>
               <svg class="trail"><path id="trail" class="is" /></svg>
@@ -98,9 +100,10 @@ const cap = t.js.cap[0];
           </div>
           <p class="cap" id="cap"><span set:html={keys(cap[0])} /><b>{cap[1]}</b></p>
 
-          <div class="kb held" role="group" aria-label={t.kbLabel}>
+          <div class="kb held only" role="group" aria-label={t.kbLabel}>
             <picture><source media={PHONE} srcset={img('s0')} width="1170" height="1010" /><img class="p0" src={img('h0')} width="3360" height="1040" alt="" /></picture>
             <picture><source media={PHONE} srcset={img('s1')} width="1170" height="1010" /><img class="p1" src={img('h1')} width="3360" height="1040" alt={t.hero1} fetchpriority="high" /></picture>
+            <picture><source media={PHONE} srcset={`${dir}img/s5.webp`} width="585" height="505" /><img class="veil" src={`${dir}img/h5.webp`} width="1680" height="520" alt="" /></picture>
             <p class="turn" id="turn" aria-hidden="true"><span>{t.turn}</span></p>
           </div>
         </div>
@@ -109,26 +112,27 @@ const cap = t.js.cap[0];
       <section class="move" id="move">
         <div class="txt"><h2>{t.move.h}</h2>{t.move.p.map((p) => <p set:html={keys(p)} />)}</div>
         <div class="plate" data-plate="move" data-down="../move1"><img src={img('move0')} width="2015" height="1232" alt={t.move.alt} loading="lazy" /></div>
-        <div class="loose a" data-loose><div class="tb"><u></u><u></u><u></u><span>{t.move.a[0]}</span></div><div class="bd"><h3>{t.move.a[1]}</h3><p>{t.move.a[2]}</p><p class="try">{t.move.a[3]}</p></div></div>
-        <div class="loose b" data-loose aria-hidden="true"><div class="tb"><u></u><u></u><u></u><span>{t.desk.photo}</span></div><svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid slice"><path fill="#CDE8E1" d="M0 0h300v190H0z" /><circle cx="82" cy="50" r="20" fill="#FFF3C4" /><path fill="#7DB8A8" d="M0 104l70-46 60 40 60-52 110 70v74H0z" /><path fill="#2F6B62" d="M0 132l80-22 70 20 80-30 70 24v66H0z" /><path fill="#1D4A4A" d="M0 158h300v32H0z" /></svg></div>
+        <div class="loose a" data-loose><div class="tb"><u></u><u></u><u></u><span>{t.move.a[0]}</span></div><div class="bd"><h3>{t.move.a[1]}</h3><p>{t.move.a[2]}</p><p class="try">{t.move.a[3]}</p></div><svg class="hand" viewBox="0 0 24 30" aria-hidden="true"><path d="M3 2v21.5l5.4-4.8 3.7 8.2 3.9-1.8-3.6-7.9H20z" fill="#2B0F1A" stroke="#fff" stroke-width="2" stroke-linejoin="round" /></svg></div>
+        <div class="loose b" data-loose aria-hidden="true"><div class="tb"><u></u><u></u><u></u><span>{t.desk.photo}</span></div><img src={`${dir}img/lake2.avif`} width="900" height="620" alt="" loading="lazy" /></div>
       </section>
 
       <section class="spots" id="spots">
         <div class="field" id="field">
-          <div class="txt"><h2>{t.spots.h}</h2>{t.spots.p.map((p) => <p set:html={keys(p)} />)}<p class="tally" id="tally" aria-live="polite">{t.spots.tally}</p></div>
+          <div class="txt"><h2>{t.spots.h}</h2>{t.spots.p.map((p) => <p set:html={keys(p)} />)}</div>
+          <p class="tally" id="tally" aria-live="polite">{t.spots.tally}</p>
           {t.spots.far.map(([a, b], i) => <span class={`far f${i + 1}`} data-far={i + 1} aria-hidden="true"><em>{i + 1}</em><b data-a={a} data-b={b}>{a}</b></span>)}
           <svg class="flight" aria-hidden="true"><path /></svg>
           <svg class="arrow" id="arrow" viewBox="0 0 24 30" aria-hidden="true"><path d="M3 2v21.5l5.4-4.8 3.7 8.2 3.9-1.8-3.6-7.9H20z" fill="#2B0F1A" stroke="#fff" stroke-width="2" stroke-linejoin="round" /></svg>
         </div>
-        <div class="cut top"><div class="plate mid" data-plate="mid" data-down="mid1" data-only="1234567890"><img src={img('mid0')} width="2262" height="1464" alt={t.spots.alt} loading="lazy" /></div></div>
+        <div class="cut top"><div class="plate mid" data-plate="mid" data-down="mid1" data-caps="../midc" data-only="1234567890"><img src={img('mid0')} width="2262" height="1464" alt={t.spots.alt} loading="lazy" /></div></div>
       </section>
 
       <section class="type" id="float">
-        <div class="cut bot"><div class="plate mid" data-plate="mid" data-down="mid1" data-only="space"><img src={img('mid0')} width="2262" height="1464" alt={t.type.alt} loading="lazy" /></div></div>
+        <div class="cut bot"><div class="plate mid" data-plate="mid" data-down="mid1" data-caps="../midc" data-only="space"><img src={img('mid0')} width="2262" height="1464" alt={t.type.alt} loading="lazy" /></div></div>
         <div class="txt"><h2>{t.type.h}</h2>{t.type.p.map((p) => <p set:html={keys(p)} />)}</div>
         <form class="ask" id="ask"><label for="line">{t.type.label}</label><input id="line" type="text" autocomplete="off" spellcheck="false" maxlength="60" placeholder={t.type.ph} data-first={JSON.stringify(t.type.first)} /><button class="btn">{t.type.go}</button>
           <p class="ideas"><span>{t.type.or}</span>{t.type.ideas.map((s) => <button type="button">{s}</button>)}</p></form>
-        <div class="afloat" id="afloat"></div>
+        <div class="afloat" id="afloat"><div class="fcard big"><span>{t.desk.timer}</span><b>10:00</b><i><u></u></i></div></div>
       </section>
 
       <section class="fkeys" id="windows">
@@ -138,7 +142,7 @@ const cap = t.js.cap[0];
           <div class="sheet s2" data-f="F2"><div class="tb"><u></u><u></u><u></u><span>{t.fkeys.s2}</span></div><svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid slice"><path fill="#EAF3DA" d="M0 0h300v190H0z" /><path fill="#9CCBE8" d="M96 40c50-26 120-10 128 34s-30 78-84 72S52 66 96 40z" /><path d="M0 150C60 120 60 60 120 24S240 10 300 30" fill="none" stroke="#fff" stroke-width="9" /><path d="M0 150C60 120 60 60 120 24S240 10 300 30" fill="none" stroke="#E2A93B" stroke-width="4" /><circle cx="70" cy="86" r="8" fill="#E4502E" /></svg></div>
           <div class="sheet s3" data-f="F3"><div class="tb"><u></u><u></u><u></u><span>{t.fkeys.s3[0]}</span></div><div class="bd"><h3>{t.fkeys.s3[1]}</h3><p>{t.fkeys.s3[2]}</p></div></div>
         </div>
-        <div class="plate" data-plate="f1" data-down="../f11"><img src={img('f10')} width="2015" height="1316" alt={t.fkeys.alt} loading="lazy" /></div>
+        <div class="plate" data-plate="f1" data-down="../f11" data-caps="../f1c"><img src={img('f10')} width="2015" height="1316" alt={t.fkeys.alt} loading="lazy" /></div>
         <p class="hint" aria-live="polite">{t.fkeys.hint}</p>
       </section>
 
@@ -146,12 +150,13 @@ const cap = t.js.cap[0];
         <div class="tape" aria-hidden="true"><div id="tape"></div></div>
         <div class="txt"><h2>{t.scroll.h}</h2>{t.scroll.p.map((p) => <p set:html={keys(p)} />)}
           <p class="flick"><button class="btn line" id="slow">{t.scroll.slow}</button><button class="btn" id="fast">{t.scroll.fast}</button></p><p class="at" id="at" aria-live="polite">{t.scroll.at}</p></div>
-        <div class="plate" data-plate="wasd" data-down="wasd1"><img src={img('wasd0')} width="2015" height="1260" alt={t.scroll.alt} loading="lazy" /></div>
+        <div class="plate" data-plate="wasd" data-down="wasd1" data-caps="../wasdc"><img src={img('wasd0')} width="2015" height="1260" alt={t.scroll.alt} loading="lazy" /></div>
       </section>
 
       <section class="map" id="map">
         <div class="txt"><h2>{t.map.h}</h2><p>{t.map.p}</p></div>
-        <figure class="help"><div><img src={img('help')} width="2200" height="1199" alt={t.map.alt} loading="lazy" /></div><figcaption>{t.map.cap}</figcaption></figure>
+        <figure class="help wide"><img src={img('help')} width="2000" height="1090" alt={t.map.alt} loading="lazy" /><figcaption>{t.map.cap}</figcaption></figure>
+        <figure class="help small"><img src={img('help-s')} width="780" height="701" alt={t.map.altS} loading="lazy" /><figcaption>{t.map.capS}</figcaption></figure>
       </section>
 
       <section class="every" id="every">
@@ -166,7 +171,7 @@ const cap = t.js.cap[0];
           <button class="btn line" id="onlyfree" aria-pressed="false">{t.every.showFree}</button>
           <p class="note">{t.every.note}</p>
         </div>
-        <figure class="real"><div><img src={img('viewer')} width="2000" height="1037" alt={t.every.alt} loading="lazy" /></div><figcaption>{t.every.cap}</figcaption></figure>
+        <figure class="real"><picture><source media={PHONE} srcset={img('viewer-s')} width="774" height="654" /><img src={img('viewer')} width="1569" height="917" alt={t.every.alt} loading="lazy" /></picture><figcaption><b>{t.every.cap[0]}</b> {t.every.cap[1]}</figcaption></figure>
       </section>
 
       <section class="facts" id="facts">
@@ -177,8 +182,8 @@ const cap = t.js.cap[0];
     </main>
 
     <footer class="end">
-      <div class="txt"><h2>{t.end.h.map((l, i) => <>{i > 0 && ' '}<span>{l}</span></>)}</h2><p>{t.end.p}</p><a class="btn big" href="/contact/">{t.cta}</a></div>
-      <div class="plate" data-plate="end" data-down="../end1"><img src={img('end0')} width="2015" height="1176" alt={t.end.alt} loading="lazy" /><span class="frog" aria-hidden="true"><img class="fz" src={`${dir}img/frog-asleep.webp`} width="376" height="344" alt="" loading="lazy" /><img class="fw" src={`${dir}img/frog-awake.webp`} width="376" height="344" alt="" loading="lazy" /></span></div>
+      <div class="txt"><h2>{t.end.h.map((l, i) => <>{i > 0 && ' '}<span>{l}</span></>)}</h2><p>{t.end.p}</p><a class="btn big" href={`/contact/?about=shortcut-viewer${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a></div>
+      <div class="plate" data-plate="end"><img src={img('end0')} width="2015" height="1176" alt={t.end.alt} loading="lazy" /><img class="awake" src={`${dir}img/end1.avif`} width="2015" height="1176" alt="" loading="lazy" /></div>
       <p class="foot"><span>{t.foot.by}</span><a href="/">kimdongryeong.kr</a><a href="/projects/">{t.foot.projects}</a><a href="/contact/">{t.foot.contact}</a></p>
     </footer>
     <script is:inline type="application/json" id="words" set:html={JSON.stringify({ ...t.js, viewer: t.viewer, apps: t.every.apps, layers: t.every.layers }).replace(/</g, '\\u003c')} />
