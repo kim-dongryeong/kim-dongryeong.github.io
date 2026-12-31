@@ -185,7 +185,19 @@ span.cta{background:none;color:inherit;box-shadow:none;padding:0;min-height:0;fo
 .keys.show .key{opacity:.45}
 .keys.show .key.lit{opacity:1;transform:translateY(-12px) scale(1.2);z-index:1}
 .key::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;pointer-events:none}
-.key.next::after{box-shadow:0 0 0 5px var(--win);animation:next 1.5s var(--ease-out) infinite}
+.key.next::after{box-shadow:0 0 0 5px #fff;animation:next 1.5s var(--ease-out) infinite}
+/* a word on the thing the visitor can press next */
+.call{position:absolute;z-index:3;left:50%;bottom:calc(100% + 24px);translate:-50% 0;padding:10px 14px;border-radius:12px;background:#2b1238;color:#fff;font:700 16px/1.2 Figtree,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 2px #fff,0 14px 26px -6px rgba(43,18,56,.6);animation:call 380ms var(--snap)}
+.call::after{content:"";position:absolute;left:50%;top:100%;width:16px;height:9px;margin-left:-8px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+.catbtn .call{left:auto;right:-6px;bottom:auto;top:calc(100% + 14px);translate:none}
+.catbtn .call::after{left:auto;right:17px;margin:0;top:auto;bottom:100%;clip-path:polygon(50% 0,100% 100%,0 100%)}
+@keyframes call{from{opacity:0;transform:scale(.9)}}
+.catbtn::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;pointer-events:none}
+.catbtn.next::after{box-shadow:0 0 0 4px #5636cc;animation:next 1.5s var(--ease-out) infinite}
+@media (prefers-color-scheme:dark){.catbtn.next::after{box-shadow:0 0 0 4px #ffe53b}.call{background:#fff;color:#2b1238;box-shadow:0 14px 26px -6px rgba(0,0,0,.6)}}
+/* two at once take turns */
+.both .catbtn.next::after{animation-duration:3s;animation-name:turns;animation-delay:1.5s}.both .key.next::after{animation-duration:3s;animation-name:turns}
+@keyframes turns{0%{opacity:0;transform:scale(1)}12%{opacity:1}50%,100%{opacity:0;transform:scale(1.34)}}
 @keyframes next{0%{opacity:0;transform:scale(1)}25%{opacity:1}100%{opacity:0;transform:scale(1.34)}}
 .keys .key.down,.key:active{transform:translateY(7px);box-shadow:inset 0 2px 0 #fff,0 1px 0 #c5abe0,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
 .keys .key.t.down,.key.t:active{box-shadow:inset 0 2px 0 #fffbc4,0 1px 0 #cf9100,0 2px 1px rgba(62,10,90,.35),0 8px 12px -4px rgba(62,10,90,.45)}
@@ -290,7 +302,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
 /* ---------- smaller screens ---------- */
 @media (max-width:1240px) and (min-width:921px){
   .side{display:none}.nmain{grid-template-columns:minmax(0,1fr)}
-  .snip{font-size:19px}.lead{font-size:18px}.get{padding-right:134px}span.cta{white-space:normal;font-size:20px}.page{padding-bottom:44px}
+  .snip{font-size:19px}.lead{font-size:18px}.get{padding-right:134px}span.cta{white-space:normal;font-size:20px}.page{padding-bottom:66px}.key .call{margin-left:-22px;font-size:14px;padding:8px 10px}.key .call::after{margin-left:14px}
   .note>.perch{--cw:112px;right:10px}
   .keys{gap:6px}.key{width:70px;height:68px;border-radius:16px;font-size:27px}.key svg{width:27px;height:27px}.key small{font-size:17px}.flag{max-width:128px}.flag::before{width:14px}.yt .top p{max-width:30em}.turn{margin-top:-46px;line-height:1.3}.turn span{max-width:16em}
 }
@@ -323,6 +335,9 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   .lens{width:128px;height:172px;margin:-86px 0 0 -64px;font-size:18px;border-radius:28px}.lens img{width:70px;height:70px}
   .turn{margin-top:10px;font-size:15px;gap:10px;line-height:1.3}
   .cursor{width:24px}
+  .call{font-size:14.5px;padding:8px 12px;bottom:auto;top:calc(100% + 18px)}
+  .call::after{top:auto;bottom:100%;clip-path:polygon(50% 0,100% 100%,0 100%)}
+  .catbtn .call{right:calc(100% + 13px);top:50%;translate:0 -50%}.catbtn .call::after{right:-8px;top:50%;bottom:auto;width:9px;height:16px;margin-top:-8px;clip-path:polygon(0 0,100% 50%,0 100%)}
   .yt .top,.pair,.steps,.set .wrap,.ask .wrap{grid-template-columns:minmax(0,1fr)}
   .pair{gap:120px}
   .mess{column-gap:10px;font-size:17px}.flag{font-size:14px;max-width:112px;gap:6px}
@@ -336,7 +351,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .blink{animation:none}
-  .key.next::after{animation:none;opacity:1}
+  .stage .next.next::after{animation:none;opacity:1}.call{animation:none}
   .win,.perch .head,.perch .paws,.key,.pens i,summary svg,.eyes{transition:none}
 }
 </style>
@@ -589,12 +604,34 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   const wait = (ms, r) => new Promise((ok, no) => setTimeout(() => r === run ? ok() : no(STOP), ms));
   const move = (el, frames, opts) => { const a = el.animate(frames, { fill: 'both', ...opts }); live.add(a); return a; };
   function halt() {
-    run++; filming = false; live.forEach(a => a.cancel()); live.clear();
+    hush(); run++; filming = false; live.forEach(a => a.cancel()); live.clear();
     stage.querySelectorAll('.fly,.strip,.sel,.dim,.lens,.ray,.tip').forEach(e => e.remove());
     held = null; keys.classList.remove('show'); hint.textContent = TURN;
-    keys.querySelectorAll('.key').forEach(k => k.classList.remove('down', 'lit', 'next')); catbtn.classList.remove('down'); deskCat.classList.add('gone'); cursor.style.opacity = 0;
+    keys.querySelectorAll('.key').forEach(k => k.classList.remove('down', 'lit')); catbtn.classList.remove('down'); deskCat.classList.add('gone'); cursor.style.opacity = 0;
     root.classList.remove('pre');
     return run;
+  }
+  /* Asking the visitor to press something: a ring around it and a word next to it. */
+  let asked = 0;
+  function hush() {
+    asked++; stage.classList.remove('both');
+    stage.querySelectorAll('.call').forEach(e => e.remove()); stage.querySelectorAll('.next').forEach(e => e.classList.remove('next'));
+  }
+  function ask(what, ms) {
+    hush(); const n = asked;
+    setTimeout(() => {
+      if (n !== asked) return;
+      stage.classList.toggle('both', Object.keys(what).length > 1);
+      for (const [k, t] of Object.entries(what)) {
+        const e = k === 'cat' ? catbtn : keys.querySelector(`[data-k=${k}]`), c = Object.assign(document.createElement('span'), { className: 'call', textContent: t });
+        c.setAttribute('aria-hidden', 'true'); e.classList.add('next'); e.append(c);
+      }
+    }, ms);
+  }
+  const turnCat = () => `urn CopyCat ${isOn() ? 'off' : 'on'}`;
+  function invite() {
+    ask({ C: 'Your turn: press C', cat: 'T' + turnCat() }, 0);
+    $('say').textContent = 'Your turn. Press C to copy, or use the CopyCat switch.';
   }
   const box = el => { const a = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: a.left - s.left, y: a.top - s.top, w: a.width, h: a.height }; };
   const setCat = on => catbtn.setAttribute('aria-checked', on);
@@ -738,7 +775,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   async function film() {
     const r = halt();
     words = START.map(w => w.slice()); color(src);
-    if (calm.matches) { setCat(true); return finish(); }
+    if (calm.matches) { setCat(true); finish(); return invite(); }
     filming = true;
     no.classList.add('empty'); yes.classList.add('empty'); noteCat.classList.add('gone'); setCat(false);
     try {
@@ -766,6 +803,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
       await wait(2200, r);
       hint.textContent = TURN;
       filming = false;
+      invite();
     } catch (e) { if (e !== STOP) { setCat(true); finish(); throw e; } }
   }
   function finish() {
@@ -784,17 +822,17 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
     noteCat.classList.toggle('gone', !isOn());
     return r;
   }
-  const next = l => keys.querySelectorAll('.key').forEach(k => k.classList.toggle('next', k.dataset.k === l));
   async function copy() {
     const r = begin();
     select(0); press('C', r).catch(() => {});
-    say('Copied. Now press V to paste.'); next('V');
+    say('Copied. Now press V to paste.');
+    ask({ V: 'Now press V' }, 1300); /* not before the text has been seen to lift */
     if (calm.matches) { held = { withCat: isOn(), run: r }; return; }
     try { await lift(isOn(), r); } catch (e) { if (e !== STOP) throw e; }
   }
   async function paste() {
     const waiting = waits() ? held : null, r = waiting ? run : begin(), on = waiting ? waiting.withCat : isOn();
-    next(''); hint.textContent = 'Pasting…'; press('V', r).catch(() => {});
+    hush(); hint.textContent = 'Pasting…'; press('V', r).catch(() => {});
     if (calm.matches) { held = null; src.querySelectorAll('.sel').forEach(e => e.remove()); if (on) build(yes); return pasted(on); }
     try {
       if (!waiting) { select(0); lift(on, r, 220).catch(() => {}); }
@@ -802,7 +840,12 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
       await land(h, r); deselect(); pasted(on);
     } catch (e) { if (e !== STOP) throw e; }
   }
-  const pasted = on => say(on ? 'Colors kept. Try it with the cat off.' : 'Colors gone. Click the cat icon.');
+  const tried = new Set(); /* once both results have been seen, the page asks only after a new highlight */
+  function pasted(on) {
+    say(on ? 'Colors kept. Try it with the cat off.' : 'Colors gone. Click the cat icon.');
+    tried.add(on);
+    if (tried.size < 2) ask({ cat: 'Now t' + turnCat() }, 1100);
+  }
   keys.addEventListener('click', e => {
     const k = e.target.closest('.key'); if (!k) return;
     (k.dataset.k || (waits() ? 'V' : 'C')) === 'C' ? copy() : paste();
@@ -814,10 +857,11 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   catbtn.addEventListener('click', () => {
     const on = !isOn(); halt(); setCat(on); finish(); tell(on);
     say(on ? 'CopyCat is on. Press C, then V.' : 'CopyCat is off. Press C, then V.');
+    if (!tried.has(on)) ask({ C: 'Now press C' }, calm.matches ? 0 : 1900); /* after the word at the cat has gone */
   });
   addEventListener('keydown', e => {
-    if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.repeat || stage.getBoundingClientRect().bottom < innerHeight * .4) return;
-    const l = e.key.toLowerCase();
+    const l = e.key.toLowerCase(), wanted = keys.querySelector(`.next[data-k="${l === 'c' ? 'C' : l === 'v' ? 'V' : ''}"]`); /* asked to press C, some press just C */
+    if (!(e.metaKey || e.ctrlKey || wanted) || e.shiftKey || e.altKey || e.repeat || stage.getBoundingClientRect().bottom < innerHeight * .4) return;
     if (l === 'c' && String(getSelection()) === '') copy(); else if (l === 'v') paste();
   });
 
@@ -825,7 +869,7 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   let pen = 'v', erase = false, dragging = false;
   document.querySelectorAll('.pens input').forEach(i => { if (i.checked) pen = i.value; i.addEventListener('change', () => { pen = i.value; }); });
   const paint = i => { words[i][1] = erase ? '' : pen; color(src); };
-  function interrupt() { if (live.size || held) begin(); }
+  function interrupt() { if (live.size || held) begin(); ask({ C: 'Now press C' }, 1300); }
   const wordAt = e => e.target.closest && e.target.closest('.w[data-i]');
   src.addEventListener('pointerdown', e => {
     const w = wordAt(e); if (!w || e.pointerType === 'touch' || e.button) return;
@@ -854,9 +898,9 @@ footer .legal{flex-basis:100%;font-size:15px;max-width:60em}
   /* On a phone the keys sit in the gap between the two windows. */
   const place = () => { const b = $('browser'); stage.style.setProperty('--ky', b.offsetHeight + 33 - keys.offsetHeight / 2 + 'px'); };
   let width = innerWidth;
-  place(); addEventListener('resize', () => { if (innerWidth === width) return; width = innerWidth; place(); interrupt(); });
+  place(); addEventListener('resize', () => { if (innerWidth === width) return; width = innerWidth; place(); if (filming || held) { begin(); invite(); } });
 
-  const go = () => { place(); calm.matches ? finish() : film(); };
+  const go = () => { place(); film(); };
   (document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).then(go);
 })();
 </script>
