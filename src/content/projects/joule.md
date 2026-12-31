@@ -1,6 +1,6 @@
 ---
 name: Joule
-tagline: Your Mac's battery, in 3D — weeks of charging and discharging you can spin, measure and understand.
+tagline: See where your Mac's battery went — which day, on which charger, with which app. Weeks of it, in 3D.
 kind: macOS app
 icon: /icons/joule.png
 order: 1
@@ -11,6 +11,6 @@ links:
   download: https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer/releases/latest
 ---
 
-Battery apps show you a number. Joule shows the story over time: a 3D history of the last three weeks of charging and discharging, real charger output instead of label specs, and energy measured two independent ways and cross-checked against each other.
+Where did your battery go? Joule keeps every charge and drain, then draws them as a landscape you can turn around: weeks at a glance, with the day that went wrong standing out. It also measures what each charger really delivers instead of what its label says, and tells an ageing battery apart from a busy month.
 
 It lives in the menu bar, updates itself, and keeps everything on your Mac. Built for Apple Silicon; Intel Macs get the core metrics.

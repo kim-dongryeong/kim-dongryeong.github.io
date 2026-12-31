@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta name="robots" content="noindex" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Joule — 분석 리포트</title>
+  <link rel="stylesheet" href="/joule/try/style.css" />
+  <script src="/joule/try/standin.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/joule/try/vendor/three.module.js",
+      "three/addons/controls/OrbitControls.js": "/joule/try/vendor/OrbitControls.js"
+    }
+  }
+  </script>
+  <style>#exampleBar button, .grp:has([data-group="source"]) { display: none !important }</style>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <!-- top-left: live status -->
+  <header id="hud" data-i18n>
+    <h1 data-i18n>🔋 Joule 분석 리포트 <a class="help-link" id="helpBtn" href="/joule/try/help.html" title="지표·방법 과학 안내">?안내</a></h1>
+    <div id="healthBig" class="healthBig" title="완충 기준 = 완전 충전 용량 ÷ 설계 용량 · 공칭 기준 = 공칭 충전 용량 ÷ 설계 용량 (macOS 표시값과 비슷하지만 Apple의 계산식은 비공개) · 사이클"></div>
+    <div id="trend" class="trend">불러오는 중…</div>
+    <dl id="stats"></dl>
+    <div id="healthChart"></div>
+    <div id="buildId" class="buildId"></div>
+  </header>
+
+  <!-- top-right: controls (data-i18n = translate static labels/buttons/titles inside at load) -->
+  <section id="panel" data-i18n>
+    <div class="grp">
+      <span class="lbl">세로축 (Y · 높이)</span>
+      <div class="seg" data-group="y">
+        <button data-val="pct" class="on">배터리 %</button>
+        <button data-val="watts">전력 W</button>
+        <button data-val="rate" title="배터리 잔량 변화율 d(잔량)/dt · +충전 −방전 · mAh 원시용량 기반(부드러움)">잔량 변화 %/min</button>
+      </div>
+    </div>
+    <div class="grp" id="rateWinGrp" hidden>
+      <span class="lbl" title="각 시점의 값 = 그 시점 '직전' 선택 시간(예: 20분)의 평균 변화율입니다 — 후행(trailing) 이동평균이라 미래 값은 쓰지 않습니다. 좁을수록 예민, 넓을수록 매끈.">평활 창 · 후행 (좁을수록 예민)</span>
+      <div class="seg" data-group="rateWin">
+        <button data-val="120">2분</button>
+        <button data-val="300" class="on">5분</button>
+        <button data-val="600">10분</button>
+        <button data-val="1200">20분</button>
+      </div>
+    </div>
+    <div class="grp" id="wattsRailGrp" hidden>
+      <span class="lbl">전력 레일</span>
+      <div class="seg" data-group="wattsRail">
+        <button data-val="battery" class="on" title="배터리 레일 (전압×전류) — 방전은 소스, 충전은 싱크. 항상 기록됨.">배터리</button>
+        <button data-val="system" title="시스템 총 소비 전력 (SMC) — 앱 실행 중에만 기록됨(이후 데이터).">시스템</button>
+        <button data-val="adapter" title="어댑터 입력 전력 (SMC) — 외부 전원 연결 + 앱 실행 중에만.">어댑터</button>
+      </div>
+    </div>
+    <div class="grp" id="ovVGrp" hidden>
+      <span class="lbl">V 오버레이 (전력 W · 2D)</span>
+      <div class="seg" data-group="ovV">
+        <button data-val="off" class="on">끔</button>
+        <button data-val="bat" title="배터리 V">배터리</button>
+        <button data-val="adp" title="어댑터 V">어댑터</button>
+        <button data-val="both">둘다</button>
+      </div>
+    </div>
+    <div class="grp" id="ovAGrp" hidden>
+      <span class="lbl">A 오버레이 (전력 W · 2D)</span>
+      <div class="seg" data-group="ovA">
+        <button data-val="off" class="on">끔</button>
+        <button data-val="bat" title="배터리 A">배터리</button>
+        <button data-val="adp" title="전류 A">어댑터</button>
+        <button data-val="both">둘다</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl">보기</span>
+      <div class="seg" data-group="view">
+        <button data-val="3d" class="on">3D</button>
+        <button data-val="flat" title="가로축이 날짜를 잇는 하나의 긴 시간축이 되는 2D 보기">2D 시간축</button>
+      </div>
+    </div>
+    <div class="grp" id="flatRangeGrp" hidden>
+      <span class="lbl">기간</span>
+      <div class="seg" data-group="flatRange">
+        <button data-val="all">전체</button>
+        <button data-val="30d">30일</button>
+        <button data-val="7d" class="on">7일</button>
+        <button data-val="24h">24시간</button>
+        <button data-val="end" title="현재 폭을 유지한 채 가장 최근으로 이동">오늘로</button>
+      </div>
+    </div>
+    <div class="grp" id="intervalGrp">
+      <span class="lbl nocaps" title="세로축이 '전력 W'일 때, 현재 그래프가 그리는 그 전력을 지정 구간 동안 적분해 전력량(Wh)을 구합니다. 배터리 게이지 검산도 함께 표시. '전력량 측정' 라이브 세션과 정확도가 같습니다.">구간 전력량 (Wh)</span>
+      <div class="ivrow"><label>시작</label><div class="dt">
+        <input type="text" id="ivStart" class="dttext" placeholder="2026/07/13 06:00 PM" spellcheck="false" autocomplete="off" />
+        <input type="datetime-local" id="ivStartPick" class="dtpick" tabindex="-1" aria-hidden="true" />
+        <button type="button" class="dtcal" data-pick="ivStartPick" data-text="ivStart" title="달력에서 선택">📅</button>
+      </div></div>
+      <div class="ivrow"><label>끝</label><div class="dt">
+        <input type="text" id="ivEnd" class="dttext" placeholder="2026/07/13 08:00 PM" spellcheck="false" autocomplete="off" />
+        <input type="datetime-local" id="ivEndPick" class="dtpick" tabindex="-1" aria-hidden="true" />
+        <button type="button" class="dtcal" data-pick="ivEndPick" data-text="ivEnd" title="달력에서 선택">📅</button>
+      </div></div>
+      <div class="ivbtns">
+        <button id="ivNow" class="btn small" title="현재 2D 보기 창의 시간 범위로 채우기">현재 보기 구간</button>
+        <button id="ivCalc" class="btn small primary">계산</button>
+        <button id="ivClear" class="btn small" title="결과와 그래프 음영 지우기">지우기</button>
+      </div>
+      <div id="ivResult" class="ivresult" hidden></div>
+    </div>
+    <div class="grp" id="xScaleGrp">
+      <span class="lbl">시각 축 (X · 가로 폭)</span>
+      <div class="seg" data-group="xScale">
+        <button data-val="1" class="on">1×</button>
+        <button data-val="1.5">1.5×</button>
+        <button data-val="2">2×</button>
+        <button data-val="3">3×</button>
+      </div>
+    </div>
+    <div class="grp" id="yScaleGrp">
+      <span class="lbl">값 축 (Y · 세로 배율)</span>
+      <div class="seg" data-group="yScale">
+        <button data-val="1" class="on">1×</button>
+        <button data-val="2">2×</button>
+        <button data-val="3">3×</button>
+        <button data-val="4">4×</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl">색상</span>
+      <div class="seg" data-group="color">
+        <button data-val="state" class="on">충/방전</button>
+        <button data-val="lowPower" title="저전력 모드 구간을 노란색으로 (기록 이후 데이터만)">저전력</button>
+        <button data-val="tempC">온도</button>
+        <button data-val="loadPct">CPU부하</button>
+        <button data-val="watts">전력</button>
+      </div>
+    </div>
+    <div class="grp row">
+      <label><input type="checkbox" id="spin" /> 자동회전</label>
+      <button id="theme" class="btn">🌙 다크</button>
+      <button id="reset" class="btn">시점 리셋</button>
+      <button id="gear" class="btn" title="뷰어 설정" aria-label="뷰어 설정">⚙</button>
+    </div>
+    <div id="viewerSettings" hidden>
+      <div class="grp">
+        <span class="lbl">예시 데이터 보기</span>
+        <div class="seg" data-group="source">
+          <button data-val="demo2" title="가상으로 만든 1년치 데이터를 보여줍니다. 실제 배터리 기록에는 영향이 없고, 뷰어를 새로 불러오면 내 데이터로 돌아갑니다.">켜기</button>
+          <button data-val="real" class="on">끄기</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="lbl">포인터 마커 크기</span>
+        <div class="seg" data-group="markerSize">
+          <button data-val="0.12">작게</button>
+          <button data-val="0.2" class="on">보통</button>
+          <button data-val="0.32">크게</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="lbl">바닥 안내선 (시각·날짜축)</span>
+        <div class="seg" data-group="floorGuide">
+          <button data-val="on" class="on" title="마커에서 하루 중 시각(X)축·날짜(Z)축으로 바닥 안내선">켜기</button>
+          <button data-val="off">끄기</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="lbl">값 안내선 (z축=세로)</span>
+        <div class="seg" data-group="valGuide">
+          <button data-val="diag" title="마커에서 값 축으로 바로 가는 대각선">대각선</button>
+          <button data-val="step" class="on" title="바닥→수직↑→축과 평행하게 값 축으로 (직각)">직각</button>
+          <button data-val="dot" title="선 없이 값 축에 점만">점</button>
+          <button data-val="plane" title="그 높이의 수평면(바닥과 평행)으로 표시">면</button>
+          <button data-val="off">끄기</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="lbl">방전·충전 예상선 (3D · 배터리 % 모드)</span>
+        <div class="seg" data-group="projToggle">
+          <button data-pt="dis" class="on" title="현재 잔량 → 0% 방전 예상선(청록 실선=구간별 곡선, 점선=등속). 충전 중이면 '지금 뽑으면' 가정.">방전</button>
+          <button data-pt="chg" class="on" title="현재 잔량 → 100% 충전 예상선(초록). 방전 중이면 최근 쓰던 충전기를 '지금 꽂으면' 가정. 완충(≈100%)이면 표시 안 함.">충전</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="lbl">계산 정밀도</span>
+        <div class="seg" data-group="rateLevel">
+          <button data-val="rawcap" class="on" title="원시 배터리 용량(mAh) 기반 · ~0.02% 해상도 · 부드럽고 정확 (권장) — 모든 계산의 기본값입니다.">정밀 mAh</button>
+          <button data-val="pct" title="macOS가 1% 단위 정수로 주는 표시 %입니다. 정밀하지 않고 권장하지 않습니다 — 이 값으로 한 분석은 유의미한 insight를 주지 못합니다. 켜면 배터리 %·잔량 변화·구간별 방전 속도 등 모든 계산이 정밀 mAh 없이 거친 정수%가 됩니다.">정수%</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="lbl">배터리 전력 측정 방식 <small>(전력 W 그래프 · 구간별전력)</small></span>
+        <div class="seg" data-group="powerMethod">
+          <button data-val="balance" class="on" title="에너지 수지: 어댑터 입력(PDTR) − 시스템 소비(PSTR). 실시간 부호값(+충전/−방전). 권장 기본값.">수지 PDTR−PSTR</button>
+          <button data-val="ioreg" title="ioreg 배터리 셀의 전압×전류(V×I). 정확하지만 macOS가 ~60초마다 갱신해 지연이 있습니다.">ioreg V×I</button>
+          <button data-val="hybrid" title="방전 중엔 PPBR(배터리 버스 방전 전력 직접 측정), 충전 중엔 수지(PDTR−PSTR). PPBR은 충전 중 ~0이라 충전은 수지로 대체합니다.">혼합</button>
+        </div>
+      </div>
+    </div>
+    <div id="legend">
+      <div class="bar"></div>
+      <div class="ends"><span id="legMin"></span><span id="legLbl"></span><span id="legMax"></span></div>
+    </div>
+    <p class="hint" id="sceneHint">드래그=회전 · 휠=줌 · 우클릭드래그=이동 · 곡선에 마우스를 올리면 그 세션 정보가 보입니다.</p>
+    <div id="projChart" class="projbox"></div>
+    <div id="chgChart" class="projbox"></div>
+  </section>
+
+  <!-- 2D 시간축 미니맵 브러시 — #panel(248px, overflow) 밖 body 직속 오버레이여야 함 (Codex P0-1) -->
+  <div id="flatMini" hidden data-i18n><canvas id="flatMiniCv"></canvas></div>
+
+  <!-- bottom-left: per-band average discharge speed -->
+  <section id="buckets" data-i18n></section>
+
+  <!-- bottom: selected-band rate trend over time (aging) -->
+  <section id="trendchart" hidden data-i18n></section>
+
+  <!-- bottom-right: 내 충전기·보조배터리 통계 (내 데이터 전용) -->
+  <div id="chargers" hidden data-i18n></div>
+
+  <!-- hover detail -->
+  <nav id="lnav"></nav>            <!-- layout nav (tabs / dock / sidebar list) — filled per layout -->
+  <div id="insight" hidden></div>  <!-- E 카드 레이아웃: 결론 카드 -->
+  <aside id="tip" hidden data-i18n></aside>
+  <div id="empty" hidden data-i18n>아직 배터리 세션 데이터가 충분하지 않습니다.<br/>백그라운드 기록이 쌓이면 여기에 나타납니다.<br/><button class="btn" type="button" data-source="demo2">예시 데이터 보기</button></div>
+  <!-- 예시 데이터를 보는 동안 항상 표시 — 본인 기록으로 착각하지 않게 (모든 레이아웃에서 보이도록 body 직속) -->
+  <div id="exampleBar" class="topNote" hidden data-i18n><div role="status"><span>예시 데이터를 보고 있습니다</span><button class="btn" type="button" data-source="real">내 데이터로 돌아가기</button></div></div>
+  <!-- 기록이 3일 미만인 새 사용자용 안내 — 닫으면 다시 나오지 않음. #exampleBar와 동시에 보이지 않음 -->
+  <div id="fewDataBar" class="topNote" hidden data-i18n><div role="status"><span>아직 기록이 적습니다</span><button class="btn" type="button" data-source="demo2">예시 데이터 보기</button><button class="btn x" type="button" data-dismiss title="닫기">✕</button></div></div>
+
+  <!-- 지표·방법 안내 — WKWebView(앱 창)는 target=_blank를 무시하므로 앱 내부 모달로 표시 -->
+  <div id="helpModal" class="modal" hidden data-i18n>
+    <div class="modalCard">
+      <button id="helpClose" class="modalX" type="button" aria-label="닫기">✕</button>
+      <iframe id="helpFrame" title="지표·방법 안내"></iframe>
+    </div>
+  </div>
+
+  <script type="module" src="/joule/try/main.js"></script>
+</body>
+</html>

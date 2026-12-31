@@ -1,0 +1,173 @@
+---
+// The Joule page, once per language. Words: texts.ts. The landscape: scene.ts. Everything else that moves: page.ts.
+// month.json and public/joule/try/ come from scripts/joule/build.mjs.
+import './page.css';
+import { TEXTS, type Lang } from './texts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = TEXTS[lang];
+const abs = (p: string) => new URL(p, Astro.site).href;
+const url = { en: abs('/joule/'), ko: abs('/joule/ko/') };
+const og = abs(`/joule/img/og-${lang}.jpg`);
+const repo = 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer';
+const latest = `${repo}/releases/latest`;
+const ld = [
+  { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Joule', alternateName: 'Joule: Battery, Power & Charging Analyzer', description: t.description, url: url[lang], image: og, applicationCategory: 'UtilitiesApplication', operatingSystem: 'macOS 13 or later', downloadUrl: latest, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, author: { '@type': 'Person', name: 'Kim Dongryeong', url: abs('/') } },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.rows.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+];
+// Measured with Joule on one MacBook. The power bank has no rating on record.
+const watts = [[90, 69.2], [35, 32.3], [30, 28.1], [0, 12.7]];
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <meta name="theme-color" content="#CFF56A" />
+    <link rel="canonical" href={url[lang]} />
+    <link rel="alternate" hreflang="en" href={url.en} />
+    <link rel="alternate" hreflang="ko" href={url.ko} />
+    <link rel="alternate" hreflang="x-default" href={url.en} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kim Dongryeong" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:url" content={url[lang]} />
+    <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t.ogAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icons/joule.png" />
+    <script is:inline>document.documentElement.className = 'js';</script>
+    <link rel="preload" href="/joule/fonts/joule-display.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    {lang === 'ko' && <link rel="preload" href="/joule/fonts/joule-hangul.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+  </head>
+  <body>
+    <a class="skip" href="#aging">{t.skip}</a>
+
+    <header class="nav">
+      <a class="brand" href="#top"><img src="/icons/joule.png" width="30" height="30" alt="" />Joule</a>
+      <nav aria-label={t.menu}>{t.nav.map(([label, href]) => <a href={href}>{label}</a>)}</nav>
+      <a class="lang" href={t.otherHref} lang={lang === 'en' ? 'ko' : 'en'} hreflang={lang === 'en' ? 'ko' : 'en'}>{t.other}</a>
+      <a class="chip" href="#menubar" aria-label={t.chip}>
+        <svg viewBox="0 0 30 15" width="30" height="15" aria-hidden="true"><rect x=".75" y=".75" width="25" height="13.5" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="27.2" y="4.6" width="2" height="5.8" rx="1" fill="currentColor"/><rect class="chip-fill" x="2.6" y="2.6" width="21.3" height="9.8" rx="2.3"/></svg>
+        <span class="chip-text" aria-hidden="true">100% 5<small>W</small></span>
+      </a>
+      <a class="get" href="#download">{t.get}</a>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <h1>{t.h1}</h1>
+        <div class="lead">
+          <p>{t.sub}</p>
+          <div class="ctas"><a class="btn dark" href="#download">{t.cta}</a><a class="btn line" href="#try">{t.cta2}</a><span>{t.ctaNote}</span></div>
+        </div>
+        <div class="film" role="group" aria-label={t.film.label}>
+          <div class="stage" id="stage">
+            <img class="still" src={`/joule/img/still.webp`} width="1440" height="600" alt={t.film.alt} />
+            <canvas aria-hidden="true"></canvas>
+            <div class="marks" aria-hidden="true"></div>
+            <div class="card" hidden></div>
+          </div>
+          <div class="deck">
+            <button class="pause" type="button" aria-label={t.film.pause}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="i-pause" d="M6 4h3v12H6zM11 4h3v12h-3z"/><path class="i-play" d="M6 3.5v13l11-6.5z"/></svg></button>
+            <div class="tabs">{t.film.tabs.map((x, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-scene={i}>{x}</button>)}</div>
+            <p class="cap" aria-live="off">{t.film.caps[0]}</p>
+            <ul class="key"><li class="k1">{t.film.drain}</li><li class="k2">{t.film.charge}</li><li class="k0">{t.film.rest}</li></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="aging" id="aging">
+        <div class="side">
+          <h2>{t.aging.h}</h2>
+          <p>{t.aging.p}</p>
+          <div class="verdict"><strong class="says">{t.aging.says[0]}</strong>
+            <dl><div><dt>{t.aging.lasts}</dt><dd class="lasts"></dd></div><div><dt>{t.aging.holds}</dt><dd class="holds"></dd></div></dl>
+          </div>
+        </div>
+        <div class="year">
+          <ul class="key"><li class="k3">{t.aging.lasts}</li><li class="k1">{t.aging.work}</li><li class="k4">{t.aging.age}</li></ul>
+          <div class="bars" aria-hidden="true"></div>
+          <input type="range" min="1" max="12" value="1" step="1" aria-label={t.aging.slider} />
+          <p class="note">{t.aging.note}</p>
+        </div>
+      </section>
+
+      <section class="chargers" id="chargers">
+        <div class="head"><h2>{t.chargers.h}</h2><p>{t.chargers.p}</p></div>
+        <div class="bench">
+          <div class="mac">
+            <div class="screen">
+              <div class="meter real"><span>{t.chargers.real}</span><b></b><i></i></div>
+              <div class="meter label"><span>{t.chargers.label}</span><b></b><i></i></div>
+            </div>
+            <div class="base"></div>
+          </div>
+          <svg class="cable" aria-hidden="true"><path class="c-back"/><path class="c-front"/><path class="c-flow"/></svg>
+          <div class="bricks" role="group" aria-label={t.chargers.pick}>
+            {t.chargers.names.map((n, i) => <button type="button" class={`brick b${i}`} aria-pressed={i === 0 ? 'true' : 'false'} data-label={watts[i][0]} data-real={watts[i][1]}><span class="body" aria-hidden="true"><i></i></span><span class="name">{n}</span></button>)}
+          </div>
+        </div>
+        <p class="note">{t.chargers.note}</p>
+      </section>
+
+      <section class="menubar" id="menubar">
+        <div class="side">
+          <h2>{t.bar.h}</h2>
+          <p>{t.bar.p}</p>
+          <fieldset><legend>{t.bar.show}</legend>{t.bar.items.map((x, i) => <label><input type="checkbox" value={i} checked={i === 0 || i === 2} /><span>{x}</span></label>)}</fieldset>
+          <button class="btn lime plug" type="button" data-on={t.bar.unplug} data-off={t.bar.plug}>{t.bar.plug}</button>
+        </div>
+        <div class="desk">
+          <div class="strip"><span class="chip on"><svg viewBox="0 0 30 15" width="30" height="15" aria-hidden="true"><rect x=".75" y=".75" width="25" height="13.5" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="27.2" y="4.6" width="2" height="5.8" rx="1" fill="currentColor"/><rect class="chip-fill" x="2.6" y="2.6" width="21.3" height="9.8" rx="2.3"/></svg><span class="chip-text"></span></span><time>9:41</time></div>
+          <iframe class="panel" title={t.bar.frame} data-src={`/joule/try/popover.html?lang=${lang}&theme=light`} loading="lazy" width="320" height="800"></iframe>
+        </div>
+      </section>
+
+      <section class="try" id="try">
+        <div class="head"><h2>{t.try.h}</h2><p>{t.try.p}</p></div>
+        <div class="window">
+          <div class="bar"><i></i><i></i><i></i><span>Joule</span><a href={`/joule/try/index.html?lang=${lang}`} target="_blank" rel="noopener">{t.try.full}</a></div>
+          <div class="view" data-src={`/joule/try/index.html?lang=${lang}`} data-title={t.try.frame}>
+            <img src={`/joule/img/viewer-${lang}.webp`} width="1440" height="810" alt={t.try.alt} loading="lazy" />
+            <button class="btn lime" type="button">{t.try.open}</button>
+          </div>
+        </div>
+        <p class="note phone">{t.try.small}</p>
+        <ul class="can">{t.try.can.map(x => <li>{x}</li>)}</ul>
+      </section>
+
+      <section class="quiet">
+        <h2>{t.quiet.h}</h2>
+        <dl>{t.quiet.rows.map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
+      </section>
+
+      <section class="faq">
+        <h2>{t.faq.h}</h2>
+        <div>{t.faq.rows.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+      </section>
+
+      <section class="end" id="download">
+        <h2>{t.end.h}</h2>
+        <p>{t.end.p}</p>
+        <div class="files">
+          <a class="btn dark big" href={latest} data-file="aarch64"><b>{t.end.arm}</b><small>{t.end.armNote}</small></a>
+          <a class="btn line big" href={latest} data-file="x86_64"><b>{t.end.intel}</b><small>{t.end.intelNote}</small></a>
+        </div>
+        <p class="which">{t.end.which}</p>
+        <ol>{t.end.steps.map(x => <li>{x}</li>)}</ol>
+      </section>
+    </main>
+
+    <footer><span>{t.foot.by}</span>{t.foot.links.map(([label, href]) => <a href={href}>{label}</a>)}</footer>
+    <script is:inline type="application/json" id="words" set:html={JSON.stringify({ lang, film: t.film, says: t.aging.says, months: Array.from({ length: 12 }, (_, i) => t.aging.month(i + 1)), hours: t.aging.hours(77, 88), none: t.chargers.none }).replace(/</g, '\\u003c')}></script>
+    <script>import './page.ts';</script>
+  </body>
+</html>

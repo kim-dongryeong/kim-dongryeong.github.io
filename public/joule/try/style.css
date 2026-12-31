@@ -1,0 +1,522 @@
+:root {
+  --bg: #0a0c12;
+  --fg: #e8ecf4;
+  --dim: #8a93a6;
+  --line: #232838;
+  --accent: #4dd0c0;
+  --good: #3ecf6e;   /* 정품/인증 배지(기능 D) — accent와 구분되는 초록, 다크/라이트 각각 톤 조정 */
+  --panel: rgba(16, 19, 28, 0.82);
+  /* self-referencing var() is a cycle → guaranteed-invalid → these were transparent in dark mode */
+  --btn: #1b2232;
+  --th: #161c2a;
+  --tip: rgba(10, 12, 18, 0.94);
+  --onfg: #0a0c12;
+}
+html.light {
+  --bg: #eef1f6;
+  --fg: #1b2030;
+  --dim: #566074;
+  --line: #d3dae6;
+  --accent: #0c8f80;
+  --good: #1f8a4c;
+  --panel: rgba(255, 255, 255, 0.84);
+  --btn: #e7ecf3;
+  --th: #e9edf4;
+  --tip: rgba(255, 255, 255, 0.96);
+  --onfg: #ffffff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg);
+  font: 13px/1.5 -apple-system, "SF Pro Text", system-ui, "Helvetica Neue", sans-serif; }
+#scene { position: fixed; inset: 0; }
+
+#hud, #panel {
+  position: fixed; z-index: 10; padding: 14px 16px;
+  background: var(--panel); backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 14px;
+  max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;   /* 창이 작으면 패널 내부 스크롤 */
+}
+#hud { top: 16px; left: 16px; max-width: 320px; }
+#hud h1 { margin: 0 0 8px; font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+#hud h1 .help-link { float: right; font-size: 11px; font-weight: 600; color: var(--accent); text-decoration: none;
+  border: 1px solid rgba(77,208,192,.4); border-radius: 6px; padding: 1px 7px; }
+#hud h1 .help-link:hover { background: rgba(77,208,192,.15); }
+#healthChart { margin-top: 10px; }
+#healthChart:empty { display: none; }
+:root { --hc-nominal: #e0913a; }
+.hcChg { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 1.5 1.5; }
+.hcLeg { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--dim); font-size: 10px; }
+.hcKey { display: inline-block; width: 12px; border-top: 2px solid var(--accent); margin-right: 4px; vertical-align: middle; }
+.hcKey.nom { border-top: 2px dashed var(--hc-nominal); }
+.hcKey.chg { width: 0; height: 9px; border-top: 0; border-left: 1px dashed var(--dim); }
+.healthBig .hbone { margin-right: 10px; white-space: nowrap; }
+.hcHdr { color: var(--dim); font-size: 10px; font-weight: 600; margin-bottom: 3px; }
+.hcHdr small { font-weight: 400; opacity: .85; }
+.hcSvg { display: block; width: 100%; height: auto; }
+/* 로드된 빌드 식별: "v1.1.0 · 97b9c24" — 버전(사람용 이정표) · 커밋 짧은 해시(자동 빌드 지문) */
+.buildId { margin-top: 8px; color: var(--dim); font-size: 9.5px; font-variant-numeric: tabular-nums; opacity: .75; }
+.buildId:empty { display: none; }
+/* 방전 예상(projection) */
+#projChart, #chgChart { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#projChart:empty, #chgChart:empty { display: none; }
+/* 충전 예상 카드의 '다른 충전기라면…' 비교 셀렉터 */
+#chgCmp { width: 100%; margin-top: 4px; padding: 2px 4px; font-size: 10.5px;
+  background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 6px; }
+.prjF { margin-top: 4px; font-size: 10.5px; line-height: 1.5; }
+.prjR { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.prjR b { font-variant-numeric: tabular-nums; }
+.prjK { color: var(--dim); display: inline-flex; align-items: center; gap: 5px; }
+.prjL { display: inline-block; width: 12px; height: 0; border-top: 2px solid var(--accent); }
+.prjL.dash { border-top-style: dashed; border-color: var(--dim); }
+.prjEq { color: var(--dim); font-size: 9.5px; margin-top: 2px; }
+.prjEq b { color: var(--fg); font-weight: 600; }
+/* ⑤ 비교 충전기 기준으로 그래프를 바꿨을 때의 안내 줄과 되돌리기 버튼 */
+.prjEq.cmpBanner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 6px; border-radius: 6px;
+  border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--fg); }
+.cmpReset { border: 1px solid var(--line); background: var(--btn); color: var(--dim); border-radius: 4px; padding: 0 6px;
+  font-size: 9.5px; font-weight: 600; cursor: pointer; }
+.cmpReset:hover { border-color: var(--accent); color: var(--accent); }
+.prjMuted { opacity: .7; }
+.hcAx { fill: var(--dim); font-size: 8px; font-variant-numeric: tabular-nums; }
+.hcAx2 { stroke: var(--line); stroke-width: 1; }
+.hcRef { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 2; opacity: .7; }   /* 100% 기준선 */
+.trend { font-size: 13px; color: var(--accent); background: rgba(77,208,192,.08);
+  border: 1px solid rgba(77,208,192,.25); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+#stats { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; }
+#stats dt { color: var(--dim); }
+#stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+#panel { top: 16px; right: 16px; width: 248px; display: flex; flex-direction: column; gap: 12px; }
+.grp { display: flex; flex-direction: column; gap: 6px; }
+.grp[hidden] { display: none; }   /* attribute hidden must beat .grp's display:flex */
+#viewerSettings { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--line); }
+#viewerSettings[hidden] { display: none; }
+#gear { font-size: 17px; line-height: 1; padding: 5px 10px; }
+#gear.on { color: var(--accent); border-color: var(--accent); }
+.grp.row { flex-direction: row; align-items: center; justify-content: space-between; }
+.lbl { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.lbl.nocaps { text-transform: none; }   /* 단위 대문자화 방지 (Wh ≠ WH) — i18n이 textContent를 덮어써도 클래스는 유지됨 */
+.seg { display: flex; gap: 4px; background: var(--btn); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+.seg button { flex: 1; border: 0; background: transparent; color: var(--dim); padding: 6px 4px;
+  border-radius: 6px; font-size: 12px; cursor: pointer; transition: .12s; }
+.seg button:hover { color: var(--fg); }
+.seg button.on { background: var(--accent); color: var(--onfg); font-weight: 600; }
+.btn { border: 1px solid var(--line); background: var(--btn); color: var(--fg);
+  border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* 구간 전력량 패널 */
+.ivrow { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 6px; }
+.ivrow > label { color: var(--dim); font-size: 11px; cursor: default; }
+/* 날짜·시각: 연도우선 텍스트 입력(키보드 직접 입력 가능) + 📅 버튼(네이티브 달력·시각 피커).
+   WKWebView는 datetime-local의 형식을 macOS 로케일로 강제하므로, 표시는 우리 텍스트 필드가 맡고
+   달력은 숨긴 datetime-local의 showPicker()로 띄운다. */
+.dt { position: relative; width: 100%; }
+.dt .dttext { width: 100%; font: inherit; font-size: 11px; color: var(--fg); background: var(--btn);
+  border: 1px solid var(--line); border-radius: 7px; padding: 4px 26px 4px 7px; font-variant-numeric: tabular-nums; }
+.dt .dttext:focus { outline: none; border-color: var(--accent); }
+/* 숨은 피커를 입력칸 '왼쪽 끝'에 anchor — 오른쪽 가장자리 패널에서 showPicker() 팝업이
+   화면 오른쪽 경계를 넘어 반이 잘리던 문제(팝업은 anchor 기준 오른쪽으로 펼쳐짐) */
+.dt .dtpick { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.dt .dtcal { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); border: 0; background: transparent;
+  cursor: pointer; font-size: 12px; padding: 2px 4px; line-height: 1; opacity: .75; }
+.dt .dtcal:hover { opacity: 1; }
+.ivrow input:focus { outline: none; border-color: var(--accent); }
+.ivbtns { display: flex; gap: 5px; flex-wrap: wrap; }
+.btn.small { padding: 4px 8px; font-size: 11px; }
+.btn.small.primary { background: var(--accent); color: var(--onfg, #0b1705); border-color: var(--accent); font-weight: 700; }
+.ivresult { margin-top: 2px; padding: 8px 10px; background: var(--btn); border: 1px solid var(--line);
+  border-radius: 9px; font-size: 11.5px; line-height: 1.5; }
+.ivresult .range { color: var(--dim); font-size: 10.5px; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+.ivresult .serieslbl { color: var(--accent); font-size: 11px; font-weight: 650; }
+.ivresult .ivmah { margin: 1px 0 2px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ivresult .ivmahtoggle { border: 1px solid var(--line); background: transparent; color: var(--dim);
+  font: inherit; font-size: 10px; font-weight: 600; padding: 1px 8px; border-radius: 20px; cursor: pointer; }
+.ivresult .ivmahtoggle:hover { border-color: var(--accent); color: var(--fg); }
+.ivresult .ivmahval { font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ivresult .ivmahval .tsm { font-weight: 500; }
+.ivresult .big { font-size: 20px; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.ivresult .big small { font-size: 12px; font-weight: 600; color: var(--dim); margin-left: 3px; }
+.ivresult .row { display: flex; justify-content: space-between; gap: 8px; color: var(--dim); }
+.ivresult .row b { color: var(--fg); font-weight: 650; font-variant-numeric: tabular-nums; }
+.ivresult .gauge { display: flex; justify-content: space-between; gap: 8px; color: var(--dim);
+  margin-top: 5px; padding-top: 5px; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.ivresult .gauge b { color: var(--fg); font-weight: 650; font-variant-numeric: tabular-nums; }
+.ivresult .avgw { color: #e8a13c !important; }               /* 그래프의 평균 전력 점선과 같은 색 */
+.ivresult .avgdash { color: #e8a13c; font-size: 9px; letter-spacing: 1px; font-weight: 800; }
+.ivresult .warn { color: #e8a13c; margin-top: 3px; }
+.ivresult .chg { color: var(--accent); } .ivresult .dis { color: #ff6b5e; }
+
+#legend .bar { height: 10px; border-radius: 5px;
+  background: linear-gradient(90deg,
+    hsl(240,85%,55%), hsl(180,85%,55%), hsl(120,85%,55%), hsl(60,85%,55%), hsl(0,85%,55%)); }
+#legend .ends { display: flex; justify-content: space-between; color: var(--dim); margin-top: 3px; font-size: 11px; }
+#legend .ends #legLbl { color: var(--fg); }
+.hint { color: var(--dim); font-size: 11px; margin: 2px 0 0; }
+
+/* ⓘ info badge with floating explanation tip */
+.info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px;
+  margin-left: 5px; border-radius: 50%; border: 1px solid var(--dim); color: var(--dim); font-size: 9px; font-weight: 700;
+  font-style: normal; cursor: help; vertical-align: middle; }
+.info:hover { color: var(--accent); border-color: var(--accent); }
+.info .ftip { position: absolute; bottom: 135%; left: -2px; width: 244px; background: var(--tip); border: 1px solid var(--accent);
+  border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.55; color: var(--fg); font-weight: 400; letter-spacing: 0;
+  box-shadow: 0 8px 30px rgba(0,0,0,.5); opacity: 0; visibility: hidden; transform: translateY(4px); transition: .12s; z-index: 40; pointer-events: none; }
+.info .ftip b { color: var(--accent); }
+/* portaled copy (rendered on <body>) so the panel's overflow:auto can't clip it */
+.ftip-portal { position: fixed; z-index: 100; width: 244px; background: var(--tip); border: 1px solid var(--accent);
+  border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.55; color: var(--fg);
+  box-shadow: 0 8px 30px rgba(0,0,0,.5); pointer-events: none; }
+.ftip-portal[hidden] { display: none; }
+.ftip-portal b { color: var(--accent); }
+
+/* 방전 예상선의 0% 도달 시각 태그 — 3D 크로싱 지점을 화면좌표로 추적, 패널 위에 항상 표시 */
+.projTag { position: fixed; z-index: 6; pointer-events: none; white-space: nowrap;   /* 3D 주석 → 캔버스 위, 단 좌우 UI 패널(z10)보다는 아래로 */
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .2px;
+  background: rgba(9,13,20,.82); border: 1px solid currentColor;
+  box-shadow: 0 2px 12px rgba(0,0,0,.45); backdrop-filter: blur(4px); }
+
+/* 호버 크로스헤어가 축에 닿는 지점의 값 — 보조선 색(청록)으로 축 눈금 위에 덮어 씌운다.
+   불투명 배경인 이유: 정확히 축 눈금 라벨 자리에 겹치므로, 비쳐 보이면 두 숫자가 섞여 읽힌다. */
+/* z는 #tip(50)보다 위 — 축 읽는 값이 툴팁에 가리면 태그의 존재 이유가 없어진다. 태그는 몇 글자짜리
+   작은 칩이라 큰 툴팁 상자를 살짝 덮는 편이 그 반대보다 낫다(크로스헤어 라벨의 일반적 처리). */
+.axTag { position: fixed; z-index: 51; pointer-events: none; white-space: nowrap;
+  padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 700;
+  font-variant-numeric: tabular-nums; letter-spacing: .2px;
+  color: #0b1418; background: #4dd0c0; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; max-width: 366px; overflow: hidden;   /* 예상 도달시각 태그(.projTag z46)보다 위에 떠야 함 */
+  background: var(--tip); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+/* 고정 시: 제목 줄(⠿)로만 끌어서 옮기고, 본문은 글자를 선택·복사할 수 있다(2026-12-04). */
+#tip.pinned { pointer-events: auto; cursor: auto; -webkit-user-select: text; user-select: text; }
+#tip.pinned h3 { cursor: move; -webkit-user-select: none; user-select: none; }
+#tip .tipGrip { float: right; margin-left: 6px; color: var(--dim); font-size: 13px; line-height: 1; cursor: move; }
+#tip .tipCopy { float: right; margin-left: 6px; border: 1px solid var(--line); background: var(--btn); color: var(--dim);
+  border-radius: 4px; padding: 0 6px; font-size: 10px; font-weight: 600; cursor: pointer; }
+#tip .tipCopy:hover { border-color: var(--accent); color: var(--accent); }
+#tip a.tipChgLink { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+#tip.pinned a.tipChgLink { color: var(--accent); cursor: pointer; }
+#tip h3 { margin: 0 0 6px; font-size: 13px; }
+#tip .big { font-size: 20px; color: var(--accent); font-weight: 700; }
+#tip .tsm { color: var(--dim); font-size: 11px; font-weight: 600; }
+#tip .tipmethod { margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--line);
+  font-size: 10px; line-height: 1.55; color: var(--dim); }
+#tip .tipmethod b { color: var(--fg); font-weight: 600; }
+#tip .tipmethod .tsm { font-size: 9.5px; }
+/* fixed 2-col layout so long method labels/values WRAP inside the box instead of spilling out */
+#tip table { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; }
+#tip td { padding: 1px 0; vertical-align: top; overflow-wrap: anywhere; }
+#tip td.k { color: var(--dim); padding-right: 10px; width: 38%; }
+#tip td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+#tip .pmg { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 5px; font-size: 9px;
+  font-weight: 700; color: #04110b; background: var(--good, #46d17f); vertical-align: middle; }
+/* 2D 호버 스냅 배지 — "커서 −61s": 스냅된 샘플 시각과 실제 커서 시각의 차이(|Δt|≥5s)를 회색 배지로 표시 */
+#tip .snapbadge { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 5px; font-size: 9px;
+  font-weight: 700; color: var(--dim); background: var(--line); vertical-align: middle; }
+
+#buckets { position: fixed; z-index: 10; left: 16px; bottom: 16px; padding: 12px 14px;
+  background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 14px;
+  width: 256px; box-sizing: border-box;
+  max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; }   /* fixed width → never collides with #trendchart (left:284); scroll if the window is short */
+#buckets h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--fg); }
+#buckets table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+#buckets th { color: var(--dim); font-weight: 500; font-size: 10px; text-transform: uppercase; text-align: right; padding: 0 0 4px; }
+#buckets th:first-child { text-align: left; }
+#buckets td { padding: 1px 0; text-align: right; }
+#buckets td:first-child { text-align: left; color: var(--dim); }
+#buckets .spd { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; background: var(--accent); }
+#buckets tr[data-band] { cursor: pointer; }
+#buckets tr[data-band]:hover td { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+#buckets tr.sel td { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+#buckets tr.sel td:first-child { color: var(--accent); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
+#buckets td { padding: 2px 0 2px 4px; }
+#buckets .note { color: var(--dim); font-size: 10px; margin-top: 7px; max-width: 230px; }
+#buckets h2 small { color: var(--dim); font-weight: 400; font-size: 10px; }
+#buckets td.rt { text-align: right; padding-right: 8px; font-variant-numeric: tabular-nums; }
+#buckets .rseg { display: flex; gap: 3px; margin-bottom: 5px; align-items: center; }
+#buckets .rseg .rlbl { color: var(--dim); font-size: 10px; margin-right: 2px; }
+#buckets .rseg button { border: 1px solid var(--line); background: var(--btn); color: var(--dim);
+  border-radius: 6px; padding: 3px 7px; font-size: 11px; cursor: pointer; }
+#buckets .rseg button:hover { color: var(--fg); }
+#buckets .rseg button.on { background: var(--accent); color: var(--onfg); border-color: var(--accent); font-weight: 600; }
+#trendchart { position: fixed; z-index: 10; left: 284px; bottom: 16px; width: 478px; padding: 12px 14px;
+  background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 14px; }
+#trendchart h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
+#trendchart h2 small { color: var(--dim); font-weight: 400; font-size: 10px; }
+#trendchart .slope { color: var(--fg); font-size: 11px; margin-top: 4px; }
+#trendchart .slope b { color: var(--accent); }
+#trendchart .note { color: var(--dim); font-size: 11px; }
+#trendchart h2 .tbtns { float: right; }
+#trendchart .tbtns button { border: 1px solid var(--line); background: var(--btn); color: var(--dim);
+  border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; margin-left: 4px; }
+#trendchart .tbtns button:hover { color: var(--fg); }
+#trendchart .tbtns button.on { background: var(--accent); color: var(--onfg); border-color: var(--accent); font-weight: 600; }
+/* 확대 button: highlighted ring to invite the click */
+#trendchart .tbtns button.hl { border-color: var(--accent); color: var(--accent); font-weight: 600;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+#trendchart .tbtns button.more { font-weight: 700; letter-spacing: 1px; padding: 2px 7px; }
+#trendchart .tbtns button.more.on { background: var(--accent); color: var(--onfg); border-color: var(--accent); }
+/* fold/collapse: bigger, top-right corner — shared by all three corner/bottom panels */
+#trendchart .tcollapse, #buckets .pcollapse, #chargers .pcollapse { position: absolute; top: 8px; right: 10px; z-index: 3;
+  border: 1px solid var(--line); background: var(--btn); color: var(--fg);
+  border-radius: 7px; width: 30px; height: 26px; font-size: 15px; line-height: 1; cursor: pointer; padding: 0; }
+#trendchart .tcollapse:hover, #buckets .pcollapse:hover, #chargers .pcollapse:hover { border-color: var(--accent); color: var(--accent); }
+#trendchart h2, #buckets h2, #chargers h2 { padding-right: 38px; }   /* room for the top-right collapse button */
+#trendchart h2 .fviews { color: var(--dim); font-weight: 400; font-size: 10px; }   /* 접힘 상태 부제 (small과 달리 접혀도 보임) */
+#trendchart .tlegend { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 7px; font-size: 10px; color: var(--dim); }
+#trendchart .tlegend span { display: flex; align-items: center; gap: 4px; }
+#trendchart .tlegend i { width: 11px; height: 3px; border-radius: 2px; display: inline-block; }
+#trendchart.big { left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%);
+  width: 86vw; max-width: 1120px; z-index: 30; box-shadow: 0 12px 60px rgba(0,0,0,.6); }
+#trendchart #trend-body { line-height: 0; }
+#trendchart #trend-body canvas { display: block; max-width: 100%; }
+#trendchart #trend-body .tlegend { line-height: 1.4; }
+/* fixed-height legend slot for 3D — stops the bottom-anchored panel from jumping when switching 선/능선/면 */
+#trendchart #trend-body .tl3d { min-height: 46px; box-sizing: border-box; align-content: flex-start; margin-top: 6px; }
+#trendchart.big #trend-body .tl3d { min-height: 28px; }
+#trendchart .trow { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; margin: 6px 0 2px; font-size: 11px; color: var(--dim); }
+#trendchart .tickg { display: inline-flex; align-items: center; gap: 4px; }
+#trendchart .seg2 { display: inline-flex; gap: 2px; }
+#trendchart .seg2 button, #trendchart .zg button { border: 1px solid var(--line); background: var(--btn); color: var(--dim); border-radius: 5px; padding: 1px 6px; font-size: 11px; cursor: pointer; }
+#trendchart .seg2 button:hover, #trendchart .zg button:hover { color: var(--fg); }
+#trendchart .seg2 button.on, #trendchart .zg button.on { background: var(--accent); color: var(--onfg); border-color: var(--accent); font-weight: 600; }
+#trendchart .zg { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; }
+#trendchart .hwrap { line-height: 0; }
+#trendchart rect[data-period] { cursor: pointer; }
+#trendchart .hlegend { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--dim); margin-top: 5px; flex-wrap: wrap; line-height: 1.4; }
+#trendchart .hlegend .hbar { width: 84px; height: 8px; border-radius: 3px; display: inline-block; }
+/* gradient is set inline from heatColor() so it always matches the cells & metric direction */
+#trendchart .hinset { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 11px; line-height: 1.4; }
+#trendchart .hinset table { border-collapse: collapse; width: 100%; }
+#trendchart .hinset td { padding: 1px 0; }
+#trendchart .hinset td.rt { text-align: right; padding-right: 8px; font-variant-numeric: tabular-nums; }
+#trendchart .hinset .spd { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; }
+
+#empty { position: fixed; z-index: 15; left: 50%; top: 52%; transform: translate(-50%,-50%);
+  text-align: center; color: var(--dim); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 20px 26px; line-height: 1.7; }
+#empty .btn { margin-top: 10px; }
+
+/* 위쪽 안내(예시 데이터 · 기록 적음): 좌우 패널 사이 위쪽 가운데. 다른 패널(z 40)보다 위, 툴팁(50)·모달(200)보다 아래 */
+.topNote { position: fixed; z-index: 45; top: 16px; left: 352px; right: 280px; display: flex; justify-content: center; pointer-events: none; }
+.topNote[hidden] { display: none; }
+.topNote > div { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
+  padding: 7px 8px 7px 14px; font-weight: 600; background: var(--panel); backdrop-filter: blur(14px);
+  border: 1px solid var(--accent); border-radius: 12px; }
+#fewDataBar > div { font-size: 12px; font-weight: 400; color: var(--dim); border-color: var(--line); padding: 5px 6px 5px 12px; }
+#fewDataBar .btn { padding: 4px 9px; }
+#fewDataBar .btn.x { padding: 4px 7px; color: var(--dim); }
+html.ui-3 .topNote { left: 404px; right: 320px; }
+html.single-view .topNote, html.lay-e .topNote { left: 16px; right: 16px; }
+html.lay-c .topNote { top: 62px; left: 260px; }
+@media (max-width: 900px) { html:not(.lay-c) .topNote { left: 16px; right: 16px; } }
+
+/* 기능 A — 내 충전기·보조배터리 통계 카드: #buckets(좌하단 고정 카드) 관례를 우하단에 복제.
+   #panel(우상단 248px)·#buckets(좌하단)·#trendchart와 겹치지 않음. 내 데이터 전용(예시 데이터엔 hidden). */
+#chargers { position: fixed; z-index: 10; right: 16px; bottom: 16px; padding: 12px 14px; box-sizing: border-box;
+  background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 14px;
+  width: 340px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+#chargers h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--fg); }
+#chargers .note { color: var(--dim); font-size: 10px; margin: 0 0 9px; }
+#chargers .chgRow { margin-bottom: 10px; padding-bottom: 9px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+/* ⑦ 툴팁에서 이 충전기로 이동했을 때 잠깐 강조 */
+#chargers .chgRow.flash { animation: chgFlash 2.4s ease-out; border-radius: 8px; }
+@keyframes chgFlash { 0%, 35% { background: color-mix(in srgb, var(--accent) 28%, transparent); box-shadow: 0 0 0 2px var(--accent); }
+  100% { background: transparent; box-shadow: 0 0 0 0 transparent; } }
+/* ④ 종류 직접 지정 상자 — 배지 줄 끝, 칩과 같은 크기 */
+#chargers .chgKind { margin-left: auto; flex: none; font: inherit; font-size: 9.5px; font-weight: 600; color: var(--dim);
+  background: var(--btn); border: 1px solid var(--line); border-radius: 4px; padding: 0 2px; cursor: pointer; max-width: 120px; }
+#chargers .chgKind:hover { border-color: var(--accent); color: var(--accent); }
+#chargers .chgRow:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+#chargers .chgHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 11.5px; margin-bottom: 4px; }
+#chargers .chgName { font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+#chargers .chgName:hover { color: var(--accent); }
+/* 인라인 별명 편집 — WKWebView가 prompt()를 지원하지 않아 이름 자리에서 바로 입력받는다(카드 톤에 맞춘 최소 스타일). */
+#chargers .chgNameEdit { font: inherit; font-weight: 600; color: var(--fg); background: var(--btn);
+  border: 1px solid var(--accent); border-radius: 4px; padding: 1px 5px; width: 168px; max-width: 60%; }
+#chargers .chgNameEdit:focus { outline: none; }
+#chargers .chgNameEdit::placeholder { color: var(--dim); font-weight: 400; }
+#chargers .chgOrigName { font-weight: 400; color: var(--dim); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chargers .chgAgo { margin-left: auto; flex: none; color: var(--dim); font-size: 10px; font-variant-numeric: tabular-nums; }
+/* (b) 카드 → 그래프 점프 버튼 — 이름 클릭(별명 편집)과 겹치지 않게 별도 영역, .cbtns 버튼과 같은 톤. */
+#chargers .chgGraphBtn { flex: none; border: 1px solid var(--line); background: var(--btn); color: var(--dim);
+  border-radius: 4px; padding: 1px 6px; font-size: 9.5px; font-weight: 600; cursor: pointer; }
+#chargers .chgGraphBtn:hover { border-color: var(--accent); color: var(--accent); }
+/* 전체에서 보기 — 전체 시간축 하이라이트 토글(state.highlightCharger). on = 활성 중(칩처럼 채워 보이게). */
+#chargers .chgGraphBtn.on { background: var(--accent); color: var(--onfg); border-color: var(--accent); font-weight: 600; }
+#chargers .chgGraphBtn.on:hover { color: var(--onfg); }
+/* 하이라이트 중 배너 — 카드 상단, 토글 재클릭 외의 해제 경로(요구사항 4) */
+#chargers .chgHlBanner { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent);
+  border-radius: 8px; padding: 4px 8px; font-size: 10.5px; color: var(--fg); margin: 0 0 9px; }
+#chargers .chgHlBanner b { font-weight: 600; }
+#chargers .chgUnhlBtn { flex: none; border: 1px solid var(--line); background: var(--btn); color: var(--dim);
+  border-radius: 4px; padding: 1px 6px; font-size: 9.5px; font-weight: 600; cursor: pointer; }
+#chargers .chgUnhlBtn:hover { border-color: var(--accent); color: var(--accent); }
+#chargers .pbadge { flex: none; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent);
+  border-radius: 20px; padding: 1px 7px; font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+/* 정체(인증) 배지 줄(기능 D) — 이름 줄(.pbadge, accent 톤) 바로 아래 별도 줄이라 시각적으로 안 겹친다.
+   tech 칩은 중립 톤(.pbadge의 accent와 구분), Apple 정품만 초록, 미확인은 회색. */
+#chargers .chgIdent { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 0 0 4px; }
+#chargers .chgTech, #chargers .chgNoId { flex: none; background: var(--btn); color: var(--dim);
+  border: 1px solid var(--line); border-radius: 20px; padding: 1px 7px; font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+#chargers .chgAuth { flex: none; background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good);
+  border-radius: 20px; padding: 1px 7px; font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+#chargers .chgMfr { flex: none; color: var(--dim); font-size: 10px; }
+#chargers .chgProfile { padding-left: 6px; }
+#chargers .chgTrack { position: relative; height: 8px; border-radius: 4px; background: var(--btn);
+  border: 1px solid var(--line); margin: 4px 0; }
+#chargers .chgRated { position: absolute; left: 0; top: -1px; bottom: -1px; border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); }
+#chargers .chgMax { position: absolute; left: 0; top: -1px; bottom: -1px; border-radius: 4px; background: var(--accent); }
+#chargers .chgAvgMark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #e8a13c; }   /* 평균 전력 표식 — 그래프의 평균 점선과 같은 색 */
+#chargers .chgMeta { color: var(--dim); font-size: 10px; line-height: 1.5; }
+#chargers .chgMetaCont { visibility: hidden; }   /* 분배 관측 연속 줄 — 라벨을 숨겨 첫 줄과 들여쓰기를 맞춤 */
+#chargers.folded { width: auto; min-width: 0; }
+#chargers.folded > :not(h2) { display: none; }
+#chargers.folded h2 { margin: 0; }
+/* 확대 버튼 — #trendchart .tbtns 관례 그대로(카드 헤더 우측, 접기 버튼 옆) */
+#chargers h2 .cbtns { float: right; margin-right: 34px; }   /* 접기 버튼(.pcollapse, 우측 절대배치) 자리 확보 */
+#chargers .cbtns button { border: 1px solid var(--line); background: var(--btn); color: var(--dim);
+  border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+#chargers .cbtns button:hover { color: var(--fg); }
+#chargers .cbtns button.on { background: var(--accent); color: var(--onfg); border-color: var(--accent); font-weight: 600; }
+#chargers .cbtns button.hl { border-color: var(--accent); color: var(--accent); font-weight: 600;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+/* 확대 상태: #trendchart.big과 같은 중앙 대형 패널 문법. 46vh 클램프는 해제하되 스크롤은 유지 */
+#chargers.big { left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%);
+  width: 86vw; max-width: 720px; max-height: 82vh; z-index: 30; box-shadow: 0 12px 60px rgba(0,0,0,.6); }
+
+/* ---- fold (접기): panels collapse to a slim header pill ---- */
+.fold { border: none; background: none; color: var(--dim); cursor: pointer; font-size: 11px;
+  padding: 0 5px 0 0; line-height: 1; vertical-align: baseline; }
+.fold:hover { color: var(--accent); }
+#buckets.folded { width: auto; min-width: 0; }
+#buckets.folded > :not(h2) { display: none; }
+#buckets.folded h2 { margin: 0; }
+#buckets.folded h2 small, #buckets.folded h2 .info { display: none; }
+/* 접힘(추세): 작은 필로 줄이고 왼쪽 아래로 옮겨 '구간별 방전 속도' 바로 아래에 세로로 놓는다
+   (기존엔 left:284로 그 오른쪽에 떠 있어 어색했음). 펼치면 .folded가 빠져 base(left:284)로 복귀. */
+#trendchart.folded { left: 16px; bottom: 16px; width: auto; max-width: 256px; }
+#trendchart.folded #trend-body, #trendchart.folded .trow, #trendchart.folded .slope { display: none; }
+#trendchart.folded h2 { margin: 0; }
+#trendchart.folded h2 small { display: none; }
+#trendchart.folded .tbtns button:not(.fold) { display: none; }
+/* 추세가 접혀 보일 때만 #buckets를 위로 띄워 접힌 필이 그 아래 빈 자리에 앉게 한다.
+   클래스 기반(html.trend-folded, specificity 0,1,1,1)이라 base #buckets를 이기고 dormant 레이아웃 규칙엔 안 샌다. */
+html.trend-folded #buckets { bottom: 70px; max-height: calc(100vh - 86px); }
+
+
+/* prominent Maximum Capacity (macOS 배터리 성능 대응) */
+.healthBig { margin: 0 0 6px; font-size: 12px; color: var(--dim); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.healthBig b { font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1; }
+.healthBig .hbsub { font-size: 11px; color: var(--dim); white-space: nowrap; }
+
+/* ============ UI style presets (설정 → 화면 스타일) — 1 기본 · 2 컴팩트 · 3 널찍 · 4 글래스 · 5 카드 ============ */
+/* ui-1 = default (no overrides). Each preset re-skins the four panels so kdr can compare and pick. */
+/* 2) 컴팩트 — 밀도 높게, 차트 공간 확보 */
+html.ui-2 #hud, html.ui-2 #panel, html.ui-2 #trendchart, html.ui-2 #buckets { padding: 8px 10px; border-radius: 9px; font-size: 11px; }
+html.ui-2 #panel { width: 214px; gap: 8px; }
+html.ui-2 #hud { max-width: 258px; }
+html.ui-2 .grp { gap: 4px; }
+html.ui-2 #hud h1 { font-size: 13px; margin-bottom: 5px; }
+html.ui-2 .healthBig b { font-size: 18px; }
+html.ui-2 .trend { padding: 5px 8px; margin-bottom: 7px; font-size: 12px; }
+/* 3) 널찍 — 여백·글자 크게, 편안하게 */
+html.ui-3 #hud, html.ui-3 #panel, html.ui-3 #trendchart, html.ui-3 #buckets { padding: 18px 22px; border-radius: 20px; font-size: 13px; }
+html.ui-3 #panel { width: 288px; gap: 17px; }
+html.ui-3 #hud { max-width: 372px; }
+html.ui-3 #hud h1 { font-size: 17px; }
+html.ui-3 .healthBig b { font-size: 27px; }
+/* 4) 글래스 — 반투명 + 강한 블러 */
+html.ui-4 #hud, html.ui-4 #panel, html.ui-4 #trendchart, html.ui-4 #buckets {
+  background: color-mix(in srgb, var(--panel) 52%, transparent);
+  backdrop-filter: blur(24px) saturate(1.25); -webkit-backdrop-filter: blur(24px) saturate(1.25);
+  border-color: color-mix(in srgb, var(--fg) 16%, transparent); border-radius: 17px;
+}
+/* 5) 카드 — 불투명 솔리드 카드 + 액센트 테두리 + 그림자 */
+html.ui-5 #hud, html.ui-5 #panel, html.ui-5 #trendchart, html.ui-5 #buckets {
+  background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: 1.5px solid var(--accent); border-radius: 12px; box-shadow: 0 6px 26px rgba(0,0,0,.4);
+}
+
+.seg.wrap { flex-wrap: wrap; }
+
+/* ================= LAYOUTS (배치·플로우): A 대시보드 · B 탭바 · C 사이드바 · D 도크 · E 카드 ================= */
+#lnav { display: none; }
+#insight { display: none; }
+#lnav button { border: 1px solid var(--line); background: var(--btn); color: var(--dim);
+  border-radius: 9px; padding: 8px 13px; font-size: 12px; font-weight: 600; cursor: pointer; }
+#lnav button:hover { color: var(--fg); }
+#lnav button.on { background: var(--accent); color: var(--onfg); border-color: var(--accent); }
+
+/* single-view (B/C/D): hide corner panels; show the active view large. */
+html.single-view #hud, html.single-view #panel, html.single-view #buckets, html.single-view #trendchart { display: none; }
+html.single-view #scene { visibility: hidden; }
+html.single-view.tab-3d #scene { visibility: visible; }
+html.lay-b.tab-3d #hud, html.lay-d.tab-3d #hud { display: block; }   /* 3D + stats overlay (B/D only; C uses its rail) */
+
+/* B & D: active panel centered/large */
+html.lay-b.tab-speed #buckets, html.lay-d.tab-speed #buckets,
+html.lay-b.tab-trend #trendchart, html.lay-d.tab-trend #trendchart,
+html.lay-b.tab-health #hud, html.lay-d.tab-health #hud {
+  display: block; position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%);
+  right: auto; bottom: auto; max-height: 80vh; overflow: auto; width: min(640px, 94vw); z-index: 35; }
+html.lay-b.tab-settings #panel, html.lay-d.tab-settings #panel {
+  display: flex; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  right: auto; bottom: auto; width: 300px; max-height: 86vh; overflow: auto; z-index: 35; }
+
+/* B 탭바 & D 도크: 하단 중앙 nav */
+html.lay-b #lnav, html.lay-d #lnav { display: flex; gap: 6px; position: fixed; left: 50%; bottom: 14px;
+  transform: translateX(-50%); z-index: 40; background: var(--panel); backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 15px; padding: 8px 10px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+html.lay-d #scene { visibility: visible; }                       /* D: 3D always behind the overlay panels */
+
+/* C 사이드바: 좌측 컨트롤 레일 + 상단 뷰 탭 + 우측 메인 */
+html.lay-c #panel { display: flex; position: fixed; left: 0; top: 0; bottom: 0; right: auto; width: 244px;
+  border-radius: 0; border-width: 0 1px 0 0; overflow: auto; z-index: 40; }
+html.lay-c #hud, html.lay-c #buckets, html.lay-c #trendchart { display: none; }
+html.lay-c #scene { visibility: hidden; }
+html.lay-c.tab-3d #scene { visibility: visible; }
+html.lay-c #lnav { display: flex; gap: 6px; position: fixed; left: 260px; top: 14px; z-index: 40; }
+html.lay-c.tab-speed #buckets, html.lay-c.tab-trend #trendchart, html.lay-c.tab-health #hud {
+  display: block; position: fixed; left: calc(252px + (100vw - 252px) / 2); top: 54%;
+  transform: translate(-50%, -50%); right: auto; bottom: auto; max-height: 76vh; overflow: auto; width: min(620px, 66vw); z-index: 35; }
+
+/* E 카드: 결론 카드(답 먼저), 3D는 흐리게 뒤에 */
+html.lay-e #hud, html.lay-e #panel, html.lay-e #buckets, html.lay-e #trendchart { display: none; }
+html.lay-e #scene { visibility: visible; filter: blur(3px) brightness(.45); }
+html.lay-e #insight { display: flex; }
+#insight { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40;
+  width: min(470px, 92vw); flex-direction: column; gap: 10px; }
+.icard { background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--line);
+  border-radius: 15px; padding: 15px 17px; display: flex; flex-direction: column; gap: 3px; }
+.icard .ik { color: var(--dim); font-size: 12px; }
+.icard .iv { font-size: 23px; font-weight: 700; color: var(--accent); }
+.icard.big .iv { font-size: 32px; }
+.icard .isub { color: var(--dim); font-size: 11px; }
+.icard.drill { cursor: pointer; } .icard.drill:hover { border-color: var(--accent); }
+.idrill { display: flex; flex-wrap: wrap; gap: 7px; }
+.idrill button { flex: 1 1 40%; border: 1px solid var(--line); background: var(--btn); color: var(--fg);
+  border-radius: 11px; padding: 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.idrill button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* 지표·방법 안내 modal (iframe of help.html) — WKWebView ignores target=_blank */
+.modal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .55); backdrop-filter: blur(3px); }
+.modal[hidden] { display: none; }
+.modalCard { position: relative; width: min(900px, 92vw); height: min(86vh, 940px);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55); overflow: hidden; }
+.modalCard iframe { width: 100%; height: 100%; border: 0; background: var(--bg); display: block; }
+.modalX { position: absolute; top: 9px; right: 11px; z-index: 2; width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--btn); color: var(--fg); font-size: 14px; line-height: 1; cursor: pointer; }
+.modalX:hover { border-color: var(--accent); color: var(--accent); }
+
+/* 2D 시간축 미니맵 브러시 — body 직속 오버레이 (#panel 밖: 248px 패널 안에 두면 잘림 · Codex P0-1) */
+#flatMini { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px;
+  width: min(72vw, 920px); height: 46px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); overflow: hidden; cursor: crosshair; z-index: 5; }
+#flatMini canvas { display: block; width: 100%; height: 100%; }
