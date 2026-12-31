@@ -1,0 +1,151 @@
+// Every word of the Shortcut Viewer page, in both languages.
+// [[CapsLock]] becomes the green key, [Control] a white key.
+export type Lang = 'en' | 'ko';
+
+/** [app number, what it does]; no entry = the key is free. Made-up apps, everyday shortcuts. */
+type Use = [number, string];
+type Layer = Record<string, Use[]>;
+
+const en = {
+  title: 'Shortcut Viewer: hold CapsLock, your Mac does the rest',
+  description: 'A Mac app that turns CapsLock into one key for moving windows, clicking far-away buttons, floating timers and finding any shortcut. Coming soon.',
+  ogAlt: 'A white keyboard with a green CapsLock key held down. The other keys have turned yellow, blue, orange and green, and a window moves on a Mac screen.',
+  other: { lang: 'ko', label: '한국어', href: '/shortcut-viewer/ko/' },
+  skip: 'Skip the demonstration',
+  soon: 'Coming soon for Mac',
+  soonShort: 'Coming soon.',
+  cta: 'Tell me when it is ready',
+  h1: ['Hold CapsLock.', 'Your Mac', 'does the rest.'],
+  what: 'A Mac app that turns one key into many: move windows, click far-away buttons, float a timer, find any shortcut.',
+  turn: 'Your turn:\nhold the green key',
+  scenesLabel: 'Choose what to see',
+  scenes: ['Move', 'Click', 'Timer', 'Bring back', 'Scroll'],
+  kbLabel: 'Keyboard you can press. CapsLock first, then another key.',
+  hero1: 'CapsLock is held down. The keys that now do something have risen and turned yellow, blue, orange and green, each with a small picture of what it does.',
+  srTitle: 'What the demonstration shows',
+  sr: ['Hold CapsLock and drag: a window moves, wherever you grab it.', 'CapsLock and 1: the pointer flies to a saved button, clicks it and comes back.', 'CapsLock and Space, then “10 minutes pasta”: a timer floats on top of everything.', 'CapsLock and F2: a saved window comes back to the front.', 'Hold CapsLock and scroll: the page moves four times as far.'],
+  desk: {
+    bar: ['Desk', 'File', 'Edit', 'View'], time: 'Tue 10:09', photo: 'Lake photos',
+    mail: ['New message', 'To: the weekend group', 'The cabin is ours from Friday. Bring a warm jumper and something to grill.', 'Send'],
+    list: ['Packing list', 'For the lake', 'Tent and pegs', 'Rain jacket', 'Head torch', 'Coffee, a lot', 'Swimming things'],
+    doc: 'Guide to the lake, 24 pages', music: 'Slow river', timer: 'Pasta',
+  },
+  move: { h: 'Grab a window anywhere.', p: ['Hold CapsLock and drag. No aiming for the title bar. Drop it on the edge of the screen and it fills that half.', 'Drag with the right button and the nearest corner follows, so resizing needs no aim either.'], alt: 'Close-up of the green CapsLock key',
+    a: ['Recipe', 'Tomato pasta', 'Salt the water until it tastes like the sea. Ten minutes for the pasta, seven for the sauce.', 'Drag me from here. Any part of me works.'] },
+  spots: { h: 'Click things without going there.', p: ['Rest the pointer on a button and press [[CapsLock]] [Control] [1]. From then on, [[CapsLock]] [1] flies over, clicks it and comes back.', 'With [Shift] the pointer only goes there and stays.'], tally: 'Try it: press 1, 2 or 3 below.', alt: 'The row of number keys, yellow and raised, each with a small pointer on it',
+    far: [['Mute', 'Muted'], ['Send', 'Sent'], ['Next song', 'Playing']] },
+  type: { h: 'Say it, and it floats.', p: ['[[CapsLock]] [Space] opens one line. Write what you want in your own words.', 'Timers, clocks, notes and photos stay on top of every window, at any size and at any opacity from 0 to 100%. A timer can hide its name.'], alt: 'The space bar, green and raised, with the words: Type what you want',
+    label: 'What do you want?', go: 'Float it', or: 'Or try', ph: '10 minutes pasta', ideas: ['call mom 3pm', 'clock', 'water the plants'], first: ['call mom 3pm', 'water the plants', '10 minutes pasta'] },
+  fkeys: { h: 'Your windows live on the F keys.', p: ['[[CapsLock]] [Control] [F1] remembers the window you are using. [[CapsLock]] [F1] brings it back from under everything else. Press it again and it is minimized.', 'A restart does not lose them. If the F keys on your MacBook change the brightness, hold fn as well.'], hint: 'Press F1, F2 or F3 in the picture.', alt: 'The F1 to F4 keys, blue and raised, each with a picture of a window',
+    s1: ['Budget', 'Weekend budget', 'Cabin', '180', 'Train', '46', 'Food', '75', 'Total', '301'], s2: 'Lake map', s3: ['Letter', 'Dear Grandma,', 'We are going to the lake again. This time I packed the good torch and a jumper for each of us. I will bring you a stone from the shore.'] },
+  scroll: { h: 'The same flick, four times as far.', p: ['Hold CapsLock and scroll as you always do. Need more? Tap it once, then hold and scroll: twice as fast again.', 'No wheel under your hand? [W] [A] [S] [D] scroll too.'], slow: 'Flick', fast: 'Hold CapsLock and flick', at: 'Line 1 of 400', alt: 'The W, A, S and D keys, orange and raised, with double arrows on them' },
+  map: { h: 'Forgot a key? Just keep holding.', p: 'Hold CapsLock still for about a second and this appears on your screen, with your own windows and spots on it. Let go and it is gone. There is nothing to learn by heart.', alt: 'The app’s own help: a pale green keyboard that shows only the keys that work with CapsLock, each with a picture and a few words, and a frog sitting on the space bar', cap: 'A real picture from the app.' },
+  every: { h: 'Every other shortcut, too.', p: 'The app reads the menus of the apps on your Mac and puts their shortcuts on one keyboard. See which app uses a key, and which combinations are still free for you.',
+    pick: 'Hold', layers: ['Command', 'Command + Shift', 'Option'], apps: ['Every app', 'Browser', 'Writing', 'Drawing'], free: 'Free', showFree: 'Show only free keys', note: 'Sample apps. On your Mac you see your own.', kb: 'Keyboard map. Use the arrow keys to move.',
+    alt: 'The app’s keyboard window with Command held. The D key is picked, and a list below shows the two apps that use Command D.', cap: 'The real window. Command is held, D is picked, and the list names each app that uses it.' },
+  facts: { h: 'What it leaves alone', li: [
+    ['Your CapsLock', 'Tap it and it still types in capitals or switches your input language, whichever you choose. Only holding it is new. Already use CapsLock for something else? Hold fn instead, or use both.'],
+    ['Your data', 'Shortcuts, notes and timers stay in files on your Mac. There is no account and no analytics.'],
+    ['Your other apps', 'If keys ever clash, [Control] [Option] [Shift] [F12] turns every shortcut off. The same keys turn them on again.'],
+    ['Your permission', 'macOS will ask you to allow Accessibility. The app needs it to notice CapsLock, move windows and read menus. It does not record what you type.']],
+    need: 'For macOS 13 or later, on Apple silicon and Intel. In English and Korean.' },
+  end: { h: ['Not out yet.', 'Leave a note.'], p: 'Write one line and you will hear when it is ready.', alt: 'The green CapsLock key with a sleeping frog behind it' },
+  foot: { by: 'Shortcut Viewer, by Kim Dongryeong', contact: 'Contact', projects: 'Other projects' },
+  viewer: [
+    { Q: [[0, 'Quit']], W: [[0, 'Close window']], H: [[0, 'Hide']], M: [[0, 'Minimize']], C: [[0, 'Copy']], V: [[0, 'Paste']], X: [[0, 'Cut']], Z: [[0, 'Undo']], A: [[0, 'Select all']], S: [[0, 'Save']], P: [[0, 'Print']], N: [[0, 'New']], O: [[0, 'Open']], F: [[0, 'Find']], T: [[1, 'New tab'], [2, 'Text style']], L: [[1, 'Address bar'], [3, 'Lock layer']], R: [[1, 'Reload'], [3, 'Show rulers']], D: [[1, 'Add bookmark'], [3, 'Duplicate']], '1': [[1, 'First tab']], '2': [[1, 'Second tab']], '3': [[1, 'Third tab']], '0': [[1, 'Normal size'], [3, 'Fit page']], B: [[2, 'Bold']], I: [[2, 'Italic']], U: [[2, 'Underline']], K: [[2, 'Add link']], E: [[2, 'Center text'], [3, 'Export']], G: [[3, 'Group']] },
+    { '3': [[0, 'Capture screen']], '4': [[0, 'Capture area']], '5': [[0, 'Screenshot tools']], Z: [[0, 'Redo']], S: [[0, 'Save as']], T: [[1, 'Reopen closed tab']], N: [[1, 'Private window'], [3, 'New layer']], R: [[1, 'Reload everything']], B: [[1, 'Show bookmarks']], V: [[2, 'Paste as plain text'], [3, 'Paste in place']], '7': [[2, 'Numbered list']], '8': [[2, 'Bulleted list']], X: [[2, 'Strikethrough']], C: [[2, 'Count words']], G: [[3, 'Ungroup']], E: [[3, 'Export again']], H: [[3, 'Show grid']] },
+    { V: [[3, 'Pick tool']], B: [[3, 'Brush']], E: [[3, 'Eraser']], D: [[1, 'Save link']], F: [[2, 'Footnote']], '1': [[2, 'Heading 1']], '2': [[2, 'Heading 2']], '3': [[2, 'Heading 3']], L: [[3, 'Align left']], R: [[3, 'Align right']] },
+  ] as Layer[],
+  js: {
+    cap: [['[[CapsLock]] + drag', 'Grab a window anywhere.'], ['[[CapsLock]] [1]', 'Clicks Send, then comes back.'], ['[[CapsLock]] [Space]', 'Write it, and a timer floats.'], ['[[CapsLock]] [F2]', 'Brings back a saved window.'], ['[[CapsLock]] + scroll', 'Four times as far.']],
+    cap2: ['[[CapsLock]] [2]', 'Presses play without going there.'],
+    turn: 'Your turn:\nhold the green key', turn2: 'Now press\n1, F2 or Space',
+    yours: ['[[CapsLock]] is held', 'Drag any window, or press a coloured key.'], free: ['Let go', 'A normal Mac again.'], holdFirst: ['[[CapsLock]] first', 'Hold the green key, then drag from anywhere.'],
+    play: 'Play the demonstration', pause: 'Pause the demonstration',
+    empty: ['[[CapsLock]] [#]', 'Empty spot. Add Control to save one.'], noWin: ['[[CapsLock]] [#]', 'Empty. Add Control to save a window.'], noWinLine: '# is empty. CapsLock + Control + # saves a window.', emptyLine: 'Spot # is empty. CapsLock + Control + # saves one.',
+    typeNow: ['[[CapsLock]] [Space]', 'Now type: 10 minutes pasta'], timerUp: ['Return', 'Your timer floats over everything.'], noteUp: ['Return', 'Your note floats. In the app, that is.'],
+    keys: { caps: 'Hold CapsLock. Everything starts here.', space: 'Opens the line where you type what you want.', tab: 'Presses Return without moving your hand.', W: 'Scrolls up.', S: 'Scrolls down.', A: 'Scrolls left.', D: 'Scrolls right.', E: 'Brings the window to the pointer.', R: 'Brings the pointer to the window.', O: 'Types the date or the time.', Z: 'Left click, right where you are.', X: 'Middle click.', C: 'Right click.', M: 'Moves the pointer with the arrow keys.', F10: 'Lists every window you saved.' } as Record<string, string>,
+    spot: 'Clicks saved spot # and comes back.', winkey: 'Brings back saved window #.',
+    tally: 'Pointer travel saved here so far: # pixels.', at: 'Line # of 400', sent: 'Sent', send: 'Send', typed: 'Type what you want',
+    type: [...'10 minutes pasta'].map((c, i, a) => [c === ' ' ? 'space' : c.toUpperCase(), a.slice(0, i + 1).join('')]) as [string, string][],
+    parts: ['10 minutes'], locale: 'en',
+    doc: [['Getting there', 'The slow train stops four times and the last stop is yours. From the platform, follow the river.'], ['The cabin', 'The key hangs behind the blue shutter. Light the stove before you unpack.'], ['The water', 'Cold until June. Go in fast and come out laughing.'], ['Walks', 'The round path takes two hours with a dog and three with a camera.'], ['Food', 'The shop closes at six. The bakery opens at five, which is worth it once.'], ['At night', 'Turn off the porch light and wait ten minutes. Then look up.'], ['Rain', 'There is a shelf of puzzles. One of them is missing a single piece of sky.'], ['Going home', 'Leave the wood basket fuller than you found it.']],
+    isFree: 'Free. No app uses it.', and: 'Two apps share it:',
+  },
+};
+
+const ko: typeof en = {
+  title: 'Shortcut Viewer: CapsLock을 꾹, 나머지는 Mac이 합니다',
+  description: '창 옮기기, 멀리 있는 버튼 누르기, 타이머 띄우기, 단축키 찾기를 CapsLock 키 하나로 하는 Mac 앱입니다. 곧 나옵니다.',
+  ogAlt: '초록색 CapsLock 키를 누르고 있는 하얀 키보드. 다른 키들이 노랑, 파랑, 주황, 초록으로 바뀌었고 Mac 화면에서는 창이 움직입니다.',
+  other: { lang: 'en', label: 'English', href: '/shortcut-viewer/' },
+  skip: '시연 건너뛰기',
+  soon: 'Mac용, 곧 나옵니다',
+  soonShort: '곧 나옵니다.',
+  cta: '나오면 알려 주세요',
+  h1: ['CapsLock을 꾹.', '나머지는', 'Mac이 합니다.'],
+  what: '창 옮기기, 멀리 있는 버튼 누르기, 타이머 띄우기, 단축키 찾기까지. 키 하나로 다 하는 Mac 앱입니다.',
+  turn: '직접 해 보세요.\n초록 키를 꾹!',
+  scenesLabel: '볼 장면 고르기',
+  scenes: ['창 옮기기', '클릭', '타이머', '창 부르기', '스크롤'],
+  kbLabel: '눌러 볼 수 있는 키보드. CapsLock을 먼저 누르고 다른 키를 누르세요.',
+  hero1: 'CapsLock을 누르고 있는 모습. 쓸 수 있게 된 키들이 솟아오르며 노랑, 파랑, 주황, 초록으로 바뀌었고, 키마다 하는 일이 작은 그림으로 그려져 있습니다.',
+  srTitle: '시연 내용',
+  sr: ['CapsLock을 누른 채 끌면 창 어디를 잡아도 창이 움직입니다.', 'CapsLock과 1을 누르면 커서가 저장해 둔 버튼으로 날아가 클릭하고 돌아옵니다.', 'CapsLock과 Space를 누르고 “파스타 10분”이라고 적으면 타이머가 모든 창 위에 뜹니다.', 'CapsLock과 F2를 누르면 저장해 둔 창이 맨 앞으로 나옵니다.', 'CapsLock을 누른 채 스크롤하면 네 배 멀리 갑니다.'],
+  desk: {
+    bar: ['책상', '파일', '편집', '보기'], time: '화 10:09', photo: '호수 사진',
+    mail: ['새 메시지', '받는 사람: 주말 모임', '금요일부터 오두막을 쓸 수 있어요. 따뜻한 옷이랑 구워 먹을 것 챙겨 오세요.', '보내기'],
+    list: ['준비물', '호수 갈 때', '텐트와 말뚝', '비옷', '헤드랜턴', '커피 넉넉히', '수영복'],
+    doc: '호수 안내, 24쪽', music: '느린 강', timer: '파스타',
+  },
+  move: { h: '창은 아무 데나 잡으세요.', p: ['CapsLock을 누른 채 끌면 됩니다. 제목 막대를 겨냥하지 않아도 됩니다. 화면 가장자리에 놓으면 그쪽 절반을 꽉 채웁니다.', '오른쪽 버튼으로 끌면 가장 가까운 모서리가 따라옵니다. 크기를 바꿀 때도 겨냥할 필요가 없습니다.'], alt: '가까이서 본 초록색 CapsLock 키',
+    a: ['요리법', '토마토 파스타', '물에 소금을 넉넉히 넣으세요. 면은 10분, 소스는 7분이면 됩니다.', '여기를 잡고 끌어 보세요. 어디든 됩니다.'] },
+  spots: { h: '멀리 있는 버튼을 제자리에서.', p: ['버튼 위에 커서를 두고 [[CapsLock]] [Control] [1]을 누르면 그 자리를 기억합니다. 다음부터는 [[CapsLock]] [1]만 누르세요. 커서가 날아가 클릭하고 제자리로 돌아옵니다.', '[Shift]를 함께 누르면 클릭하지 않고 커서만 옮겨 갑니다.'], tally: '아래에서 1, 2, 3을 눌러 보세요.', alt: '노랗게 솟아오른 숫자 키들. 키마다 작은 커서가 그려져 있습니다.',
+    far: [['소리 끄기', '껐습니다'], ['보내기', '보냈습니다'], ['다음 곡', '재생 중']] },
+  type: { h: '적으면, 뜹니다.', p: ['[[CapsLock]] [Space]를 누르면 한 줄이 열립니다. 원하는 것을 말하듯 적으세요.', '타이머, 시계, 메모, 사진이 모든 창 위에 떠 있습니다. 크기는 마음대로, 불투명도는 0%부터 100%까지. 타이머 이름은 숨길 수 있습니다.'], alt: '초록색으로 솟아오른 스페이스 바. ‘원하는 것을 적으세요’라고 쓰여 있습니다.',
+    label: '무엇을 띄울까요?', go: '띄우기', or: '이것도 해 보세요', ph: '파스타 10분', ideas: ['3시 엄마 전화', '시계', '화분에 물 주기'], first: ['3시 엄마 전화', '화분에 물 주기', '파스타 10분'] },
+  fkeys: { h: '자주 쓰는 창은 F 키에.', p: ['[[CapsLock]] [Control] [F1]을 누르면 지금 쓰는 창을 기억합니다. [[CapsLock]] [F1]을 누르면 다른 창에 가려 있던 그 창이 바로 앞으로 나옵니다. 한 번 더 누르면 내려갑니다.', 'Mac을 다시 켜도 잊지 않습니다. 맥북의 F 키가 화면 밝기를 바꾼다면 fn도 함께 누르세요.'], hint: '사진 속 F1, F2, F3을 눌러 보세요.', alt: '파랗게 솟아오른 F1부터 F4까지의 키. 키마다 창이 그려져 있습니다.',
+    s1: ['예산', '주말 예산', '오두막', '18만', '기차', '5만', '먹을 것', '7만', '합계', '30만'], s2: '호수 지도', s3: ['편지', '할머니께', '저희 또 호수에 가요. 이번에는 좋은 손전등이랑 따뜻한 옷도 챙겼어요. 물가에서 예쁜 돌 하나 주워 갈게요.'] },
+  scroll: { h: '똑같이 굴려도 네 배 멀리.', p: ['CapsLock을 누른 채 평소처럼 스크롤하세요. 더 빨리 가려면 한 번 톡 친 다음 누르고 스크롤하세요. 거기서 또 두 배가 됩니다.', '휠이 없어도 됩니다. [W] [A] [S] [D]로도 스크롤됩니다.'], slow: '그냥 굴리기', fast: 'CapsLock 누르고 굴리기', at: '400줄 중 1번째 줄', alt: '주황색으로 솟아오른 W, A, S, D 키. 키마다 겹화살표가 그려져 있습니다.' },
+  map: { h: '잊어버려도 괜찮습니다.', p: 'CapsLock을 1초쯤 가만히 누르고 있으면 쓸 수 있는 키가 화면에 나옵니다. 내가 저장한 창과 자리도 함께 보입니다. 손을 떼면 사라집니다. 외울 것이 없습니다.', alt: '앱의 실제 도움말 화면. CapsLock과 함께 쓸 수 있는 키만 그림과 짧은 설명으로 보여 주는 연두색 키보드이고, 스페이스 바 위에 개구리가 앉아 있습니다.', cap: '앱의 실제 화면입니다.' },
+  every: { h: '다른 앱의 단축키까지 한눈에.', p: 'Mac에 있는 앱의 메뉴를 읽어서 단축키를 키보드 하나에 모아 보여 줍니다. 어느 앱이 어떤 키를 쓰는지, 아직 비어 있는 조합은 무엇인지 바로 알 수 있습니다.',
+    pick: '누를 키', layers: ['Command', 'Command + Shift', 'Option'], apps: ['모든 앱', '브라우저', '글쓰기', '그림'], free: '비어 있음', showFree: '빈 키만 보기', note: '보기로 만든 앱입니다. 내 Mac에서는 내 앱이 나옵니다.', kb: '단축키 지도. 화살표 키로 움직입니다.',
+    alt: 'Command를 누른 상태의 앱 화면. D 키를 골랐고, 아래 목록에 Command D를 쓰는 앱 두 개가 나와 있습니다.', cap: '앱의 실제 화면입니다. Command를 누른 채 D를 고르니, 그 키를 쓰는 앱이 아래에 모두 나옵니다.' },
+  facts: { h: '이런 것은 그대로 둡니다', li: [
+    ['원래 쓰던 CapsLock', '톡 누르면 전처럼 한/영이 바뀌거나 대문자가 켜집니다. 둘 중 무엇을 할지도 고를 수 있습니다. 누르고 있을 때만 달라집니다. CapsLock을 이미 다른 데 쓰고 있다면 fn 키로 대신하거나 둘 다 쓰세요.'],
+    ['내 데이터', '단축키, 메모, 타이머는 내 Mac의 파일에만 남습니다. 계정도 없고 사용 기록도 모으지 않습니다.'],
+    ['다른 앱', '다른 앱과 키가 겹치면 [Control] [Option] [Shift] [F12]를 누르세요. 모든 단축키가 꺼집니다. 한 번 더 누르면 다시 켜집니다.'],
+    ['권한', 'macOS가 손쉬운 사용 권한을 물어봅니다. CapsLock을 알아보고, 창을 옮기고, 앱 메뉴를 읽는 데 필요합니다. 입력한 글자는 기록하지 않습니다.']],
+    need: 'macOS 13 이상, Apple Silicon과 Intel Mac에서 쓸 수 있습니다. 한국어와 영어를 지원합니다.' },
+  end: { h: ['곧 나옵니다.', '한 줄 남겨 주세요.'], p: '준비되면 바로 알려 드리겠습니다.', alt: '초록색 CapsLock 키 뒤에서 자고 있는 개구리' },
+  foot: { by: 'Shortcut Viewer, 만든 사람 김동령', contact: '연락하기', projects: '다른 프로젝트' },
+  viewer: [
+    { Q: [[0, '종료']], W: [[0, '창 닫기']], H: [[0, '가리기']], M: [[0, '최소화']], C: [[0, '복사']], V: [[0, '붙여넣기']], X: [[0, '오리기']], Z: [[0, '실행 취소']], A: [[0, '모두 선택']], S: [[0, '저장']], P: [[0, '인쇄']], N: [[0, '새로 만들기']], O: [[0, '열기']], F: [[0, '찾기']], T: [[1, '새 탭'], [2, '글자 모양']], L: [[1, '주소창'], [3, '레이어 잠금']], R: [[1, '새로 고침'], [3, '눈금자']], D: [[1, '책갈피 추가'], [3, '복제']], '1': [[1, '첫째 탭']], '2': [[1, '둘째 탭']], '3': [[1, '셋째 탭']], '0': [[1, '원래 크기'], [3, '화면 맞춤']], B: [[2, '굵게']], I: [[2, '기울임']], U: [[2, '밑줄']], K: [[2, '링크 넣기']], E: [[2, '가운데 맞춤'], [3, '내보내기']], G: [[3, '묶기']] },
+    { '3': [[0, '화면 캡처']], '4': [[0, '영역 캡처']], '5': [[0, '캡처 도구']], Z: [[0, '다시 실행']], S: [[0, '새 이름 저장']], T: [[1, '닫은 탭 열기']], N: [[1, '비공개 창'], [3, '새 레이어']], R: [[1, '모두 새로 고침']], B: [[1, '책갈피 보기']], V: [[2, '글만 붙이기'], [3, '제자리 붙이기']], '7': [[2, '번호 목록']], '8': [[2, '점 목록']], X: [[2, '취소선']], C: [[2, '글자 수']], G: [[3, '묶음 풀기']], E: [[3, '다시 내보내기']], H: [[3, '격자 보기']] },
+    { V: [[3, '선택 도구']], B: [[3, '붓']], E: [[3, '지우개']], D: [[1, '링크 저장']], F: [[2, '각주']], '1': [[2, '제목 1']], '2': [[2, '제목 2']], '3': [[2, '제목 3']], L: [[3, '왼쪽 맞춤']], R: [[3, '오른쪽 맞춤']] },
+  ],
+  js: {
+    cap: [['[[CapsLock]] + 끌기', '창 아무 데나 잡고 옮깁니다.'], ['[[CapsLock]] [1]', '보내기를 클릭하고 돌아옵니다.'], ['[[CapsLock]] [Space]', '적으면 타이머가 뜹니다.'], ['[[CapsLock]] [F2]', '저장해 둔 창을 앞으로 부릅니다.'], ['[[CapsLock]] + 스크롤', '한 번 굴려 네 배 멀리 갑니다.']],
+    cap2: ['[[CapsLock]] [2]', '가지 않고 재생 버튼을 누릅니다.'],
+    turn: '직접 해 보세요.\n초록 키를 꾹!', turn2: '이제 1, F2, Space를\n눌러 보세요',
+    yours: ['[[CapsLock]] 누르는 중', '창을 끌거나 색이 든 키를 눌러 보세요.'], free: ['손을 떼면', '평소의 Mac으로 돌아갑니다.'], holdFirst: ['[[CapsLock]] 먼저', '초록 키를 누른 다음 끌어 보세요.'],
+    play: '시연 재생', pause: '시연 멈춤',
+    empty: ['[[CapsLock]] [#]', '빈자리입니다. Control을 더하면 저장됩니다.'], noWin: ['[[CapsLock]] [#]', '비어 있습니다. Control을 더하면 저장됩니다.'], noWinLine: '#은 비어 있습니다. CapsLock + Control + #으로 창을 저장합니다.', emptyLine: '#번 자리는 비어 있습니다. CapsLock + Control + #으로 저장합니다.',
+    typeNow: ['[[CapsLock]] [Space]', '이제 적어 보세요: 파스타 10분'], timerUp: ['Return', '타이머가 모든 창 위에 떴습니다.'], noteUp: ['Return', '앱에서는 메모가 화면에 뜹니다.'],
+    keys: { caps: 'CapsLock을 누르고 있기. 모든 것이 여기서 시작됩니다.', space: '원하는 것을 적는 한 줄을 엽니다.', tab: '손을 옮기지 않고 Return을 누릅니다.', W: '위로 스크롤합니다.', S: '아래로 스크롤합니다.', A: '왼쪽으로 스크롤합니다.', D: '오른쪽으로 스크롤합니다.', E: '창을 커서가 있는 곳으로 가져옵니다.', R: '커서를 창으로 옮깁니다.', O: '날짜나 시각을 입력합니다.', Z: '커서가 있는 자리에서 클릭합니다.', X: '가운데 버튼으로 클릭합니다.', C: '오른쪽 버튼으로 클릭합니다.', M: '화살표 키로 커서를 움직입니다.', F10: '저장한 창을 모두 보여 줍니다.' },
+    spot: '저장한 자리 #번을 클릭하고 돌아옵니다.', winkey: '저장한 창 #번을 부릅니다.',
+    tally: '지금까지 커서가 덜 움직인 거리: #픽셀', at: '400줄 중 #번째 줄', sent: '보냄', send: '보내기', typed: '원하는 것을 적으세요',
+    type: [['V', 'ㅍ'], ['K', '파'], ['T', '팟'], ['M', '파스'], ['X', '파슽'], ['K', '파스타'], ['space', '파스타 '], ['1', '파스타 1'], ['0', '파스타 10'], ['Q', '파스타 10ㅂ'], ['N', '파스타 10부'], ['S', '파스타 10분']],
+    parts: ['10분'], locale: 'ko',
+    doc: [['가는 길', '완행열차는 네 번 섭니다. 마지막 역에서 내려 강을 따라 걸으세요.'], ['오두막', '열쇠는 파란 덧문 뒤에 걸려 있습니다. 짐을 풀기 전에 난로부터 켜세요.'], ['물', '6월까지는 차갑습니다. 단숨에 들어가면 웃으며 나오게 됩니다.'], ['산책', '한 바퀴 도는 데 두 시간, 사진을 찍으면 세 시간입니다.'], ['먹을 것', '가게는 여섯 시에 닫습니다. 빵집은 새벽 다섯 시에 엽니다.'], ['밤', '현관 불을 끄고 10분만 기다렸다가 위를 보세요.'], ['비 오는 날', '선반에 퍼즐이 있습니다. 하나는 하늘 한 조각이 없습니다.'], ['돌아갈 때', '장작 바구니를 처음보다 조금 더 채워 두세요.']],
+    isFree: '비어 있습니다. 쓰는 앱이 없습니다.', and: '두 앱이 함께 씁니다.',
+  },
+};
+
+export const TEXTS = { en, ko };
+
+/** Turns [[CapsLock]] and [Control] into keys. Only for the words in this file. */
+export const keys = (s: string) =>
+  s.replace(/\[\[(.+?)\]\]/g, '<kbd class="g">$1</kbd>').replace(/\[(.+?)\]/g, '<kbd>$1</kbd>')
+    // keys pressed together stay on one line, with the Korean particle or the full stop behind them
+    .replace(/(?:<kbd[^>]*>[^<]*<\/kbd>(?: (?=<kbd))?)+[^\s<]*/g, '<span class="nb">$&</span>');
