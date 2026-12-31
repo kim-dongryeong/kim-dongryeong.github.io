@@ -1,13 +1,15 @@
 ---
 name: Maverything
-tagline: Everything-style instant file search for macOS — every file name, as you type.
+tagline: Find any file on your Mac as you type.
 kind: macOS app
 icon: /icons/maverything.png
 order: 2
 featured: true
 links:
   page: /maverything/
-  repo: https://github.com/kim-dongryeong/maverything
+  download: https://github.com/kim-dongryeong/maverything/releases/latest
 ---
 
-Windows has Everything: a tiny, instant, exhaustive file-name search tool. Maverything brings that to macOS, including hidden files, system files, external volumes and folders Spotlight does not expose. Native, free and GPL-3.0, with a CLI and an MCP server for coding agents.
+Type any part of a file name and every matching file shows up at once, including hidden files, system files and external drives that Spotlight leaves out. You can try it in your browser on the project homepage before downloading anything.
+
+I built it because I missed Everything after moving from Windows to the Mac. It is free, runs on macOS 14 or later, and comes with a terminal command and an MCP server, so coding agents can use the same search.
