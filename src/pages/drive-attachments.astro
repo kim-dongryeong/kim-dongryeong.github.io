@@ -1,86 +1,221 @@
 ---
-import Product from '../layouts/Product.astro';
+// The page explains itself by being used: drop a file on the note at the top and watch where it goes.
+import '../drive-attachments/page.css';
+import { FILES, NOTE_TEXT, SORTS, noteSource } from '../drive-attachments/content';
+
 const repo = 'https://github.com/kim-dongryeong/obsidian-drive-attachments';
 const install = 'obsidian://show-plugin?id=drive-attachments';
+const guide = `${repo}/blob/main/docs/setup-guide.md`;
 const a = '/assets/drive-attachments';
+const title = 'Drive Attachments: keep Obsidian attachments in Google Drive';
+const description = 'A free Obsidian plugin. Drop a file into a note and it uploads to your own Google Drive. You still see it in the note, and your vault stays small.';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = new URL(`${a}/og.png`, Astro.site);
 ---
-<Product
-  name="Drive Attachments"
-  title="Drive Attachments - keep Obsidian attachments in Google Drive"
-  description="A free Obsidian plugin that uploads attachments to your own Google Drive and leaves a link and a preview in the note."
-  tagline="Keep Obsidian attachments in your own Google Drive, and your vault small and fast to sync."
-  brand={{ light: '#1a62c9', dark: '#8ab6ff' }}
-  hero="radial-gradient(circle at 80% 30%,#27549c,#152a56 50%,#0b1530)"
-  ogImage={`${a}/hero.jpg`}
-  repo={repo}
-  nav={[{ label: 'Features', href: '#features' }, { label: 'Privacy', href: '#privacy' }, { label: 'Install', href: '#install' }]}
-  pills={['Obsidian on desktop', 'AGPL-3.0', 'No extra account', 'No tracking']}
-  license={{ label: 'AGPL-3.0', href: `${repo}/blob/main/LICENSE` }}
->
-  <Fragment slot="cta">
-    <a class="btn primary" href={install}>Install in Obsidian</a>
-    <a class="btn dark" href={repo}>Source on GitHub</a>
-  </Fragment>
-  <div slot="visual" class="shot"><video data-clip src={`${a}/hero.mp4`} poster={`${a}/hero.jpg`} width="820" height="748" muted loop playsinline controls preload="none" aria-label="An image is dropped into a note, uploaded to Google Drive and shown as a preview"></video></div>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content="Drive Attachments for Obsidian" />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A video sits in an Obsidian note while the file itself is in Google Drive" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffc928" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f2b23" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/icons/drive-attachments.svg" />
+    <link rel="preload" href={`${a}/archivo.woff2`} as="font" type="font/woff2" crossorigin />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="top">
+      <header class="bar wrap">
+        <a class="mark" href="#main"><img src="/icons/drive-attachments.svg" alt="" width="30" height="30" />Drive Attachments</a>
+        <nav aria-label="Main">
+          <a href="#setup">Setup</a>
+          <a href={repo}>GitHub</a>
+          <a class="button small" href={install}>Install</a>
+        </nav>
+      </header>
 
-  <section id="features">
-    <div class="wrap">
-      <p class="eyebrow">Notes in the vault, files in Drive</p>
-      <h2>Drop a file. It goes to Drive and stays visible in your note.</h2>
-      <p class="lead">Images, videos and PDFs preview right in the note. Each link uses the file's permanent Drive ID, so it still works after you rename or move the file.</p>
-      <div class="gallery">
-        <div class="shot"><video data-clip src={`${a}/drop.mp4`} poster={`${a}/drop.jpg`} width="560" height="510" muted loop playsinline controls preload="none" aria-label="A video file is dropped into a note"></video><div class="caption">Drop a file, even a video</div></div>
-        <div class="shot"><video data-clip src={`${a}/paste.mp4`} poster={`${a}/paste.jpg`} width="560" height="510" muted loop playsinline controls preload="none" aria-label="A screenshot is pasted into a note"></video><div class="caption">Paste a screenshot</div></div>
-      </div>
-      <div class="feature-grid">
-        <div class="card"><h3>Search your Drive</h3><p>Find any file from Obsidian by name, folder, type, owner or date, and insert it as a link or a preview.</p></div>
-        <div class="card"><h3>No accidental duplicates</h3><p>If the same file is already in your Drive, the plugin finds it and offers to link to that one.</p></div>
-        <div class="card"><h3>Move an old vault over</h3><p>One command moves existing attachments to Drive and rewrites the links. You review every change first, and local copies go to your trash.</p></div>
-      </div>
+      <main id="main">
+        <section class="hero wrap">
+          <h1><span class="heavy">Big files go to Drive.</span> <span class="light">Your notes stay light.</span></h1>
+          <div class="pitch">
+            <p>Drive Attachments is a free Obsidian plugin. Drop a file into a note and it uploads to your own Google Drive. You still see it right there in the note.</p>
+            <a class="button" href={install}>Install in Obsidian</a>
+          </div>
+        </section>
+
+        <section class="demo wrap" id="demo" aria-label="Try it">
+          <div class="desk">
+            <h2 class="demo-title">On your computer</h2>
+            <p class="hint" id="hint" aria-live="polite">Drag a file onto the note, or click it.</p>
+            <ul class="files">
+              {FILES.map((f) => (
+                <li>
+                  <button type="button" class={`file ${f.kind}`} data-file={f.id} aria-label={`Put ${f.name} in the note`}>
+                    <img src={`${a}/${f.picture}`} alt="" width="96" height="64" draggable="false" />
+                    <span class="file-name">{f.name}</span>
+                    <span class="file-size">{f.sizeLabel}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="window" id="note">
+            <div class="window-bar"><span class="tab">Mirror Lake</span>
+              <button type="button" class="quiet js-only" id="source-toggle" aria-pressed="false">Show what is saved</button>
+            </div>
+            <div class="note-scroll" id="note-scroll" tabindex="0" role="region" aria-label="The note">
+              <div class="note-page">
+                <h3>Mirror Lake</h3>
+                <p>{NOTE_TEXT}</p>
+                <div class="embeds" id="embeds">
+                  <div class="embed is-ready"><video src={`${a}/boat.mp4`} poster={`${a}/boat.webp`} width="854" height="480" muted loop playsinline controls preload="none"></video></div>
+                </div>
+                <div class="drop-here" aria-hidden="true">Drop it here</div>
+              </div>
+              <pre class="note-source" id="source" hidden>{noteSource(['boat'])}</pre>
+            </div>
+            <p class="weigh"><span>This note in your vault</span> <output class="thin" id="vault-size">{new TextEncoder().encode(noteSource(['boat'])).length} bytes</output></p>
+          </div>
+
+          <div class="drive">
+            <h2 class="demo-title">In your Google Drive</h2>
+            <p class="path">My Drive / Obsidian / Uploads</p>
+            <p class="empty js-only" id="empty" hidden>Nothing here yet.</p>
+            <ul class="rows" id="rows">
+              <li class="row"><img src={`${a}/boat.webp`} alt="" width="44" height="32" /><span>boat-ride.mp4</span></li>
+            </ul>
+            <p class="weigh"><span>Uploaded</span> <output class="fat" id="drive-size">386 MB</output></p>
+          </div>
+        </section>
+      </main>
     </div>
-  </section>
 
-  <section class="band">
-    <div class="wrap split">
+    <section class="wrap real" aria-labelledby="real-title">
+      <div class="lead">
+        <h2 id="real-title">This is the plugin at work.</h2>
+        <p>Pictures, videos and PDFs open inside the note. In the file there is only a short reference to the copy in Drive, so there is nothing heavy to sync or back up. Rename or move the file in Drive, and the note still finds it.</p>
+      </div>
+      <figure>
+        <video id="work" width="1770" height="1140" muted loop playsinline controls preload="none" poster={`${a}/work-light.webp`} aria-label="A photo and then a video are dropped into an Obsidian note. Each one uploads and then shows in the note, and appears in the Drive panel on the right.">
+          <source src={`${a}/work-dark.mp4`} type="video/mp4" media="(prefers-color-scheme: dark)" />
+          <source src={`${a}/work-light.mp4`} type="video/mp4" />
+        </video>
+        <figcaption>Recorded in Obsidian with a sample Drive.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap organize" id="organize" aria-labelledby="organize-title">
+      <div class="organize-text">
+        <h2 id="organize-title">Uploads sort themselves.</h2>
+        <p>Choose how uploads are sorted. When the note moves or its status changes, its files move in Drive too.</p>
+        <fieldset class="sorts js-only">
+          <legend>Sort uploads by</legend>
+          {SORTS.map((s, i) => (
+            <label><input type="radio" name="sort" value={s.id} checked={i === 0} /><span>{s.label}</span></label>
+          ))}
+        </fieldset>
+        <div class="props js-only">
+          <h3>Mirror Lake</h3>
+          <label>Folder <select id="note-folder"><option>Trips/Lake weekend</option><option>Archive/2026</option></select></label>
+          <label>Status <select id="note-status"><option>Planning</option><option>Booked</option><option>Done</option></select></label>
+        </div>
+      </div>
+      <div class="tree" id="tree" aria-live="polite">
+        <p class="path">My Drive / Obsidian / Uploads</p>
+        <ul class="folders" id="folders">
+          <li class="folder"><p class="folder-name">Trips/Lake weekend</p><ul><li class="leaf">boat-ride.mp4</li><li class="leaf">last-evening.jpg</li><li class="leaf">trail-map.pdf</li></ul></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap browse" aria-labelledby="browse-title">
+      <picture class="shot panel">
+        <source srcset={`${a}/panel-dark.webp`} media="(prefers-color-scheme: dark)" />
+        <img src={`${a}/panel-light.webp`} width="660" height="1130" alt="The Drive panel in Obsidian, showing the Travel folder with thumbnails of photos, a video and a PDF" loading="lazy" />
+      </picture>
       <div>
-        <p class="eyebrow">Drive in the sidebar</p>
-        <h2>Manage files without leaving your notes.</h2>
-        <p class="lead">Browse My Drive and shared drives in a side panel. Rename, move, color, star, download or delete files there.</p>
+        <h2 id="browse-title">All of your Drive, next to your notes.</h2>
+        <p>Browse and search your whole Drive in the sidebar, shared drives too. Drag a file from there into a note to show it. You can also rename, move, star, download and delete files without leaving Obsidian.</p>
+        <h3 class="sub">It notices duplicates</h3>
+        <p>Drop a file that is already in your Drive, even under another name, and you can use that one.</p>
+        <picture class="shot dialog">
+          <source srcset={`${a}/dup-dark.webp`} media="(prefers-color-scheme: dark)" />
+          <img src={`${a}/dup-light.webp`} width="920" height="382" alt="A dialog says: This file is already in your Drive. It offers to use this file or upload another copy." loading="lazy" />
+        </picture>
       </div>
-      <div class="shot"><video data-clip src={`${a}/organize.mp4`} poster={`${a}/organize.jpg`} width="820" height="600" muted loop playsinline controls preload="none" aria-label="Several files are selected in the Drive panel and moved to the trash"></video></div>
-    </div>
-  </section>
+    </section>
 
-  <section id="privacy">
-    <div class="wrap install">
+    <section class="wrap move" aria-labelledby="move-title">
       <div>
-        <p class="eyebrow">Privacy</p>
-        <h2>Straight from Obsidian to your Drive.</h2>
-        <p class="lead">There is no server in the middle. You connect with a free Google app that you create for yourself, so nobody else handles your files.</p>
+        <h2 id="move-title">Is your vault already heavy?</h2>
+        <p>Open a note and run <b>Move this note’s files to Drive</b>. You see the list first. The plugin uploads the files, checks that Drive has each one intact, and updates the note.</p>
+        <p>The copies in your vault stay unless you ask to have them moved to the trash.</p>
       </div>
-      <table class="table">
-        <tr><th>Topic</th><th>Behavior</th></tr>
-        <tr><td>Uploaded files</td><td>Private in your Drive, never made public by the plugin</td></tr>
-        <tr><td>Google sign-in</td><td>Saved in the plugin's <code>data.json</code> inside your vault. Don't share or publish that file.</td></tr>
-        <tr><td>Deleting</td><td>By default, only files the plugin created</td></tr>
-        <tr><td>Tracking and ads</td><td>None</td></tr>
-      </table>
-    </div>
-  </section>
+      <picture class="shot dialog">
+        <source srcset={`${a}/move-dark.webp`} media="(prefers-color-scheme: dark)" />
+        <img src={`${a}/move-light.webp`} width="1040" height="844" alt="A dialog lists three files that will be uploaded, with a switch to move the copies in the vault to the trash afterwards" loading="lazy" />
+      </picture>
+    </section>
 
-  <section class="band" id="install">
-    <div class="wrap install">
-      <div>
-        <p class="eyebrow">Install</p>
-        <h2>One setup, about 10 to 15 minutes.</h2>
-        <ol class="steps">
-          <li>In Obsidian, open Settings → Community plugins → Browse, search for “Drive Attachments”, then install and enable it.</li>
-          <li>Create your own Google app by following the guide with screenshots.</li>
-          <li>Import the file you downloaded from Google into the plugin settings and approve the sign-in.</li>
-        </ol>
-        <div class="cta" style="margin-top:24px"><a class="btn primary" href={install}>Install in Obsidian</a><a class="btn light" href={`${repo}/blob/main/docs/setup-guide.md`}>Setup guide with screenshots</a></div>
+    <section class="private" aria-labelledby="private-title">
+      <div class="wrap">
+        <h2 id="private-title">Nothing between you and your Drive.</h2>
+        <div class="route" role="img" aria-label="Your computer connects directly to your Google Drive">
+          <span>Obsidian on your computer</span><i></i><span>Your Google Drive</span>
+        </div>
+        <ul class="facts">
+          <li><b>No server of ours.</b> Files go straight from Obsidian to Google.</li>
+          <li><b>Private by default.</b> The plugin never makes a file public or shares it.</li>
+          <li><b>No tracking.</b> No account with us, no ads, no usage data.</li>
+          <li><b>Open source.</b> The code is on <a href={repo}>GitHub</a> under AGPL-3.0.</li>
+        </ul>
+        <p class="note-well">Your Google sign-in is saved in the plugin’s <code>data.json</code> inside your vault. If you publish or share your vault, leave that file out.</p>
       </div>
-      <div class="card"><h3>Google says the app isn't verified?</h3><p>That is expected, because you made the app for yourself. Choose Advanced, then “Go to” your app, to continue. The plugin works on desktop only, because its sign-in isn't available on phones.</p></div>
-    </div>
-  </section>
-</Product>
+    </section>
+
+    <section class="wrap setup" id="setup" aria-labelledby="setup-title">
+      <div class="lead">
+        <h2 id="setup-title">Set it up once.</h2>
+        <p>It takes 10 to 15 minutes, because you make your own free Google connection instead of going through ours. That is what keeps everyone else out.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Install the plugin</h3><p>In Obsidian, open Settings, Community plugins, Browse, and search for “Drive Attachments”.</p></li>
+        <li><h3>Make your Google connection</h3><p>The <a href={guide}>setup guide</a> shows every button to click, with screenshots. At the end you download one small file.</p></li>
+        <li><h3>Give that file to the plugin</h3><p>Choose it in the plugin settings and sign in to Google. Then drop your first file.</p></li>
+      </ol>
+      <div class="go"><a class="button" href={install}>Install in Obsidian</a><a class="plain" href={guide}>Read the setup guide</a></div>
+    </section>
+
+    <section class="wrap questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Good to know</h2>
+      <dl>
+        <div><dt>Google says the app isn’t verified. Is that right?</dt><dd>Yes. The app is the one you just made for yourself, so Google has not reviewed it. Choose Advanced, then “Go to” and the name of your app.</dd></div>
+        <div><dt>Does it work on my phone?</dt><dd>The plugin runs on computers only. Your notes open on the phone as always, but Drive files are not shown inside them there. If you need them on the phone, set the plugin to insert plain links, which open anywhere.</dd></div>
+        <div><dt>What happens without internet?</dt><dd>Your notes work. Files that live in Drive show again when you are back online. If an upload fails, the file is saved in your vault, so nothing is lost.</dd></div>
+        <div><dt>What if I stop using the plugin?</dt><dd>Your files are ordinary files in your own Drive and stay there.</dd></div>
+        <div><dt>Can it see my whole Drive?</dt><dd>It can read your Drive to let you browse and search it. In the settings you can limit it to the files it uploaded itself.</dd></div>
+      </dl>
+    </section>
+
+    <footer class="wrap foot">
+      <p>Made by <a href="/">Kim Dongryeong</a>. See <a href="/projects/">other projects</a>, or <a href={`${repo}/issues`}>report a problem</a>.</p>
+      <p>Not affiliated with Google or Obsidian. Google Drive is a trademark of Google LLC. Sample photos are in the public domain (CC0).</p>
+    </footer>
+    <script>import '../drive-attachments/demo'; import '../drive-attachments/organize';</script>
+  </body>
+</html>
