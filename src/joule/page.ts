@@ -25,7 +25,7 @@ const marks = (list: Mark[]) => { for (const m of list) { const n = nodes.get(m.
 async function landscape() {
   let mod: typeof import('./scene');
   try { mod = await import('./scene'); } catch { stage.classList.add('none'); return; }
-  const { start, DAYS, APPS } = mod;
+  const { start, DAYS } = mod;
   let film: ReturnType<typeof start>;
   const label = () => { const on = film.playing; pause.classList.toggle('paused', !on); pause.setAttribute('aria-label', on ? T.film.pause : T.film.play); };
   try {
@@ -35,9 +35,8 @@ async function landscape() {
       scene: i => { tabs.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); cap.textContent = T.film.caps[i]; stage.dataset.scene = String(i); },
       hover: (d, x, y) => {
         card.hidden = d === null; if (d === null) return;
-        const day = DAYS[d], low = Math.min(...day.map(p => p[0])), use: Record<number, number> = {}; for (const p of day) if (p[1] === 1 && p[3] >= 0) use[p[3]] = (use[p[3]] ?? 0) + p[2];
-        const top = Object.entries(use).sort((a, b) => b[1] - a[1])[0];
-        card.innerHTML = `<b>${T.film.days[(d + 1) % 7]}</b><span>${T.film.lowest} <em>${Math.round(low)}%</em></span><span>${T.film.busiest} <em>${APPS[+top[0]].replace('zoom.us', 'Zoom')}</em></span>`;
+        const day = DAYS[d], low = Math.min(...day.map(p => p[0])), wh = day.reduce((a, p) => a + (p[1] === 1 ? p[2] / 4 : 0), 0);   // one reading every 15 minutes
+        card.innerHTML = `<b>${T.film.days[(d + 1) % 7]}</b><span>${T.film.lowest} <em>${Math.round(low)}%</em></span><span>${T.film.used} <em>${Math.round(wh)} Wh</em></span>`;
         const w = card.offsetWidth; card.style.transform = `translate(${Math.min(stage.clientWidth - w - 12, Math.max(12, x - w / 2))}px,${Math.max(8, y - card.offsetHeight - 26)}px)`;
       },
     }, calm);

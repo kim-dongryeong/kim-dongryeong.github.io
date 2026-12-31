@@ -1,6 +1,6 @@
 ---
 name: Joule
-tagline: See where your Mac's battery went — which day, on which charger, with which app. Weeks of it, in 3D.
+tagline: See where your Mac's battery went — which day, how fast, and what your charger really gave back. Weeks of it, in 3D.
 kind: macOS app
 icon: /icons/joule.png
 order: 1
