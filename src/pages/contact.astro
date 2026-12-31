@@ -42,16 +42,16 @@ const rev = (s: string) => [...s].reverse().join('');
   addr.textContent = email;
   // an app page can say what the letter is about: /contact/?about=shortcut-viewer&lang=ko
   const ask = new URLSearchParams(location.search), ko = ask.get('lang') === 'ko';
-  const APPS: Record<string, string> = { 'shortcut-viewer': 'Shortcut Viewer' };
+  const APPS: Record<string, string> = { 'shortcut-viewer': 'FrogControl for Mac' };
   const app = APPS[ask.get('about') ?? ''];
   let subject = '';
   if (app) {
     const p = document.getElementById('about')!;
-    p.textContent = ko ? `${app}를 기다리신다면 아래 주소로 앱 이름만 적어 메일을 보내 주세요. 나오면 답장으로 알려 드리겠습니다.` : `Waiting for ${app}? Send me a short email with its name, and I will write back when it is out.`;
+    p.textContent = ko ? `Mac용 FrogControl을 기다리신다면 아래 주소로 앱 이름만 적어 메일을 보내 주세요. 나오면 답장으로 알려 드리겠습니다.` : `Waiting for ${app}? Send me a short email with its name, and I will write back when it is out.`;
     if (ko) p.lang = 'ko';
     p.hidden = false;
     const q = (s: string) => encodeURIComponent(s);
-    subject = ko ? `?subject=${q(`${app} 나오면 알려 주세요`)}&body=${q(`${app}가 나오면 알려 주세요.`)}` : `?subject=${q(`Tell me when ${app} is ready`)}&body=${q(`Please tell me when ${app} is ready.`)}`;
+    subject = ko ? `?subject=${q(`Mac용 FrogControl이 나오면 알려 주세요`)}&body=${q(`Mac용 FrogControl이 나오면 알려 주세요.`)}` : `?subject=${q(`Tell me when ${app} is ready`)}&body=${q(`Please tell me when ${app} is ready.`)}`;
     if (ko) send.textContent = '메일 쓰기';
   }
   send.href = `mailto:${email}${subject}`;

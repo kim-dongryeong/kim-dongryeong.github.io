@@ -12,7 +12,7 @@ const abs = (p: string) => new URL(p, Astro.site).href;
 const url = { en: abs(dir), ko: abs(`${dir}ko/`) };
 const og = abs(`${dir}img/og-${lang}.jpg`);
 const ld = {
-  '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Shortcut Viewer', description: t.description, url: url[lang], image: og,
+  '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'FrogControl for Mac', alternateName: 'FrogControl', description: t.description, url: url[lang], image: og,
   applicationCategory: 'UtilitiesApplication', operatingSystem: 'macOS 13 or later', inLanguage: ['en', 'ko'], author: { '@type': 'Person', name: 'Kim Dongryeong', url: abs('/') },
 };
 const PHONE = '(max-width:599px)';
@@ -57,7 +57,7 @@ const cap = t.js.cap[0];
     <a class="skip" href="#move">{t.skip}</a>
 
     <header class="nav">
-      <a class="brand" href="#top"><img src={`${dir}img/icon.webp`} width="34" height="34" alt="" />Shortcut Viewer</a>
+      <a class="brand" href="#top"><img src={`${dir}img/icon.webp`} width="34" height="34" alt="" />FrogControl</a>
       <p class="soon">{t.soon}</p>
       <a class="lang" href={t.other.href} hreflang={t.other.lang} lang={t.other.lang}>{t.other.label}</a>
       <a class="btn" href={`/contact/?about=shortcut-viewer${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a>
@@ -89,7 +89,7 @@ const cap = t.js.cap[0];
                 <div class="bd"><p class="h">{t.desk.list[1]}</p>{t.desk.list.slice(2).map((s, i) => <p class:list={['ck', { on: i < 2 }]}>{s}{i === 2 && <em class="y">3</em>}</p>)}</div></div>
               <div class="win doc" data-w="doc"><div class="tb"><u></u><u></u><u></u><span>{t.desk.doc}</span></div>
                 <div class="bd"><div class="roll" id="roll"></div></div><i class="thumb" id="thumb"></i></div>
-              <div class="win atlas" data-w="map"><div class="tb"><u></u><u></u><u></u><span>Shortcut Viewer</span></div>
+              <div class="win atlas" data-w="map"><div class="tb"><u></u><u></u><u></u><span>FrogControl</span></div>
                 <div class="mini" id="map2"></div><p class="who2"><kbd>Command</kbd> <kbd>D</kbd> {first.D.map((u) => <span><i class={`c${u[0]}`}></i><b>{t.every.apps[u[0]]}</b> {u[1]}</span>)}</p></div>
               <div class="music"><i class="art"></i><span>{t.desk.music}</span><b data-spot="2"><em class="y">2</em></b></div>
               <div class="pond" id="pond"><svg class="pebble" viewBox="0 0 400 170" preserveAspectRatio="none"><path id="pebble" /></svg><img src={`${dir}img/frog-awake.webp`} width="376" height="344" alt="" /><p class="q" id="q"></p><p class="a" id="a">{t.js.typed}</p></div>

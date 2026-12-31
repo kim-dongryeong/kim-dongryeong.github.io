@@ -7,7 +7,7 @@ type Use = [number, string];
 type Layer = Record<string, Use[]>;
 
 const en = {
-  title: 'Shortcut Viewer: hold CapsLock, your Mac does the rest',
+  title: 'FrogControl for Mac: hold CapsLock, your Mac does the rest',
   description: 'A Mac app that turns CapsLock into one key for moving windows, clicking far-away buttons, floating timers and finding any shortcut. Coming soon.',
   ogAlt: 'A white keyboard with a green CapsLock key held down. The other keys have turned yellow, blue, orange and green, and a window moves on a Mac screen.',
   other: { lang: 'ko', label: '한국어', href: '/shortcut-viewer/ko/' },
@@ -49,8 +49,8 @@ const en = {
     ['Your CapsLock', 'A quick tap switches your input language, or turns on capitals if you choose that in Settings. Only holding it is new. If CapsLock already has another job, hold fn instead, or use both.'],
     ['Your other apps', 'If a key clashes with another app, press [Control] [Option] [Shift] [F12] to turn every shortcut off. Press them again to turn them back on.']],
     need: 'For macOS 13 or later, on Apple silicon and Intel. In English and Korean.' },
-  end: { h: ['Not out yet.', 'Ask me to write.'], p: 'Send me a short email that says “Shortcut Viewer”. I will write back when it is ready.', alt: 'A frog asleep behind the green CapsLock key, holding on to its edge with both feet' },
-  foot: { by: 'Shortcut Viewer, by Kim Dongryeong', contact: 'Contact', projects: 'Other projects' },
+  end: { h: ['Not out yet.', 'Ask me to write.'], p: 'Send me a short email that says “FrogControl”. I will write back when it is ready.', alt: 'A frog asleep behind the green CapsLock key, holding on to its edge with both feet' },
+  foot: { by: 'FrogControl for Mac, by Kim Dongryeong', contact: 'Contact', projects: 'Other projects' },
   viewer: [
     { Q: [[0, 'Quit']], W: [[0, 'Close window']], H: [[0, 'Hide']], M: [[0, 'Minimize']], C: [[0, 'Copy']], V: [[0, 'Paste']], X: [[0, 'Cut']], Z: [[0, 'Undo']], A: [[0, 'Select all']], S: [[0, 'Save']], P: [[0, 'Print']], N: [[0, 'New']], O: [[0, 'Open']], F: [[0, 'Find']], T: [[1, 'New tab'], [2, 'Text style']], L: [[1, 'Address bar'], [3, 'Lock layer']], R: [[1, 'Reload'], [3, 'Show rulers']], D: [[1, 'Add bookmark'], [3, 'Duplicate']], '1': [[1, 'First tab']], '2': [[1, 'Second tab']], '3': [[1, 'Third tab']], '0': [[1, 'Normal size'], [3, 'Fit page']], B: [[2, 'Bold']], I: [[2, 'Italic']], U: [[2, 'Underline']], K: [[2, 'Add link']], E: [[2, 'Center text'], [3, 'Export']], G: [[3, 'Group']] },
     { '3': [[0, 'Capture screen']], '4': [[0, 'Capture area']], '5': [[0, 'Screenshot tools']], Z: [[0, 'Redo']], S: [[0, 'Save as']], T: [[1, 'Reopen closed tab']], N: [[1, 'Private window'], [3, 'New layer']], R: [[1, 'Reload everything']], B: [[1, 'Show bookmarks']], V: [[2, 'Paste as plain text'], [3, 'Paste in place']], '7': [[2, 'Numbered list']], '8': [[2, 'Bulleted list']], X: [[2, 'Strikethrough']], C: [[2, 'Count words']], G: [[3, 'Ungroup']], E: [[3, 'Export again']], H: [[3, 'Show grid']] },
@@ -78,7 +78,7 @@ const en = {
 };
 
 const ko: typeof en = {
-  title: 'Shortcut Viewer: CapsLock을 꾹, 나머지는 Mac이 합니다',
+  title: 'FrogControl for Mac: CapsLock을 꾹, 나머지는 Mac이 합니다',
   description: '창 옮기기, 멀리 있는 버튼 누르기, 타이머 띄우기, 단축키 찾기를 CapsLock 키 하나로 하는 Mac 앱입니다. 곧 나옵니다.',
   ogAlt: '초록색 CapsLock 키를 누르고 있는 하얀 키보드. 다른 키들이 노랑, 파랑, 주황, 초록으로 바뀌었고 Mac 화면에서는 창이 움직입니다.',
   other: { lang: 'en', label: 'English', href: '/shortcut-viewer/' },
@@ -120,8 +120,8 @@ const ko: typeof en = {
     ['원래 쓰던 CapsLock', '짧게 누르면 전처럼 한/영이 바뀝니다. 대문자 잠금으로 바꿀 수도 있습니다. 누르고 있을 때만 새 기능이 켜집니다. CapsLock을 이미 다른 일에 쓰고 있다면 fn 키를 대신 쓰거나 두 키를 모두 쓸 수 있습니다.'],
     ['다른 앱과 겹칠 때', '다른 앱과 키가 겹치면 [Control] [Option] [Shift] [F12]를 누르세요. 모든 단축키가 꺼집니다. 한 번 더 누르면 다시 켜집니다.']],
     need: 'macOS 13 이상, Apple Silicon과 Intel Mac에서 쓸 수 있습니다. 한국어와 영어를 지원합니다.' },
-  end: { h: ['곧 나옵니다.', '메일로 알려 드립니다.'], p: '메일에 “Shortcut Viewer”라고만 적어 보내 주세요. 나오면 답장으로 알려 드리겠습니다.', alt: '초록색 CapsLock 키 뒤에서 두 발로 키를 붙잡고 자는 개구리' },
-  foot: { by: 'Shortcut Viewer, 만든 사람 김동령', contact: '연락하기', projects: '다른 프로젝트' },
+  end: { h: ['곧 나옵니다.', '메일로 알려 드립니다.'], p: '메일에 “FrogControl”이라고만 적어 보내 주세요. 나오면 답장으로 알려 드리겠습니다.', alt: '초록색 CapsLock 키 뒤에서 두 발로 키를 붙잡고 자는 개구리' },
+  foot: { by: 'FrogControl for Mac, 만든 사람 김동령', contact: '연락하기', projects: '다른 프로젝트' },
   viewer: [
     { Q: [[0, '종료']], W: [[0, '창 닫기']], H: [[0, '가리기']], M: [[0, '최소화']], C: [[0, '복사']], V: [[0, '붙여넣기']], X: [[0, '오려두기']], Z: [[0, '실행 취소']], A: [[0, '모두 선택']], S: [[0, '저장']], P: [[0, '인쇄']], N: [[0, '새로 만들기']], O: [[0, '열기']], F: [[0, '찾기']], T: [[1, '새 탭'], [2, '글자 모양']], L: [[1, '주소창'], [3, '레이어 잠금']], R: [[1, '새로 고침'], [3, '눈금자']], D: [[1, '책갈피 추가'], [3, '복제']], '1': [[1, '첫째 탭']], '2': [[1, '둘째 탭']], '3': [[1, '셋째 탭']], '0': [[1, '원래 크기'], [3, '화면 맞춤']], B: [[2, '굵게']], I: [[2, '기울임']], U: [[2, '밑줄']], K: [[2, '링크 넣기']], E: [[2, '가운데 맞춤'], [3, '내보내기']], G: [[3, '묶기']] },
     { '3': [[0, '화면 캡처']], '4': [[0, '영역 캡처']], '5': [[0, '캡처 도구']], Z: [[0, '다시 실행']], S: [[0, '별도 저장']], T: [[1, '닫은 탭 열기']], N: [[1, '비공개 창'], [3, '새 레이어']], R: [[1, '모두 새로 고침']], B: [[1, '책갈피 보기']], V: [[2, '서식 없이 붙여넣기'], [3, '제자리에 붙여넣기']], '7': [[2, '번호 목록']], '8': [[2, '점 목록']], X: [[2, '취소선']], C: [[2, '글자 수']], G: [[3, '묶음 풀기']], E: [[3, '다시 내보내기']], H: [[3, '격자 보기']] },
