@@ -17,5 +17,5 @@ latin = list(range(0x20, 0x7f)) + [0xa0, 0xb0, 0xb7, 0x2013, 0x2014, 0x2018, 0x2
 f = TTFont(sys.argv[1]); f = instancer.instantiateVariableFont(f, {'wdth': (100, 125), 'wght': (400, 900)})
 b = io.BytesIO(); f.save(b); b.seek(0); f = TTFont(b)
 cut(f, latin, 'Joule Display', out + 'joule-display.woff2')
-words = {ord(c) for p in ('src/joule/texts.ts', 'src/joule/Page.astro') for c in open(p, encoding='utf8').read() if ord(c) > 0x2e7f}
+words = {ord(c) for p in ('src/joule/texts.ts', 'src/joule/guide.ts', 'src/joule/Page.astro', 'src/joule/Guide.astro') for c in open(p, encoding='utf8').read() if ord(c) > 0x2e7f}
 f = TTFont(sys.argv[2]); cut(f, sorted(words), 'Joule Hangul', out + 'joule-hangul.woff2')

@@ -1,0 +1,66 @@
+// "Why is my Mac's battery draining so fast?" Every check works without Joule. Checked on macOS 26 on 2026-12-31.
+import type { Lang } from './texts';
+export interface Check { id: string; q: string; a: string; steps: string[]; cmd?: string; sample?: string; read: string; from?: [string, string] }
+const LOG = `pmset -g log | grep -E "^.{26}(Sleep|Wake|DarkWake) " | tail -40`;
+const APPLE = 'https://support.apple.com/';
+const en = {
+  path: '/joule/guide/', title: 'Why is my Mac battery draining so fast? Five checks', other: '한국어', otherHref: '/joule/ko/guide/',
+  description: 'Find out whether it is an app, sleep, the charger or an old battery. Five checks with tools already on your Mac, no app needed.',
+  h1: 'Why is my Mac battery draining so fast?',
+  lead: 'It is usually one of five things. Most of these checks take about a minute, and all of them use only what is already on your Mac.',
+  back: 'Joule', source: 'From Apple', sampleLabel: 'What it looks like',
+  checks: [
+    { id: 'app', q: 'Is one app eating it?', a: 'Start here. A single busy app can cut a charge to a fraction of its usual length.',
+      steps: ['Click the battery in the menu bar. Apps using a lot of energy are listed under the charge.', 'For a longer view, open Activity Monitor, choose Energy, and sort by 12 hr Power.'],
+      read: 'If one app stands far above the rest, quit it and see if the next hour goes better. A browser counts as one app, so look at its tabs too.' },
+    { id: 'sleep', q: 'Does it drain overnight?', a: 'A sleeping Mac should lose only a little. If it loses a lot, something keeps waking it, or it never slept.',
+      steps: ['Unplug it, close the lid, and leave it for the night.', 'In the morning, open Terminal and paste this:'], cmd: LOG,
+      sample: `23:41:07  Sleep     Entering Sleep state … Using Batt (Charge:84%)\n02:10:33  DarkWake  DarkWake from Deep Idle … Using BATT (Charge:83%)\n07:55:12  Wake      … Using BATT (Charge:81%)`,
+      read: 'Compare the charge on the Sleep line with the one in the morning. DarkWake means the Mac woke with its screen off. If there are dozens, open System Settings, Battery, Options, and set Wake for network access to Never. If there is no Sleep line at all, run pmset -g assertions: the app next to PreventUserIdleSystemSleep is keeping it awake.',
+      from: ['If your Mac sleeps or wakes unexpectedly', APPLE + 'guide/mac-help/mchlp2995/mac'] },
+    { id: 'age', q: 'Is the battery old?', a: 'An old battery holds less, so everything seems to drain it faster.',
+      steps: ['Hold Option, open the Apple menu, and choose System Information.', 'Select Power, then find Cycle Count, Condition and Maximum Capacity.'],
+      read: 'Apple designs most Mac laptop batteries to keep up to 80% of their original capacity at 1,000 cycles. If yours says Normal and is well above 80%, age is probably not the reason: look at what you were running.',
+      from: ['Determine battery cycle count for Mac laptops', APPLE + 'en-us/102888'] },
+    { id: 'charger', q: 'Is a smaller charger the problem?', a: 'A USB-C charger with fewer watts than the original still works. It just fills the battery more slowly.',
+      steps: ['Plug the charger in.', 'In System Information, select Power and find AC Charger Information. Wattage is what the charger offers.'],
+      read: 'On macOS 26.4 or later the battery menu also says Slow Charger when the charger is too small for your Mac. A bigger one is fine too: the Mac takes only what it needs.',
+      from: ['Use a power adapter with your Mac', APPLE + 'en-us/109509'] },
+    { id: 'plugged', q: 'Does it drop while plugged in?', a: 'When the Mac needs more watts than the charger gives, the battery makes up the difference.',
+      steps: ['Check the charger wattage as above.', 'Pause the heavy work, such as a video export or a game, and watch whether the charge starts to climb.'],
+      read: 'If it climbs, use a charger with more watts for that work. If the menu says Charging On Hold or names a limit, nothing is wrong: macOS is holding the charge on purpose to spare the battery.',
+      from: ['Charge your Mac laptop computer', APPLE + 'en-us/102397'] },
+  ] as Check[],
+  end: { h: 'Next time, look back instead', p: 'macOS shows your battery level for the last 24 hours. By the time you wonder about last Tuesday, it is gone. Joule writes it down every minute, so you can look at any day, compare it with the others, and see what each charger really delivered. It is free and nothing leaves your Mac.', get: 'Download for Mac', see: 'See how it works' },
+};
+const ko: typeof en = {
+  path: '/joule/ko/guide/', title: '맥북 배터리가 왜 이렇게 빨리 닳을까? 다섯 가지 확인법', other: 'English', otherHref: '/joule/guide/',
+  description: '앱 때문인지, 잠자는 동안 닳는지, 충전기나 배터리 노화 때문인지 맥에 이미 있는 도구만으로 확인하는 다섯 가지 방법입니다.',
+  h1: '맥북 배터리가 왜 이렇게 빨리 닳을까?',
+  lead: '이유는 대개 다섯 가지 중 하나입니다. 대부분 1분이면 확인할 수 있고, 모두 맥에 이미 있는 도구만 씁니다.',
+  back: 'Joule', source: 'Apple 안내', sampleLabel: '이렇게 나옵니다',
+  checks: [
+    { id: 'app', q: '앱 하나가 다 쓰고 있을까?', a: '여기부터 확인하세요. 바쁜 앱 하나만 있어도 사용 시간이 크게 줄어듭니다.',
+      steps: ['메뉴바의 배터리를 누릅니다. 전력을 많이 쓰는 앱이 잔량 아래에 나옵니다.', '더 긴 기간을 보려면 활성 상태 보기를 열고 에너지를 고른 뒤 12시간 Power로 정렬합니다.'],
+      read: '한 앱만 유난히 높으면 그 앱을 종료하고 다음 한 시간이 나아지는지 보세요. 브라우저는 앱 하나로 잡히므로 열어 둔 탭도 함께 살펴보세요.' },
+    { id: 'sleep', q: '자는 동안 닳을까?', a: '잠든 맥은 배터리를 조금만 써야 합니다. 많이 줄었다면 무언가가 자꾸 깨우고 있거나, 아예 잠들지 않은 것입니다.',
+      steps: ['충전기를 뽑고 덮개를 닫은 채 하룻밤 둡니다.', '아침에 터미널을 열고 다음 줄을 붙여 넣습니다.'], cmd: LOG,
+      sample: en.checks[1].sample,
+      read: 'Sleep 줄에 적힌 잔량과 아침 잔량을 비교하세요. DarkWake는 화면을 끈 채로 깨어났다는 뜻입니다. 수십 번 나온다면 시스템 설정의 배터리에서 옵션을 열고, 네트워크 연결 시 깨우기를 안 함으로 바꾸세요. Sleep 줄이 하나도 없다면 pmset -g assertions를 실행하세요. PreventUserIdleSystemSleep 옆에 나오는 앱이 맥을 못 자게 하고 있습니다.',
+      from: ['Mac이 예기치 않게 잠자거나 깨어나는 경우', APPLE + 'ko-kr/guide/mac-help/mchlp2995/mac'] },
+    { id: 'age', q: '배터리가 낡은 걸까?', a: '낡은 배터리는 담는 양이 적어서 무엇을 해도 더 빨리 닳는 것처럼 보입니다.',
+      steps: ['Option 키를 누른 채 Apple 메뉴를 열고 시스템 정보를 고릅니다.', '전원을 고르고 사이클 수, 조건, 성능 최대치를 찾습니다.'],
+      read: 'Apple은 대부분의 맥 노트북 배터리를 1,000사이클에서도 처음 용량의 최대 80%를 유지하도록 설계합니다. 조건이 정상이고 성능 최대치가 80%보다 한참 높다면 노화 때문은 아닐 가능성이 큽니다. 그때 무엇을 실행하고 있었는지 살펴보세요.',
+      from: ['Mac 노트북의 배터리 사이클 수 확인하기', APPLE + 'ko-kr/102888'] },
+    { id: 'charger', q: '작은 충전기를 써서 그럴까?', a: '원래 충전기보다 와트가 낮은 USB-C 충전기도 쓸 수 있습니다. 채우는 속도가 느릴 뿐입니다.',
+      steps: ['충전기를 연결합니다.', '시스템 정보에서 전원을 고르고 AC 충전기 정보를 찾습니다. 와트 수가 충전기가 줄 수 있는 전력입니다.'],
+      read: 'macOS 26.4부터는 충전기가 맥에 비해 작으면 배터리 메뉴에도 충전이 느리다고 표시됩니다. 더 큰 충전기도 괜찮습니다. 맥은 필요한 만큼만 가져갑니다.',
+      from: ['Mac에서 전원 어댑터 사용하기', APPLE + 'ko-kr/109509'] },
+    { id: 'plugged', q: '충전 중인데도 줄어들까?', a: '맥이 쓰는 전력이 충전기가 주는 전력보다 많으면 모자란 만큼 배터리에서 꺼내 씁니다.',
+      steps: ['위의 방법으로 충전기의 와트를 확인합니다.', '영상 내보내기나 게임처럼 무거운 작업을 멈추고 잔량이 다시 오르는지 봅니다.'],
+      read: '다시 오른다면 그 작업을 할 때는 와트가 더 높은 충전기를 쓰세요. 메뉴에 충전 대기 중이라고 나오거나 충전 한도가 나오면 고장이 아닙니다. 배터리를 아끼려고 macOS가 일부러 멈춘 것입니다.',
+      from: ['Mac 노트북 충전하기', APPLE + 'ko-kr/102397'] },
+  ],
+  end: { h: '다음에는 지난 기록을 보세요', p: 'macOS는 최근 24시간의 배터리 잔량만 보여 줍니다. 지난 화요일이 궁금해졌을 때는 이미 사라진 뒤입니다. Joule은 1분마다 적어 두기 때문에 아무 날이나 다시 보고, 다른 날과 비교하고, 충전기가 실제로 준 전력까지 확인할 수 있습니다. 무료이고, 기록은 맥 밖으로 나가지 않습니다.', get: '맥용 다운로드', see: '어떤 앱인지 보기' },
+};
+export const GUIDE: Record<Lang, typeof en> = { en, ko };

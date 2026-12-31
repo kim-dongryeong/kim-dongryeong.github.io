@@ -17,7 +17,7 @@ const en = {
     caps: ['The height is how full the battery is, from morning to midnight.', 'Keep every day, and a month becomes a place you can look around.', 'One Thursday drops to the floor: 88% to 8% in 90 minutes.'],
     drain: 'Using battery', charge: 'Charging', rest: 'Full or asleep',
     hours: ['6 am', 'noon', '6 pm', 'midnight'],
-    dayMarks: ['Unplugged', 'Busier work', 'Plugged in'],
+    dayMarks: ['Unplugged', 'Busier', 'Plugged in'],
     badMarks: ['Late morning: 88%', '90 minutes later: 8%'],
     lowest: 'Lowest', used: 'Used on battery', days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], week: 'week',
     alt: 'A landscape made of 28 slices, one for each day. Each slice is as tall as the battery was full at that hour. Its edge is orange while the battery drains and green while it charges.',
@@ -66,7 +66,7 @@ const en = {
       ['How do I remove it?', 'Turn off recording in the menu bar, quit, and move Joule to the Trash. Your history is in Library/Application Support/joule, and you can delete that folder too.'],
     ],
   },
-  foot: { by: 'Made by Kim Dongryeong', links: [['Source on GitHub', 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer'], ['Report a problem', 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer/issues/new/choose'], ['Other projects', '/projects/']] },
+  foot: { by: 'Made by Kim Dongryeong', links: [['Why is my battery draining?', '/joule/guide/'], ['Source on GitHub', 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer'], ['Report a problem', 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer/issues/new/choose'], ['Other projects', '/projects/']] },
 };
 
 const ko: typeof en = {
@@ -134,6 +134,6 @@ const ko: typeof en = {
       ['어떻게 지우나요?', '메뉴바에서 기록을 끄고, 앱을 종료한 뒤 휴지통에 넣으세요. 기록은 라이브러리/Application Support/joule 폴더에 있고, 이 폴더도 지울 수 있습니다.'],
     ],
   },
-  foot: { by: '만든 사람: 김동령', links: [['GitHub 소스', en.foot.links[0][1]], ['문제 알리기', en.foot.links[1][1]], ['다른 프로젝트', '/projects/']] },
+  foot: { by: '만든 사람: 김동령', links: [['배터리가 빨리 닳는 이유 찾기', '/joule/ko/guide/'], ['GitHub 소스', en.foot.links[1][1]], ['문제 알리기', en.foot.links[2][1]], ['다른 프로젝트', '/projects/']] },
 };
 export const TEXTS = { en, ko };

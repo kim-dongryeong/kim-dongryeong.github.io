@@ -1,0 +1,75 @@
+---
+// "Why is my battery draining?" A plain page: no script except the copy button. Words: guide.ts.
+import './page.css';
+import { TEXTS, type Lang } from './texts';
+import { GUIDE } from './guide';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const g = GUIDE[lang], t = TEXTS[lang], home = lang === 'ko' ? '/joule/ko/' : '/joule/';
+const abs = (p: string) => new URL(p, Astro.site).href;
+const og = abs(`/joule/img/og-${lang}.jpg`);
+const latest = 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer/releases/latest';
+const copy = lang === 'ko' ? ['복사', '복사했습니다'] : ['Copy', 'Copied'];
+const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, description: g.description, image: og, inLanguage: lang, datePublished: '2026-12-31', dateModified: '2026-12-31', mainEntityOfPage: abs(g.path), author: { '@type': 'Person', name: 'Kim Dongryeong', url: abs('/') } };
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{g.title}</title>
+    <meta name="description" content={g.description} />
+    <meta name="theme-color" content="#CFF56A" />
+    <link rel="canonical" href={abs(g.path)} />
+    <link rel="alternate" hreflang="en" href={abs(GUIDE.en.path)} />
+    <link rel="alternate" hreflang="ko" href={abs(GUIDE.ko.path)} />
+    <link rel="alternate" hreflang="x-default" href={abs(GUIDE.en.path)} />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Kim Dongryeong" />
+    <meta property="og:title" content={g.title} />
+    <meta property="og:description" content={g.description} />
+    <meta property="og:url" content={abs(g.path)} />
+    <meta property="og:image" content={og} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icons/joule.png" />
+    <link rel="preload" href="/joule/fonts/joule-display.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+  </head>
+  <body class="guide">
+    <a class="skip" href="#app">{t.skip}</a>
+    <header class="nav">
+      <a class="brand" href={home}><img src="/icons/joule.png" width="30" height="30" alt="" />Joule</a>
+      <a class="lang" href={g.otherHref} lang={lang === 'en' ? 'ko' : 'en'} hreflang={lang === 'en' ? 'ko' : 'en'}>{g.other}</a>
+      <a class="get" href={latest}>{t.get}</a>
+    </header>
+    <main>
+      <div class="g-top">
+        <h1>{g.h1}</h1>
+        <div><p>{g.lead}</p><ol>{g.checks.map(c => <li><a href={`#${c.id}`}>{c.q}</a></li>)}</ol></div>
+      </div>
+      <div class="g-body">
+        {g.checks.map(c => (
+          <article id={c.id}>
+            <h2>{c.q}</h2>
+            <div class="g-do">
+              <p class="g-a">{c.a}</p>
+              <ol>{c.steps.map(s => <li>{s}</li>)}</ol>
+              {c.cmd && <div class="g-cmd"><pre tabindex="0"><code>{c.cmd}</code></pre><button type="button" data-copy={c.cmd} data-done={copy[1]}>{copy[0]}</button></div>}
+              {c.sample && <figure><figcaption>{g.sampleLabel}</figcaption><pre tabindex="0">{c.sample}</pre></figure>}
+              <p>{c.read}</p>
+              {c.from && <p class="note">{g.source}: <a href={c.from[1]}>{c.from[0]}</a></p>}
+            </div>
+          </article>
+        ))}
+      </div>
+      <section class="g-end">
+        <h2>{g.end.h}</h2>
+        <div><p>{g.end.p}</p><p class="g-act"><a class="btn lime" href={latest}>{g.end.get}</a><a class="g-see" href={home}>{g.end.see}</a></p></div>
+      </section>
+    </main>
+    <footer><span>{t.foot.by}</span>{t.foot.links.slice(1).map(([label, href]) => <a href={href}>{label}</a>)}</footer>
+    <script is:inline>
+      document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b || !navigator.clipboard) return; const was = b.textContent; navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = b.dataset.done; setTimeout(() => { b.textContent = was; }, 1800); }); });
+    </script>
+  </body>
+</html>
