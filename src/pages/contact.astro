@@ -40,9 +40,9 @@ const rev = (s: string) => [...s].reverse().join('');
   const copy = document.getElementById('copy') as HTMLButtonElement;
   const send = document.getElementById('send') as HTMLAnchorElement;
   addr.textContent = email;
-  // an app page can say what the letter is about: /contact/?about=shortcut-viewer&lang=ko
+  // an app page can say what the letter is about: /contact/?about=frogcontrol-mac&lang=ko
   const ask = new URLSearchParams(location.search), ko = ask.get('lang') === 'ko';
-  const APPS: Record<string, string> = { 'shortcut-viewer': 'FrogControl for Mac' };
+  const APPS: Record<string, string> = { 'frogcontrol-mac': 'FrogControl for Mac', 'shortcut-viewer': 'FrogControl for Mac' };
   const app = APPS[ask.get('about') ?? ''];
   let subject = '';
   if (app) {

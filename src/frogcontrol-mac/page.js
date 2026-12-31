@@ -1,6 +1,6 @@
-// The Shortcut Viewer page: a small simulated Mac, driven by keys in photographs of a keyboard.
+// The FrogControl for Mac page: a small simulated Mac, driven by keys in photographs of a keyboard.
 import { GEO } from './geo.js';
-const T = JSON.parse(document.getElementById('words').textContent), LANG = document.documentElement.lang, DIR = '/shortcut-viewer/img/';
+const T = JSON.parse(document.getElementById('words').textContent), LANG = document.documentElement.lang, DIR = '/frogcontrol-mac/img/';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],still=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(hover:none)').matches,phone=matchMedia('(max-width:599px)')
 const el=(t,c,p)=>{const e=document.createElement(t);if(c)e.className=c;p&&p.append(e);return e}
 const io=(t)=>t<.5?8*t**4:1-(-2*t+2)**4/2,fill=(s,n)=>s.replaceAll('#',n)
@@ -99,7 +99,8 @@ const wantsMap=s=>s.length>2&&(T.find.startsWith(s.trim().toLowerCase())||/short
 const write=s=>{const Q=$('#q'),A=$('#a'),p=T.parts.find(p=>s.includes(p));Q.textContent='';A.className='';A.textContent=T.typed;if(p){const at=s.indexOf(p);Q.append(s.slice(0,at));el('b','',Q).textContent=p;Q.append(s.slice(at+p.length));A.textContent='10:00';A.className='pv'}else{Q.append(s);if(wantsMap(s))A.textContent=T.findSub}}
 /* type a line, one key after the other */
 async function typeIn(t,keys){K.letters();K.set('space',true);await t.wait(110);K.open(true);pond.classList.add('is');await t.wait(380);hold(false);await t.wait(220);for(const [k,s] of keys){K.type(k);write(s);await t.wait(LANG==='ko'?120:85)}await t.wait(480);K.type('return',240);await t.wait(170);pond.classList.remove('is')}
-const openMap=()=>{const m=$('#map2');if(!m.childElementCount)for(const r of['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){const d=el('div','',m);for(const k of r){const u=T.viewer[0][k],b=el('i',u?u.map(x=>'c'+x[0]).join(' ')+(u.length>1?' two':''):'c4',d);b.textContent=k;if(k==='D')b.classList.add('me')}}place('map',M.at.map);front('map');show('map',1);if(!still)wins.map.w.animate([{scale:.95,opacity:0},{scale:1,opacity:1}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'})}
+let lit=0
+const openMap=()=>{const m=$('#map2');if(!m.childElementCount)for(const r of['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){const d=el('div','',m);for(const k of r){const u=T.viewer[0][k],b=el('i',u?u.map(x=>'c'+x[0]).join(' ')+(u.length>1?' two':''):'c4',d);b.textContent=k;if(k==='D')b.classList.add('me')}}const A=wins.map.w;A.classList.remove('lit');clearTimeout(lit);lit=setTimeout(()=>{if(!wins.map.on)return;A.classList.add('lit');say(T.mapFree)},still?0:1500);place('map',M.at.map);front('map');show('map',1);if(!still)wins.map.w.animate([{scale:.95,opacity:0},{scale:1,opacity:1}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'})}
 /* the five scenes. CapsLock is down when they start, and each leaves its result on the screen */
 const PLAY=[
  async t=>{const o=wins.list,w=[o.x,o.y],to=M.at.list,d=[to[0]-w[0],to[1]-w[1]],g=[w[0]+110,w[1]+112];await goTo(t,g,360);K.only([]);ptr.classList.add('press');await t.wait(240);leave('list');trail.classList.add('is')
@@ -110,7 +111,7 @@ const PLAY=[
   for(const n of['1','2']){say(n==='1'?T.click1:T.cap2);if(n==='2')desk.classList.add('b2');K.only([n]);await t.wait(n==='1'?250:420);K.set(n,true);await t.wait(110);const h=hop(t,n);h.catch(()=>{});await t.wait(900);K.set(n,false);await h;await t.wait(n==='1'?500:0)}},
  async t=>{K.only(['F2']);desk.classList.add('bF');await t.wait(500);K.set('F2',true);await t.wait(90);front('photo');if(!still)wins.photo.w.animate([{scale:.94},{scale:1}],{duration:300,easing:'cubic-bezier(.23,1,.32,1)'});await t.wait(700);K.set('F2',false)},
  async t=>{K.only(['space']);await typeIn(t,T.type2);say(T.mapDone);openMap()}]
-const STAY=[1500,3200,900,1700,3600]
+const STAY=[1500,3200,900,1700,4800]
 const marks=$$('.scenes [data-scene]'),mark=i=>marks.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
 /* a round: everything settles while CapsLock is up, CapsLock goes down alone and the colours open, then the second key */
 const busyKeys=v=>kb.classList.toggle('acting',v)
@@ -237,14 +238,25 @@ const slow=()=>flick(row>=384?-384:3),fast=()=>chord([ps],0,()=>flick(row>=384?-
 $('#slow').addEventListener('click',slow);$('#fast').addEventListener('click',fast)
 once($('.scroll'),async a=>{await rest(still?0:350);if(a.off)return;mark2($('#slow'));await slow();await rest(still?0:500);if(a.off)return;mark2($('#fast'));await fast()})
 for(const k of'WASD')ps.hot(k,title(k),true,()=>flick(k==='W'?-12:k==='S'?12:0))
-/* every other shortcut: which app uses which key */
-{const B=$('#board'),ks=$$('.keys button',B),picks=$$('.pick button',B),combo=$('#combo'),uses=$('#uses'),only=$('#onlyfree');let layer=0,key='D'
- const tell=()=>{const u=T.viewer[layer][key];combo.innerHTML=[...T.layers[layer].split(' + '),key].map(k=>`<kbd>${k}</kbd>`).join(' ');uses.textContent='';if(!u||u.length>1)el('p',u?'':'free',uses).textContent=u?T.and:T.isFree;if(u){const l=el('ul','',uses);u.forEach(([a,s])=>{const i=el('li','',l);el('i','c'+a,i);el('b','',i).textContent=T.apps[a];i.append(' '+s)})}
+/* free shortcuts: lay the apps over each other; what nobody uses is green, and can become yours */
+{const B=$('#board'),ks=$$('.keys button',B),picks=$$('.pick button',B),apps=$$('.who button',B),combo=$('#combo'),uses=$('#uses'),num=$('#count');let layer=0,key='J';const on=[1,1,1,1],mine=[{},{},{}]
+ const used=k=>(T.viewer[layer][k]||[]).filter(([a])=>on[a]),mineOf=k=>mine[layer][k]
+ const tell=()=>{const u=used(key),m=mineOf(key);combo.innerHTML=[...T.layers[layer].split(' + '),key].map(k=>`<kbd>${k}</kbd>`).join(' ');uses.textContent='';combo.className=m?'my':u.length?'':'open'
+  if(m!==undefined&&!u.length){el('p','',uses).append(T.mine+' ',Object.assign(el('b'),{textContent:T.jobs[m]}));const b=el('button','btn line',uses);b.type='button';b.textContent=T.undo;b.addEventListener('click',()=>{delete mine[layer][key];draw();back()})}
+  else if(u.length){el('p','',uses).textContent=u.length>1?T.and:T.one;const l=el('ul','',uses);u.forEach(([a,s])=>{const i=el('li','',l);el('i','c'+a,i);el('b','',i).textContent=T.apps[a];i.append(' '+s)})}
+  else{el('p','',uses).textContent=T.isFree;el('p','give',uses).textContent=T.give;const l=el('div','jobs',uses);T.jobs.forEach((j,i)=>{const b=el('button','btn line',l);b.type='button';b.textContent=j;b.addEventListener('click',()=>{mine[layer][key]=i;draw();back()})})}
   ks.forEach(k=>{const me=k.dataset.k===key;k.setAttribute('aria-pressed',me);k.tabIndex=me?0:-1})}
- const draw=()=>{for(const k of ks){const u=T.viewer[layer][k.dataset.k];k.className=u?u.map(x=>'c'+x[0]).join(' ')+(u.length>1?' two':''):'c4';k.lastElementChild.textContent=u?u[0][1]:'';k.setAttribute('aria-label',`${k.dataset.k}: ${u?u.map(([a,s])=>T.apps[a]+', '+s).join('; '):T.isFree}`)}picks.forEach((p,i)=>p.setAttribute('aria-pressed',i===layer));tell()}
+ const back=()=>ks.find(k=>k.dataset.k===key).focus({preventScroll:true})
+ const draw=()=>{let n=0;for(const k of ks){const id=k.dataset.k,u=used(id),m=u.length?undefined:mineOf(id),free=!u.length&&m===undefined;n+=free;k.className=free?'open':m!==undefined?'my':'';k.children[1].innerHTML=u.map(([a])=>`<i class="c${a}"></i>`).join('');k.lastElementChild.textContent=m!==undefined?T.short[m]:u.length?u[0][1]:'';k.setAttribute('aria-label',`${id}: ${m!==undefined?T.jobs[m]:u.length?u.map(([a,s])=>T.apps[a]+', '+s).join('; '):T.isFree}`)}
+  num.textContent=n;$('#unit').textContent=T.count[n===1?1:0];picks.forEach((p,i)=>p.setAttribute('aria-pressed',i===layer));apps.forEach((p,i)=>p.setAttribute('aria-pressed',!!on[i]));tell()}
  picks.forEach((p,i)=>p.addEventListener('click',()=>{layer=i;draw()}))
- only.addEventListener('click',()=>{const v=B.classList.toggle('only');only.setAttribute('aria-pressed',v);if(v&&T.viewer[layer][key]){key=ks.find(k=>!T.viewer[layer][k.dataset.k]).dataset.k;tell()}})
+ apps.forEach((p,i)=>p.addEventListener('click',()=>{on[i]=on[i]?0:1;draw()}))
  ks.forEach((k,i)=>{k.addEventListener('click',()=>{key=k.dataset.k;tell()});k.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:10,ArrowUp:-10}[e.key];if(!d)return;e.preventDefault();const n=ks[Math.max(0,Math.min(ks.length-1,i+d))];key=n.dataset.k;tell();n.focus()})})
+ /* shown once: the apps come one by one, and the green keys get fewer. A press or a key ends it first */
+ let demo=!still;const live=v=>num.parentElement.setAttribute('aria-live',v?'polite':'off'),full=()=>{if(!demo)return;demo=false;on.fill(1);draw();live(1)}
+ for(const e of['pointerdown','keydown','focusin'])B.addEventListener(e,full,true)
+ if(demo){on.fill(0);live(0)}
+ once(B,async a=>{for(let i=0;i<4;i++){await rest(i?700:900);if(!demo)return;if(a.off)return full();on[i]=1;draw()}full()})
  draw()}
 /* end */
 const pe=$('.end .plate'),eh=hot(pe,GEO.end.k.caps,'CapsLock',false,'span'),wake=v=>pe.classList.toggle('held',v)

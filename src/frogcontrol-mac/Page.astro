@@ -1,12 +1,12 @@
 ---
-// The Shortcut Viewer page, once per language. Words: texts.ts. Motion and the things to press: page.js. Where each key is in the photographs: geo.js (made by the render scripts).
+// The FrogControl for Mac page, once per language. Words: texts.ts. Motion and the things to press: page.js. Where each key is in the photographs: geo.js (made by the render scripts).
 import './page.css';
 import { TEXTS, keys, type Lang } from './texts';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = TEXTS[lang];
-const dir = '/shortcut-viewer/';
+const dir = '/frogcontrol-mac/';
 const img = (n: string) => `${dir}img/${lang}/${n}.avif`;
 const abs = (p: string) => new URL(p, Astro.site).href;
 const url = { en: abs(dir), ko: abs(`${dir}ko/`) };
@@ -19,6 +19,7 @@ const PHONE = '(max-width:599px)';
 const rows = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 const first = t.viewer[0];
 const cap = t.js.cap[0];
+const open = 36 - Object.keys(first).length;
 ---
 <!doctype html>
 <html lang={lang}>
@@ -54,13 +55,13 @@ const cap = t.js.cap[0];
     <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
   </head>
   <body>
-    <a class="skip" href="#move">{t.skip}</a>
+    <a class="skip" href="#free">{t.skip}</a>
 
     <header class="nav">
       <a class="brand" href="#top"><img src={`${dir}img/icon.webp`} width="34" height="34" alt="" />FrogControl</a>
       <p class="soon">{t.soon}</p>
       <a class="lang" href={t.other.href} hreflang={t.other.lang} lang={t.other.lang}>{t.other.label}</a>
-      <a class="btn" href={`/contact/?about=shortcut-viewer${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a>
+      <a class="btn" href={`/contact/?about=frogcontrol-mac${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a>
     </header>
 
     <main id="top">
@@ -90,7 +91,7 @@ const cap = t.js.cap[0];
               <div class="win doc" data-w="doc"><div class="tb"><u></u><u></u><u></u><span>{t.desk.doc}</span></div>
                 <div class="bd"><div class="roll" id="roll"></div></div><i class="thumb" id="thumb"></i></div>
               <div class="win atlas" data-w="map"><div class="tb"><u></u><u></u><u></u><span>FrogControl</span></div>
-                <div class="mini" id="map2"></div><p class="who2"><kbd>Command</kbd> <kbd>D</kbd> {first.D.map((u) => <span><i class={`c${u[0]}`}></i><b>{t.every.apps[u[0]]}</b> {u[1]}</span>)}</p></div>
+                <div class="mini" id="map2"></div><p class="who2"><kbd>Command</kbd> <kbd>D</kbd> {first.D.map((u) => <span><i class={`c${u[0]}`}></i><b>{t.free.apps[u[0]]}</b> {u[1]}</span>)}</p><p class="who2 lit"><i></i><b>{t.js.mapLine.replace('#', String(open))}</b></p></div>
               <div class="music"><i class="art"></i><span>{t.desk.music}</span><b data-spot="2"><em class="y">2</em></b></div>
               <div class="pond" id="pond"><svg class="pebble" viewBox="0 0 400 170" preserveAspectRatio="none"><path id="pebble" /></svg><img src={`${dir}img/frog-awake.webp`} width="376" height="344" alt="" /><p class="q" id="q"></p><p class="a" id="a">{t.js.typed}</p></div>
               <div class="card" id="card"><span>{t.desk.timer}</span><b id="clock">10:00</b><i><u id="prog"></u></i></div>
@@ -107,6 +108,25 @@ const cap = t.js.cap[0];
             <p class="turn" id="turn" aria-hidden="true"><span>{t.turn}</span></p>
           </div>
         </div>
+      </section>
+
+      <section class="free" id="free">
+        <div class="txt"><h2>{t.free.h}</h2><div>{t.free.p.map((p) => <p>{p}</p>)}</div></div>
+        <div class="board" id="board">
+          <div class="pick" role="group" aria-label={t.free.pick}>{t.free.layers.map((l, i) => <button data-layer={i} aria-pressed={i === 0 ? 'true' : 'false'}>{l.split(' + ').map((k, n) => <>{n > 0 && <i>+</i>}<kbd>{k}</kbd></>)}</button>)}</div>
+          <div class="who" role="group" aria-label={t.free.stack}>{t.free.apps.map((a, i) => <button data-app={i} aria-pressed="true"><i class={`c${i}`}></i>{a}</button>)}</div>
+          <div class="keys" role="group" aria-label={t.free.kb}>
+            {rows.map((r, n) => <div class={`r${n}`}>{[...r].map((k) => { const u = first[k]; return <button data-k={k} tabindex={k === 'J' ? 0 : -1} aria-pressed={k === 'J' ? 'true' : 'false'} class={u ? '' : 'open'}><b>{k}</b><em>{u?.map((x) => <i class={`c${x[0]}`}></i>)}</em><span>{u ? u[0][1] : ''}</span></button>; })}</div>)}
+          </div>
+          <div class="tell"><p class="count" aria-live="polite"><b id="count">{open}</b><span id="unit">{t.free.count[0]}</span></p><p id="combo"><kbd>Command</kbd> <kbd>J</kbd></p><div id="uses" aria-live="polite"><p>{t.js.isFree}</p></div></div>
+          <p class="note">{t.free.note}</p>
+        </div>
+        <figure class="real"><picture><source media={PHONE} srcset={img('free-s')} width="774" height="654" /><img src={img('free')} width="1569" height="994" alt={t.free.alt} loading="lazy" /></picture><figcaption><b>{t.free.cap[0]}</b> {t.free.cap[1]}</figcaption></figure>
+      </section>
+
+      <section class="every" id="every">
+        <div class="txt"><h2>{t.every.h}</h2><p>{t.every.p}</p></div>
+        <figure class="real"><picture><source media={PHONE} srcset={img('viewer-s')} width="774" height="654" /><img src={img('viewer')} width="1569" height="917" alt={t.every.alt} loading="lazy" /></picture><figcaption><b>{t.every.cap[0]}</b> {t.every.cap[1]}</figcaption></figure>
       </section>
 
       <section class="move" id="move">
@@ -159,21 +179,6 @@ const cap = t.js.cap[0];
         <figure class="help small"><img src={img('help-s')} width="780" height="701" alt={t.map.altS} loading="lazy" /><figcaption>{t.map.capS}</figcaption></figure>
       </section>
 
-      <section class="every" id="every">
-        <div class="txt"><h2>{t.every.h}</h2><p>{t.every.p}</p></div>
-        <div class="board" id="board">
-          <div class="pick" role="group" aria-label={t.every.pick}>{t.every.layers.map((l, i) => <button data-layer={i} aria-pressed={i === 0 ? 'true' : 'false'}>{l.split(' + ').map((k, n) => <>{n > 0 && <i>+</i>}<kbd>{k}</kbd></>)}</button>)}</div>
-          <ul class="who">{t.every.apps.map((a, i) => <li><i class={`c${i}`}></i>{a}</li>)}<li><i class="c4"></i>{t.every.free}</li></ul>
-          <div class="keys" role="group" aria-label={t.every.kb}>
-            {rows.map((r, n) => <div class={`r${n}`}>{[...r].map((k) => { const u = first[k]; return <button data-k={k} tabindex={k === 'D' ? 0 : -1} aria-pressed={k === 'D' ? 'true' : 'false'} class={u ? u.map((x) => `c${x[0]}`).join(' ') + (u.length > 1 ? ' two' : '') : 'c4'}><b>{k}</b><span>{u ? u[0][1] : ''}</span></button>; })}</div>)}
-          </div>
-          <div class="tell" aria-live="polite"><p id="combo"><kbd>Command</kbd> <kbd>D</kbd></p><div id="uses"><p>{t.js.and}</p><ul>{first.D.map((u) => <li><i class={`c${u[0]}`}></i><b>{t.every.apps[u[0]]}</b> {u[1]}</li>)}</ul></div></div>
-          <button class="btn line" id="onlyfree" aria-pressed="false">{t.every.showFree}</button>
-          <p class="note">{t.every.note}</p>
-        </div>
-        <figure class="real"><picture><source media={PHONE} srcset={img('viewer-s')} width="774" height="654" /><img src={img('viewer')} width="1569" height="917" alt={t.every.alt} loading="lazy" /></picture><figcaption><b>{t.every.cap[0]}</b> {t.every.cap[1]}</figcaption></figure>
-      </section>
-
       <section class="facts" id="facts">
         <h2>{t.facts.h}</h2>
         <ul>{t.facts.li.map(([h, p]) => <li><h3>{h}</h3><p set:html={keys(p)} /></li>)}</ul>
@@ -182,11 +187,11 @@ const cap = t.js.cap[0];
     </main>
 
     <footer class="end">
-      <div class="txt"><h2>{t.end.h.map((l, i) => <>{i > 0 && ' '}<span>{l}</span></>)}</h2><p>{t.end.p}</p><a class="btn big" href={`/contact/?about=shortcut-viewer${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a></div>
+      <div class="txt"><h2>{t.end.h.map((l, i) => <>{i > 0 && ' '}<span>{l}</span></>)}</h2><p>{t.end.p}</p><a class="btn big" href={`/contact/?about=frogcontrol-mac${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a></div>
       <div class="plate" data-plate="end"><img src={img('end0')} width="2015" height="1176" alt={t.end.alt} loading="lazy" /><img class="awake" src={`${dir}img/end1.avif`} width="2015" height="1176" alt="" loading="lazy" /></div>
       <p class="foot"><span>{t.foot.by}</span><a href="/">kimdongryeong.kr</a><a href="/projects/">{t.foot.projects}</a><a href="/contact/">{t.foot.contact}</a></p>
     </footer>
-    <script is:inline type="application/json" id="words" set:html={JSON.stringify({ ...t.js, viewer: t.viewer, apps: t.every.apps, layers: t.every.layers }).replace(/</g, '\\u003c')} />
+    <script is:inline type="application/json" id="words" set:html={JSON.stringify({ ...t.js, viewer: t.viewer, apps: t.free.apps, layers: t.free.layers, count: t.free.count }).replace(/</g, '\\u003c')} />
     <script>import './page.js';</script>
   </body>
 </html>

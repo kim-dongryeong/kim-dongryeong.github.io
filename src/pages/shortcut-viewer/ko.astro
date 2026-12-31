@@ -1,4 +1,16 @@
 ---
-import Page from '../../shortcut-viewer/Page.astro';
+// the page's address until 2027-01-01; links to it go on to the new one
+const to = '/frogcontrol-mac/ko/';
 ---
-<Page lang="ko" />
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>FrogControl for Mac</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(to, Astro.site).href} />
+    <script is:inline define:vars={{ to }}>location.replace(to + location.search + location.hash);</script>
+    <noscript><meta http-equiv="refresh" content={`0; url=${to}`} /></noscript>
+  </head>
+  <body><a href={to}>FrogControl for Mac</a></body>
+</html>

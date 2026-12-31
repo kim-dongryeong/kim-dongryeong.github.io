@@ -26,7 +26,7 @@ export const SERVICES: Service[] = [
     proof: [
       { label: 'Joule', href: '/joule/' },
       { label: 'Maverything', href: '/maverything/' },
-      { label: 'FrogControl for Mac', href: '/shortcut-viewer/' },
+      { label: 'FrogControl for Mac', href: '/frogcontrol-mac/' },
     ],
   },
   {

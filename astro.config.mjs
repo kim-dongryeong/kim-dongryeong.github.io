@@ -8,7 +8,7 @@ import rehypeKatex from 'rehype-katex';
 export default defineConfig({
   site: 'https://kimdongryeong.kr',
   trailingSlash: 'always',
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/shortcut-viewer/') })],
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath],
