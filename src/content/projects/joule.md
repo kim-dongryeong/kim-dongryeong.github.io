@@ -7,7 +7,6 @@ order: 1
 featured: true
 links:
   page: /joule/
-  repo: https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer
   download: https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer/releases/latest
 ---
 

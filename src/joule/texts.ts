@@ -66,7 +66,7 @@ const en = {
       ['How do I remove it?', 'Turn off recording in the menu bar, quit, and move Joule to the Trash. Your history is in Library/Application Support/joule, and you can delete that folder too.'],
     ],
   },
-  foot: { by: 'Made by Kim Dongryeong', links: [['Why is my battery draining?', '/joule/guide/'], ['Source on GitHub', 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer'], ['Report a problem', 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer/issues/new/choose'], ['Other projects', '/projects/']] },
+  foot: { by: 'Made by Kim Dongryeong', links: [['Why is my battery draining?', '/joule/guide/'], ['GitHub', 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer'], ['Report a problem', 'https://github.com/kim-dongryeong/joule-battery-power-charging-analyzer/issues/new/choose'], ['Other projects', '/projects/']] },
 };
 
 const ko: typeof en = {
@@ -134,6 +134,6 @@ const ko: typeof en = {
       ['어떻게 지우나요?', '메뉴바에서 기록을 끄고, 앱을 종료한 뒤 휴지통에 넣으세요. 기록은 라이브러리/Application Support/joule 폴더에 있고, 이 폴더도 지울 수 있습니다.'],
     ],
   },
-  foot: { by: '만든 사람: 김동령', links: [['배터리가 빨리 닳는 이유 찾기', '/joule/ko/guide/'], ['GitHub 소스', en.foot.links[1][1]], ['문제 알리기', en.foot.links[2][1]], ['다른 프로젝트', '/projects/']] },
+  foot: { by: '만든 사람: 김동령', links: [['배터리가 빨리 닳는 이유 찾기', '/joule/ko/guide/'], ['GitHub', en.foot.links[1][1]], ['문제 알리기', en.foot.links[2][1]], ['다른 프로젝트', '/projects/']] },
 };
 export const TEXTS = { en, ko };
