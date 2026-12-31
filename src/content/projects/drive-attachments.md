@@ -1,6 +1,6 @@
 ---
 name: Drive Attachments
-tagline: Store Obsidian attachments in your own Google Drive and keep your vault small and fast to sync.
+tagline: Drop a file into an Obsidian note and it goes to your own Google Drive. You still see it in the note.
 kind: Obsidian plugin
 order: 8
 links:
@@ -8,4 +8,4 @@ links:
   repo: https://github.com/kim-dongryeong/obsidian-drive-attachments
 ---
 
-Drop a file into a note and it uploads to your Google Drive, leaving a clean link in its place. Images, videos and PDFs still preview right in the note.
+Big files stay out of your vault, so it syncs and backs up fast. Photos, videos and PDFs open right inside the note.
