@@ -1,12 +1,14 @@
 ---
-name: Infomap — Korea population map
-tagline: An interactive map of Korea's administrative areas, colored by population, shops, income and birth rate.
+name: Infomap
+tagline: "Where in Korea are there the most PC bangs per person? Divide anything by anything, and a map of every neighborhood answers."
 kind: Web tool
+icon: /icons/infomap.png
 order: 7
 links:
-  run: /infomap/
+  page: /infomap/
+  run: /infomap/map/
 ---
 
-Pick a level — province, city, district, neighborhood or village — click areas to select several, and see their combined population. Built with D3 on public statistics. The interface is in Korean.
+Pick what to count and what to divide it by: about 50 kinds of shops, people, age groups, area, income or births. The map colors every province, city, district, neighborhood or village and ranks them. Click a place to see where it stands, which shops it has unusually many of, and which places resemble it most.
 
-Data sources and licenses are listed in the map's 출처 (sources) panel.
+Built with D3 on public statistics. The interface is in Korean, and each dataset's source and license are listed in the map.
