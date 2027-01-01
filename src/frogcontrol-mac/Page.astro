@@ -132,7 +132,7 @@ const open = 36 - Object.keys(first).length;
       <section class="move" id="move">
         <div class="txt"><h2>{t.move.h}</h2>{t.move.p.map((p) => <p set:html={keys(p)} />)}</div>
         <div class="plate" data-plate="move" data-down="../move1"><img src={img('move0')} width="2015" height="1232" alt={t.move.alt} loading="lazy" /></div>
-        <div class="loose a" data-loose><div class="tb"><u></u><u></u><u></u><span>{t.move.a[0]}</span></div><div class="bd"><h3>{t.move.a[1]}</h3><p>{t.move.a[2]}</p><p class="try">{t.move.a[3]}</p></div><svg class="hand" viewBox="0 0 24 30" aria-hidden="true"><path d="M3 2v21.5l5.4-4.8 3.7 8.2 3.9-1.8-3.6-7.9H20z" fill="#2B0F1A" stroke="#fff" stroke-width="2" stroke-linejoin="round" /></svg></div>
+        <div class="loose a" data-loose><div class="tb"><u></u><u></u><u></u><span>{t.move.a[0]}</span></div><div class="bd"><h3>{t.move.a[1]}</h3><p>{t.move.a[2]}</p><p class="try">{t.move.a[3]}</p></div><svg class="hand" viewBox="0 0 58 46" aria-hidden="true"><path d="M3 2v21.5l5.4-4.8 3.7 8.2 3.9-1.8-3.6-7.9H20z" fill="#2B0F1A" stroke="#fff" stroke-width="2" stroke-linejoin="round" /><g class="mouse"><rect x="28" y="10" width="26" height="34" rx="12" fill="#fff" stroke="#2B0F1A" stroke-width="2.4" /><path class="lb" d="M29.2 24v-2a10.8 10.8 0 0 1 10.8-10.8h1V24z" /><path class="rb" d="M52.8 24v-2A10.8 10.8 0 0 0 42 11.2h-1V24z" /><path d="M41 11v13M28 24h26" stroke="#2B0F1A" stroke-width="2" fill="none" /></g></svg></div>
         <div class="loose b" data-loose aria-hidden="true"><div class="tb"><u></u><u></u><u></u><span>{t.desk.photo}</span></div><img src={`${dir}img/lake2.avif`} width="900" height="620" alt="" loading="lazy" /></div>
       </section>
 
@@ -169,7 +169,8 @@ const open = 36 - Object.keys(first).length;
       <section class="scroll" id="scroll">
         <div class="tape" aria-hidden="true"><div id="tape"></div></div>
         <div class="txt"><h2>{t.scroll.h}</h2>{t.scroll.p.map((p) => <p set:html={keys(p)} />)}
-          <p class="flick"><button class="btn line" id="slow">{t.scroll.slow}</button><button class="btn" id="fast">{t.scroll.fast}</button></p><p class="at" id="at" aria-live="polite">{t.scroll.at}</p></div>
+          <p class="flick"><button class="btn line" id="slow">{t.scroll.slow}</button><button class="btn" id="fast">{t.scroll.fast}</button></p>
+          <p class="taps" role="group" aria-label={t.scroll.tapFirst}><span>{t.scroll.tapFirst}</span>{t.scroll.taps.map(([a, b], i) => <button class="btn" data-taps={i + 1}>{a} <b>{b}</b></button>)}</p><p class="at" id="at" aria-live="polite">{t.scroll.at}</p></div>
         <div class="plate" data-plate="wasd" data-down="wasd1" data-caps="../wasdc"><img src={img('wasd0')} width="2015" height="1260" alt={t.scroll.alt} loading="lazy" /></div>
       </section>
 
@@ -177,6 +178,11 @@ const open = 36 - Object.keys(first).length;
         <div class="txt"><h2>{t.map.h}</h2><p>{t.map.p}</p></div>
         <figure class="help wide"><img src={img('help')} width="2000" height="1090" alt={t.map.alt} loading="lazy" /><figcaption>{t.map.cap}</figcaption></figure>
         <figure class="help small"><img src={img('help-s')} width="780" height="701" alt={t.map.altS} loading="lazy" /><figcaption>{t.map.capS}</figcaption></figure>
+      </section>
+
+      <section class="more" id="more">
+        <div class="txt"><h2>{t.more.h}</h2><p>{t.more.p}</p></div>
+        <div class="groups">{t.more.groups.map(([name, items]) => <div><div class="top"><h3>{name}</h3>{(items as string[][])[0][0] && <p set:html={keys(t.more.hold)} />}</div><ul>{(items as string[][]).map(([k, what]) => <li>{k && <span class="ks" set:html={keys(k)} />}<span>{what}</span></li>)}</ul></div>)}</div>
       </section>
 
       <section class="facts" id="facts">

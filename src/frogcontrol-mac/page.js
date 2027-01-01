@@ -184,16 +184,21 @@ function start(){M=phone.matches?SMALL:WIDE;W=M.W;H=M.H;$('svg.trail',desk).setA
 /* ══════════ sections ══════════ */
 /* move */
 const pm=plate($('.move .plate')),loose=$$('[data-loose]');let lz=4;hot(pm.node,GEO.move.k.caps,'CapsLock',false,'span').addEventListener('click',()=>chord([pm],0,()=>rest(300)))
-const drag=(node,on)=>{let o=null,x=0,y=0;node.addEventListener('contextmenu',e=>e.preventDefault());node.addEventListener('pointerdown',e=>{if(e.button===1)return;e.preventDefault();node.setPointerCapture(e.pointerId);done(node);on?.(true);node.classList.add('drag');node.style.zIndex=++lz;const r=node.getBoundingClientRect();o={px:e.clientX,py:e.clientY,x,y,size:e.button===2,w:r.width,h:r.height,sx:e.clientX>r.left+r.width/2?1:-1,sy:e.clientY>r.top+r.height/2?1:-1}})
- node.addEventListener('pointermove',e=>{if(!o)return;const dx=e.clientX-o.px,dy=e.clientY-o.py;if(o.size){const w=Math.max(180,o.w+dx*o.sx),h=Math.max(130,o.h+dy*o.sy),L=getComputedStyle(node).right!=='auto';node.style.width=w+'px';node.style.height=h+'px';x=o.x+(o.sx>0?w-o.w:0);y=o.y+(o.sy>0?h-o.h:0)}else{x=o.x+dx;y=o.y+dy}node.style.transform=`translate(${x}px,${y}px)`})
- const end=()=>{if(o){o=null;node.classList.remove('drag');on?.(false)}};node.addEventListener('pointerup',end);node.addEventListener('pointercancel',end);return(a,b)=>{x=a;y=b;node.style.transform=`translate(${x}px,${y}px)`}}
+/* hold a window by its top left corner, whatever corner the style sheet placed it by, so that resizing keeps the opposite corner still */
+const pin=n=>{if(n.style.right==='auto')return;const l=n.offsetLeft,t=n.offsetTop;Object.assign(n.style,{left:l+'px',top:t+'px',right:'auto',bottom:'auto'})}
+const drag=(node,on)=>{let o=null,x=0,y=0;node.addEventListener('contextmenu',e=>e.preventDefault());node.addEventListener('pointerdown',e=>{if(e.button===1)return;e.preventDefault();node.setPointerCapture(e.pointerId);done(node);on?.(true);node.classList.add('drag');node.style.zIndex=++lz;const r=node.getBoundingClientRect();pin(node);o={px:e.clientX,py:e.clientY,x,y,size:e.button===2,w:r.width,h:r.height,sx:e.clientX>r.left+r.width/2?1:-1,sy:e.clientY>r.top+r.height/2?1:-1}})
+ node.addEventListener('pointermove',e=>{if(!o)return;const dx=e.clientX-o.px,dy=e.clientY-o.py;if(o.size){const w=Math.max(180,o.w+dx*o.sx),h=Math.max(130,o.h+dy*o.sy);node.style.width=w+'px';node.style.height=h+'px';x=o.x+(o.sx<0?o.w-w:0);y=o.y+(o.sy<0?o.h-h:0)}else{x=o.x+dx;y=o.y+dy}node.style.transform=`translate(${x}px,${y}px)`})
+ const end=()=>{if(o){o=null;node.classList.remove('drag');on?.(false)}};node.addEventListener('pointerup',end);node.addEventListener('pointercancel',end);return{to(a,b){x=a;y=b;node.style.transform=`translate(${x}px,${y}px)`},grow(w,h){pin(node);node.style.width=w+'px';node.style.height=h+'px'}}}
 const slide=loose.map(n=>{n.style.touchAction='none';return drag(n,v=>pm.set('caps',v))})
 /* each section shows itself once when most of it is on the screen. A press anywhere stops it */
 const shows=[],done=n=>{const s=n.closest('section');for(const a of shows)if(a.s===s)a.off=true}
 addEventListener('pointerdown',()=>shows.forEach(a=>{if(a.on)a.off=true}),true)
 const once=(s,fn)=>{const a={s,on:false,off:false};shows.push(a);const o=new IntersectionObserver(e=>{const r=e.at(-1);if(r.intersectionRect.height<.55*Math.min(r.boundingClientRect.height,innerHeight))return;o.disconnect();if(a.off)return;a.on=true;fn(a).finally(()=>{a.on=false})},{threshold:[...Array(21).keys()].map(i=>i/20)});o.observe(s)}
-once($('.move'),async a=>{const w=loose[0],h=$('.hand'),far=innerWidth<=760?Math.min(90,innerWidth-40-w.offsetWidth):-Math.min(150,innerWidth*.1),dy=innerWidth<=760?-26:34;await rest(still?0:350);if(a.off)return;h.classList.add('is');pm.set('caps',true);await rest(still?0:320);w.style.zIndex=++lz
- await P.tween(900,k=>{if(!a.off){slide[0](far*k,dy*k)}});await rest(260);h.classList.remove('is');pm.set('caps',false)})
+/* first the left button moves the window, then the right button makes it bigger: the corner under the pointer follows, the opposite one stays */
+once($('.move'),async a=>{const w=loose[0],h=$('.hand'),small=innerWidth<=760,far=small?Math.min(90,innerWidth-40-w.offsetWidth):-Math.min(150,innerWidth*.1),dy=small?-26:34,put=(b,on)=>{h.classList.toggle('l',b==='l'&&on);h.classList.toggle('r',b==='r'&&on)};await rest(still?0:350);if(a.off)return;h.classList.add('is');pm.set('caps',true);await rest(still?0:320);put('l',true);w.style.zIndex=++lz
+ await P.tween(900,k=>{if(!a.off)slide[0].to(far*k,dy*k)});await rest(still?0:220);put('l',false)
+ const W=w.offsetWidth,H=w.offsetHeight,dw=small?Math.min(36,innerWidth-20-w.getBoundingClientRect().right):Math.min(110,innerWidth*.07),dh=small?24:54;await rest(still?0:420);if(!a.off){put('r',true);await rest(still?0:160);await P.tween(800,k=>{if(!a.off)slide[0].grow(W+dw*k,H+dh*k)});await rest(still?0:260)}
+ put('r',false);h.classList.remove('is');pm.set('caps',false)})
 /* F keys */
 const pf=plate($('.fkeys .plate')),sheets=$$('.sheet');let fz=3
 for(const k of['F1','F2','F3','F4'])pf.hot(k,k==='F4'?fill(T.noWinLine,k):`${k}: ${label(k)}`,true,()=>{const s=sheets.find(s=>s.dataset.f===k);if(!s){$('.hint').textContent=fill(T.noWinLine,k);return}$('.hint').textContent=`${k}: ${label(k)}`;const top=!s.classList.contains('away')&&(+s.style.zIndex===fz||k==='F3'&&fz===3&&!s.style.zIndex);if(top){s.classList.add('away');s.style.zIndex=''}else{lift(s)}})
@@ -235,8 +240,11 @@ $('#ask').addEventListener('submit',e=>{e.preventDefault();const v=line.value.tr
 const ps=plate($('.scroll .plate')),tape=$('#tape');let row=0,anim=0;for(let i=1;i<=400;i++){const r=el('i',i%5===0||i===1?'t':'',tape);r.textContent=r.className?i:''}
 const flick=d=>{const a=row,b=Math.max(0,Math.min(384,Math.round(row+d))),me=++anim,s=performance.now();row=b;$('#at').textContent=fill(T.at,b+1);const f=n=>{if(me!==anim)return;const t=still?1:Math.min(1,Math.max(0,n-s)/620);tape.style.transform=`translateY(${-48*(a+(b-a)*(1-(1-t)**3))}px)`;if(t<1)requestAnimationFrame(f)};requestAnimationFrame(f);return rest(still?0:640)}
 const slow=()=>flick(row>=384?-384:3),fast=()=>chord([ps],0,()=>flick(row>=384?-384:12)),mark2=b=>{b.classList.add('go');setTimeout(()=>b.classList.remove('go'),700)}
+/* tap n times, then hold: level n+1 goes n+1 times as far as holding alone, as in the app */
+let tapping=0;const tapHold=async(n,off=()=>false)=>{const me=++tapping;for(let i=0;i<n;i++){if(me!==tapping||off())return;ps.set('caps',true);await rest(still?0:80);ps.set('caps',false);await rest(still?0:110)}if(me!==tapping||off())return;const d=12*(n+1);return chord([ps],0,()=>flick(row+d>384?-384:d))}
+for(const b of $$('[data-taps]'))b.addEventListener('click',()=>{mark2(b);tapHold(+b.dataset.taps)})
 $('#slow').addEventListener('click',slow);$('#fast').addEventListener('click',fast)
-once($('.scroll'),async a=>{await rest(still?0:350);if(a.off)return;mark2($('#slow'));await slow();await rest(still?0:500);if(a.off)return;mark2($('#fast'));await fast()})
+once($('.scroll'),async a=>{await rest(still?0:350);if(a.off)return;mark2($('#slow'));await slow();await rest(still?0:500);if(a.off)return;mark2($('#fast'));await fast();await rest(still?0:600);if(a.off)return;mark2($('[data-taps="3"]'));await tapHold(3,()=>a.off)})
 for(const k of'WASD')ps.hot(k,title(k),true,()=>flick(k==='W'?-12:k==='S'?12:0))
 /* free shortcuts: lay the apps over each other; what nobody uses is green, and can become yours */
 {const B=$('#board'),ks=$$('.keys button',B),picks=$$('.pick button',B),apps=$$('.who button',B),combo=$('#combo'),uses=$('#uses'),num=$('#count');let layer=0,key='J';const on=[1,1,1,1],mine=[{},{},{}]
