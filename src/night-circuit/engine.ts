@@ -578,6 +578,14 @@ export class Engine {
     this.trigger(d, tr, this.ctx.currentTime + 0.01, 0.8, 0.3, midi, false);
   }
 
+  /** play one chord right now on a deck, for auditioning chords before choosing one */
+  previewChord(deck: number, deg: number, seventh: boolean) {
+    const d = this.decks[deck];
+    if (!d.prog) return;
+    const { notes, root } = chordMidis(d.prog, { deg, seventh });
+    this.pad(d, this.ctx.currentTime + 0.01, notes, root, 0.9, 0.9, false);
+  }
+
   private hit(d: Deck, track: TrackName, time: number) { this.events.push({ time, kind: 'hit', deck: d.idx, track }); }
 
   private trigger(d: Deck, tr: TrackName, t: number, vel: number, dur: number, midi: number, open: boolean) {

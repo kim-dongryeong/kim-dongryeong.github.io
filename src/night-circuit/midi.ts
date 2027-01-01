@@ -5,6 +5,8 @@
 // pads and keys (Note On / Off) press buttons, and "hold" targets stay on only while the pad is held.
 // MIDI clock out: 24 ticks per beat, scheduled with the audio engine's own timing so other gear can follow the tempo.
 
+import { t as $t } from './i18n';
+
 export type TargetKind = 'value' | 'button' | 'hold';
 export interface Target {
   id: string;
@@ -52,11 +54,11 @@ export class Midi {
   }
 
   async connect(): Promise<boolean> {
-    if (!this.supported) { this.ui.status('이 브라우저는 MIDI를 지원하지 않아요. Chrome이나 Edge에서 열어 주세요.'); return false; }
+    if (!this.supported) { this.ui.status($t`이 브라우저는 MIDI를 지원하지 않아요. Chrome이나 Edge에서 열어 주세요.`); return false; }
     try {
       this.access = await navigator.requestMIDIAccess({ sysex: false });
     } catch {
-      this.ui.status('MIDI 사용을 허락하지 않았거나 쓸 수 없는 상태예요. 주소창 왼쪽의 사이트 설정에서 MIDI를 허용해 주세요.');
+      this.ui.status($t`MIDI 사용을 허락하지 않았거나 쓸 수 없는 상태예요. 주소창 왼쪽의 사이트 설정에서 MIDI를 허용해 주세요.`);
       return false;
     }
     const hook = () => {
@@ -71,8 +73,8 @@ export class Midi {
   devices(): { inputs: string[]; outputs: string[] } {
     if (!this.access) return { inputs: [], outputs: [] };
     return {
-      inputs: [...this.access.inputs.values()].map((i) => i.name ?? '이름 없는 입력'),
-      outputs: [...this.access.outputs.values()].map((o) => o.name ?? '이름 없는 출력'),
+      inputs: [...this.access.inputs.values()].map((i) => i.name ?? $t`이름 없는 입력`),
+      outputs: [...this.access.outputs.values()].map((o) => o.name ?? $t`이름 없는 출력`),
     };
   }
 
@@ -81,14 +83,14 @@ export class Midi {
     this.chosen = null;
     document.documentElement.classList.toggle('midi-learn', on);
     for (const t of this.targets.values()) t.el.classList.toggle('midi-bound', !!this.map[t.id]);
-    this.ui.status(on ? '학습 모드: 연결할 조작부(노브, 버튼, 페이더)를 화면에서 누른 뒤, 컨트롤러의 손잡이를 돌리거나 패드를 누르세요. 끝나면 "학습 끝"을 누르세요.' : '학습 모드를 껐어요.');
+    this.ui.status(on ? $t`학습 모드: 연결할 조작부(노브, 버튼, 페이더)를 화면에서 누른 뒤, 컨트롤러의 손잡이를 돌리거나 패드를 누르세요. 끝나면 "학습 끝"을 누르세요.` : $t`학습 모드를 껐어요.`);
   }
 
   private choose(t: Target) {
     for (const x of this.targets.values()) x.el.classList.remove('midi-chosen');
     this.chosen = t;
     t.el.classList.add('midi-chosen');
-    this.ui.status(`'${t.label}' 선택됨 — 이제 컨트롤러에서 ${t.kind === 'value' ? '노브나 페이더를 움직이세요' : '패드나 건반을 누르세요'}.`);
+    this.ui.status($t`'${t.label}' 선택됨 — 이제 컨트롤러에서 ${t.kind === 'value' ? $t`노브나 페이더를 움직이세요` : $t`패드나 건반을 누르세요`}.`);
   }
 
   forget(id?: string) {
@@ -118,7 +120,7 @@ export class Midi {
       t.el.classList.remove('midi-chosen');
       t.el.classList.add('midi-bound');
       this.chosen = null;
-      this.ui.status(`'${t.label}' ← ${type === 'cc' ? `CC ${num}` : `노트 ${num}`} (채널 ${ch + 1}) 연결했어요. 다른 조작부를 누르면 계속 연결할 수 있어요.`);
+      this.ui.status($t`'${t.label}' ← ${type === 'cc' ? `CC ${num}` : $t`노트 ${num}`} (채널 ${ch + 1}) 연결했어요. 다른 조작부를 누르면 계속 연결할 수 있어요.`);
       this.ui.onChange();
       return;
     }

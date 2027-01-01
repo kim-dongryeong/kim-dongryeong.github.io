@@ -29,7 +29,7 @@ const toc = [
   description="코드로 작곡하고 루프로 공연하는 브라우저 악기 '밤의 회로'의 설명서. 트랙 10개, 스텝 기호, 음계, 화음 표기, 음색 설정, 피아노 롤, DJ 믹서와 EQ, MIDI 컨트롤러, 샘플, 내보내기를 음악을 처음 하는 사람도 알 수 있게 풀어 씁니다."
 >
   <div class="g">
-    <nav class="back"><a href="/night-circuit/">← 밤의 회로로 돌아가기</a></nav>
+    <nav class="back"><a href="/night-circuit/studio/?lang=ko">← 스튜디오로 돌아가기</a></nav>
 
     <header class="hero">
       <p class="kicker">밤의 회로 · Night Circuit</p>
@@ -64,7 +64,10 @@ const toc = [
         재생 중에는 지금 울리는 칸이 코드 안에서 빛납니다. 스페이스바는 재생과 정지입니다(편집기에 글자를 쓰는 중에는 스페이스바가 그냥 띄어쓰기로 동작합니다).
         <code>//</code> 뒤에 쓴 글은 <b>주석</b>(comment), 즉 사람을 위한 메모라서 소리에 영향을 주지 않습니다.
       </p>
-      <p class="note">편집기와 믹서는 넓은 화면(데스크톱)에서 열립니다. 휴대폰에서는 프리셋과 크로스페이더로 믹스할 수 있습니다.</p>
+      <h3 class="sub">불빛으로 만들기</h3>
+      <p>스튜디오를 열면 덱마다 <b>불빛</b> 화면이 먼저 나옵니다. 한 줄이 악기 하나이고 가로 전체가 한 마디입니다. 꺼진 불빛을 누르면 그 자리에서 소리가 나고, 다시 누르면 꺼집니다. 옆으로 끌면 여러 칸을 한 번에 칠합니다. 베이스와 플럭의 칸을 누르면 고를 수 있는 음이 모두 나오고, 패드의 화음을 누르면 고를 수 있는 화음이 모두 나옵니다. 줄 끝의 점 세 개를 누르면 그 악기의 칸 수, 길이, 변화 규칙을 바꿀 수 있습니다.</p>
+      <p><b>코드</b>를 누르면 같은 곡이 글자로 보입니다. 불빛을 바꾸면 글자가, 글자를 바꾸면 불빛이 바뀝니다. 커서가 있는 줄에 쓸 수 있는 값은 편집기 아래에 버튼으로 나오고, 누르면 써집니다. 되돌리기 화살표는 덱마다 따로 동작합니다.</p>
+      <p class="note">휴대폰에서는 덱이 하나씩 보입니다. 위쪽의 "덱 A", "덱 B"로 바꿔 보세요.</p>
     </section>
 
     <!-- 2 ------------------------------------------------------------------ -->
@@ -149,6 +152,7 @@ bass:  1 ~ . 1 . . 5- . | 6 ~ . 6 . . 3 .</code></pre>
                 <tr><td><code>v7</code></td><td>5번째 = E</td><td class="mono">E G B D</td><td>Em7 (E 마이너 세븐스)</td></tr>
               </tbody>
             </table>
+            <p><b>한 칸에 쓸 수 있는 값은 모두 15가지입니다.</b> 음계의 음 7개 위에 3화음과 7화음을 하나씩 쌓아 14가지, 여기에 쉼표(<code>.</code>)를 더한 수입니다. 네 칸짜리 진행은 15 × 15 × 15 × 15 = 50,625가지가 됩니다. 대문자와 소문자(<code>I7</code>, <code>i7</code>)는 같은 소리이고, 펜타토닉처럼 음이 5개인 음계에서는 일부가 서로 같은 소리가 됩니다.</p>
             <p>이 네 화음이 첫 프리셋 "딥 하우스"의 진행 <code>pad: chords i7 VI7 iv7 v7</code> 입니다. 마디마다 하나씩, 네 마디에 한 바퀴를 돕니다.</p>
           </div>
           <p>
@@ -498,11 +502,11 @@ pluck.rev 4        // 4마디마다 거꾸로</code></pre>
         <b>프레이즈 맞춤</b>(기본값)은 녹음 길이의 배수가 되는 마디에서 시작합니다. 4마디 녹음이면 0, 4, 8, 12…번째 마디에서만 시작하므로 조금 기다릴 수 있지만, 써진 코드가 친 순서 그대로 읽히고 곡의 구간이 깔끔하게 맞습니다.
         <b>바로 다음 마디</b>는 기다림 없이 다음 마디에서 시작합니다. 이때도 반복은 정확히 맞지만, 코드 줄은 반복이 도는 위치에 맞춰 돌려서 써지므로 첫 마디가 친 순서의 첫 마디가 아닐 수 있습니다.
       </p>
-      <h3 class="sub">장면 · 적용 시점 · 메트로놈 · 프레이즈 표시</h3>
+      <h3 class="sub">장면 · 바뀌는 때 · 메트로놈 · 프레이즈 표시</h3>
       <table class="kv">
         <tbody>
           <tr><td><b>장면</b></td><td>두 덱의 코드를 통째로 저장해 두는 칸 8개입니다. 빈 장면을 누르면 지금 상태가 저장되고, 저장된 장면을 누르면 두 덱이 함께 그 상태로 바뀝니다. 인트로, 빌드업, 드롭, 브레이크처럼 <b>곡의 구간</b>을 미리 만들어 두고 공연 중에 차례로 누르는 용도입니다. <b>저장</b>으로 덮어쓰고, <b>✎</b> 로 이름을 바꿉니다. MIDI 패드에 하나씩 연결해 두면 편합니다.</td></tr>
-          <tr><td><b>적용 시점</b></td><td>코드를 적용하거나 장면을 바꿀 때 몇 마디 경계까지 기다릴지 정합니다. "4마디 경계"로 두면 아무 때나 눌러도 0, 4, 8…번째 마디의 첫 박에 바뀌어서, 곡의 구간이 언제나 4마디 단위로 맞습니다. 음색 설정 줄과 변화 규칙 줄, 녹음으로 써진 줄은 이 설정과 상관없이 바로 바뀝니다.</td></tr>
+          <tr><td><b>바뀌는 때</b></td><td>코드를 적용하거나 장면을 바꿀 때 몇 마디 경계까지 기다릴지 정합니다. "4마디 경계"로 두면 아무 때나 눌러도 0, 4, 8…번째 마디의 첫 박에 바뀌어서, 곡의 구간이 언제나 4마디 단위로 맞습니다. 음색 설정 줄과 변화 규칙 줄, 녹음으로 써진 줄은 이 설정과 상관없이 바로 바뀝니다.</td></tr>
           <tr><td><b>메트로놈</b></td><td>매 박마다 "틱" 소리를 냅니다(마디 첫 박은 높은 소리). 이 소리는 스피커로만 나가고 녹음, 루프, 내보내기에는 들어가지 않습니다.</td></tr>
           <tr><td><b>프레이즈 표시</b></td><td>맨 위 BAR 숫자 아래의 막대 8개는 8마디 단위(<b>프레이즈</b>, phrase) 안에서 지금 몇 번째 마디인지 보여 줍니다. 전자음악은 대개 8마디나 16마디마다 구간이 바뀌므로, 마지막 막대가 켜졌을 때 다음 변화를 준비하면 됩니다.</td></tr>
           <tr><td><b>M · S 박자 맞춤</b></td><td>믹서 칸의 이 상자를 켜면, 음소거(M)와 솔로(S)가 누른 순간이 아니라 다음 마디 첫 박에 걸립니다. 마디 중간에 소리가 뚝 끊기는 실수를 막아 줍니다.</td></tr>
@@ -516,7 +520,7 @@ pluck.rev 4        // 4마디마다 거꾸로</code></pre>
         라이브 셋(live set)은 "준비된 곡 몇 개 + 그 자리에서 만드는 것"의 비율을 정하는 데서 시작합니다. 처음에는 준비를 많이 하고, 익숙해질수록 즉석 비중을 늘리면 됩니다. 아래는 이 도구로 한 시간을 채우는 한 가지 방법입니다.
       </p>
       <ol class="steps">
-        <li><b>준비(공연 전):</b> 곡의 뼈대가 될 세트를 3–4개 만듭니다. 세트마다 장면 2–4개(예: 인트로 → 빌드업 → 드롭 → 브레이크)를 저장하고, 이름 붙여 저장(저장 칸)해 둡니다. 적용 시점은 "4마디 경계"나 "8마디 경계"로 둡니다.</li>
+        <li><b>준비(공연 전):</b> 곡의 뼈대가 될 세트를 3–4개 만듭니다. 세트마다 장면 2–4개(예: 인트로 → 빌드업 → 드롭 → 브레이크)를 저장하고, 이름 붙여 저장(저장 칸)해 둡니다. 바뀌는 때은 "4마디 경계"나 "8마디 경계"로 둡니다.</li>
         <li><b>시작(0–10분):</b> 비어 있는 덱에서 킥 하나로 시작해 패드 녹음으로 하이햇, 스네어를 4마디씩 쌓습니다. 관객은 곡이 만들어지는 과정을 듣는 것을 즐깁니다.</li>
         <li><b>쌓기(10–25분):</b> 베이스를 숫자 패드나 MIDI 건반으로 녹음하고, 패드 화음 줄을 쓰고, 마이크가 있으면 목소리나 악기를 오디오 루퍼에 한 층씩 얹습니다. 좋은 상태가 되면 장면으로 저장해 둡니다.</li>
         <li><b>변화(계속):</b> 같은 루프를 오래 두지 말고 8–16마디마다 무엇인가를 바꿉니다. 악기 하나를 빼기(M), 필터 돌리기, <code>hat.thin</code> · <code>bass.vary</code> 같은 변화 규칙 켜기, DROP, ECHO로 끝 던지기, 장면 바꾸기 등입니다. "빼는 것"이 가장 강한 변화입니다.</li>
@@ -531,7 +535,7 @@ pluck.rev 4        // 4마디마다 거꾸로</code></pre>
       <h2><span class="n">11</span>DJ 조작</h2>
       <table class="kv">
         <tbody>
-          <tr><td><b>프리셋</b></td><td>미리 써 둔 곡 다섯 개(딥 하우스, 앰비언트 새벽, 테크노, 로파이, 덥 테크노)입니다. 재생 중에 누르면 <b>지금 안 들리는 덱</b>에 실리고 8마디 동안 자연스럽게 넘어갑니다. 멈춰 있을 때 누르면 덱 A에 실어 바로 재생합니다. 각 덱 머리의 선택 상자로 특정 덱에 직접 불러올 수도 있습니다.</td></tr>
+          <tr><td><b>곡 고르기 (프리셋)</b></td><td>미리 써 둔 곡 일곱 개(딥 하우스, 앰비언트 새벽, 테크노, 로파이, 덥 테크노, 신스웨이브, 브레이크비트)입니다. 재생 중에 누르면 <b>지금 안 들리는 덱</b>에 실리고 8마디 동안 자연스럽게 넘어갑니다. 멈춰 있을 때 누르면 덱 A에 실어 바로 재생합니다. 각 덱 머리의 선택 상자로 특정 덱에 직접 불러올 수도 있습니다.</td></tr>
           <tr><td><b>크로스페이더</b></td><td>덱 A와 덱 B의 음량 비율입니다. <b>이퀄 파워</b>(equal power) 곡선을 써서, 가운데에 두었을 때 소리가 움푹 작아지지 않고 두 덱의 합이 일정한 크기로 들립니다. 손으로 움직이면 진행 중인 자동 믹스는 멈춥니다. 덜 들리는 덱의 편집기는 살짝 흐리게 보입니다.</td></tr>
           <tr><td><b>A로 믹스 · B로 믹스</b></td><td>다음 마디 첫 박부터 <b>8마디</b>에 걸쳐 크로스페이더를 자동으로 넘깁니다. 처음과 끝은 천천히, 가운데는 빠르게 움직이는 부드러운 곡선이고, 두 덱의 템포가 다르면 템포도 같은 8마디 동안 서서히 맞춥니다.</td></tr>
           <tr><td><b>DROP</b></td><td><b>드롭</b>(drop)은 춤곡에서 긴장을 쌓았다가 한 번에 터뜨리는 순간입니다. 누르면 <b>다음 마디 동안</b> 저음(킥 · 베이스)을 잘라 내고 "쉬이익" 올라가는 잡음(riser)을 깔아 긴장을 쌓은 뒤, <b>그다음 마디 첫 박</b>에 저음을 한꺼번에 되돌리며 심벌 같은 "쾅"을 더합니다.</td></tr>
@@ -691,26 +695,23 @@ pluck.rev 4        // 4마디마다 거꾸로</code></pre>
       </table>
     </section>
 
-    <nav class="back bottom"><a href="/night-circuit/">← 밤의 회로로 돌아가기</a></nav>
+    <nav class="back bottom"><a href="/night-circuit/studio/?lang=ko">← 스튜디오로 돌아가기</a></nav>
   </div>
 
   <style is:global>
-    html { background: #08090e; }
+    html { background: #0e1438; }
     body { margin: 0; }
   </style>
 
   <style>
     .g {
-      --bg: #08090e; --panel: #10121a; --panel2: #151824; --line: #232838; --line2: #2e3448;
-      --text: #e9ebf3; --dim: #8d93aa; --dim2: #5d6480;
-      --a: #5ef2c9; --b: #b48cff; --hot: #ff5f86; --amber: #ffc46b;
+      --bg: #0e1438; --panel: #161e50; --panel2: #1d2663; --line: #29347a; --line2: #3b4794;
+      --text: #f5f2ff; --dim: #b3bbe6; --dim2: #8f9ad0;
+      --a: #ffb347; --b: #62b6ff; --hot: #ff8a7d; --amber: #b9a2ff;
       --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'D2Coding', monospace;
       color-scheme: dark;
       min-height: 100vh; color: var(--text);
-      background:
-        radial-gradient(1200px 500px at 15% -10%, rgba(94, 242, 201, 0.07), transparent 60%),
-        radial-gradient(1000px 500px at 95% 0%, rgba(180, 140, 255, 0.08), transparent 60%),
-        var(--bg);
+      background: linear-gradient(180deg, #151d5e 0, var(--bg) 700px);
       font: 15px/1.75 -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
       padding: 22px clamp(14px, 4vw, 48px) 110px; box-sizing: border-box;
       -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere;
@@ -722,12 +723,12 @@ pluck.rev 4        // 4마디마다 거꾸로</code></pre>
     .g :focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
     .g code, .g kbd, .g .mono { font-family: var(--mono); font-size: 0.88em; }
     .g p code, .g td code, .g li code, .g h3 code, .g h4 code {
-      background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: #d6f9ee; white-space: nowrap;
+      background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: #ffe6bd; white-space: nowrap;
     }
     .g kbd { background: var(--panel2); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; }
     .g pre {
-      background: #0b0d14; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 12px 0 16px;
-      overflow-x: auto; font: 13px/1.65 var(--mono); color: #d6f9ee;
+      background: #111842; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 12px 0 16px;
+      overflow-x: auto; font: 13px/1.65 var(--mono); color: #ffe6bd;
     }
     .g pre code { font-size: inherit; }
     .g .ca { color: var(--a); font-weight: 650; }
@@ -742,9 +743,9 @@ pluck.rev 4        // 4마디마다 거꾸로</code></pre>
     .kicker { margin: 0; font: 600 12px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
     .hero h1 {
       margin: 4px 0 10px; font-size: clamp(30px, 5vw, 44px); line-height: 1.15; letter-spacing: -0.02em;
-      background: linear-gradient(90deg, var(--a), #7bd8ff 50%, var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent;
+      background: linear-gradient(90deg, var(--a), #8ccaff 50%, var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .lead { color: #c9cde0; margin: 0 0 18px; }
+    .lead { color: #dfe3ff; margin: 0 0 18px; }
     .toc { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
     .toc a { display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 14px; }
     .toc a:hover { border-color: var(--line2); text-decoration: none; background: var(--panel2); }
@@ -755,14 +756,14 @@ pluck.rev 4        // 4마디마다 거꾸로</code></pre>
     h2 { font-size: 23px; margin: 0 0 14px; letter-spacing: -0.01em; display: flex; align-items: baseline; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
     h2 .n { font: 700 13px var(--mono); color: var(--b); }
     h3.sub { font-size: 16.5px; margin: 22px 0 6px; }
-    h4 { font-size: 15px; margin: 20px 0 4px; color: #f3f4fa; }
+    h4 { font-size: 15px; margin: 20px 0 4px; color: #ffffff; }
     p { margin: 0 0 12px; }
     .note { color: var(--dim); font-size: 13.5px; }
 
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 6px 0 16px; }
     .card { background: linear-gradient(160deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
     .card b { display: block; margin-bottom: 4px; }
-    .card p { margin: 0; color: #c9cde0; font-size: 14px; }
+    .card p { margin: 0; color: #dfe3ff; font-size: 14px; }
 
     .tracks { display: grid; gap: 14px; margin-top: 16px; }
     .trk { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px 6px; }
@@ -777,9 +778,9 @@ pluck.rev 4        // 4마디마다 거꾸로</code></pre>
     .kv td:first-child, .sym td:first-child, .params td:first-child, .scales td:first-child { white-space: nowrap; width: 1%; }
     .sym td:last-child { color: var(--dim); white-space: nowrap; }
     .gl td:first-child { width: 32%; font-weight: 600; }
-    .defaults td.mono { color: #c9cde0; }
+    .defaults td.mono { color: #dfe3ff; }
 
-    .example { background: #0b0d14; border: 1px solid var(--line2); border-radius: 14px; padding: 14px 16px 4px; margin: 12px 0 16px; }
+    .example { background: #111842; border: 1px solid var(--line2); border-radius: 14px; padding: 14px 16px 4px; margin: 12px 0 16px; }
     .chords td.mono { color: var(--amber); }
 
     .steps { padding-left: 20px; margin: 8px 0 16px; }

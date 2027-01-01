@@ -1,0 +1,154 @@
+---
+// Intro page. English at /night-circuit/, Korean at /night-circuit/ko/. Everything that sounds here is the real engine.
+import './landing.css';
+import { PRESETS } from './presets';
+interface Props { lang: 'en' | 'ko' }
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+const T = (k: string, e: string) => (ko ? k : e);
+const home = ko ? '/night-circuit/ko/' : '/night-circuit/';
+const studio = `/night-circuit/studio/?lang=${lang}`;
+const title = T('밤의 회로 — 불빛을 켜면 비트가 되는 브라우저 악기', 'Night Circuit — turn on a light, it becomes a beat');
+const description = T(
+  '동그란 길 한 바퀴가 음악 한 마디예요. 불빛을 누르면 소리가 나고, 화음을 고르고, 두 곡을 섞어 공연하고, 영상으로 가져가요. 설치 없이 브라우저에서 바로 열려요.',
+  'One lap of the circle is one bar of music. Press lights to make a beat, pick chords by colour, mix two songs live and take it home as a video. Opens in your browser, nothing to install.',
+);
+const og = new URL(ko ? '/night-circuit/img/og-ko.jpg' : '/night-circuit/img/og-en.jpg', Astro.site);
+const inst = [['kick', T('킥', 'Kick')], ['clap', T('클랩', 'Clap')], ['hat', T('하이햇', 'Hi-hat')], ['bass', T('베이스', 'Bass')], ['pad', T('화음', 'Chords')]];
+const ld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: ko ? '밤의 회로' : 'Night Circuit', alternateName: ko ? 'Night Circuit' : '밤의 회로', url: new URL(home, Astro.site).href, applicationCategory: 'MultimediaApplication', operatingSystem: 'Any', browserRequirements: 'Web Audio API', description, image: og.href, author: { '@type': 'Person', name: 'Kim Dongryeong', url: 'https://kimdongryeong.kr' } };
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline>/* links shared before the studio had its own address */ if (/[#&]set=/.test(location.hash)) location.replace('/night-circuit/studio/' + location.hash);</script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#141c56" />
+    <link rel="canonical" href={new URL(home, Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL('/night-circuit/', Astro.site)} />
+    <link rel="alternate" hreflang="ko" href={new URL('/night-circuit/ko/', Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL('/night-circuit/', Astro.site)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(home, Astro.site)} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={ko ? 'ko_KR' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icons/night-circuit.png" />
+    <link rel="apple-touch-icon" href="/icons/night-circuit.png" />
+    <link rel="preload" href="/night-circuit/fonts/display.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+  </head>
+  <body>
+    <div class="nl" id="nl" data-lang={lang}>
+      <script is:inline>{ const h = new URLSearchParams(location.search).get('hero'); if (h) document.getElementById('nl').dataset.hero = h; }</script>
+      <header class="nav">
+        <a class="logo" href={home}><img src="/icons/night-circuit.png" width="38" height="38" alt="" />{T('밤의 회로', 'Night Circuit')}</a>
+        <nav>
+          <a href={ko ? '/night-circuit/' : '/night-circuit/ko/'} hreflang={ko ? 'en' : 'ko'} lang={ko ? 'en' : 'ko'} id="lang">{ko ? 'English' : '한국어'}</a>
+          <a class="btn small" href={studio} data-studio>{T('스튜디오 열기', 'Open the studio')}</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero" id="hero">
+          <div class="say">
+            <h1>{ko ? <>불빛을 켜면,{' '}<br />비트가 돼요</> : <>Turn on a light.{' '}<br />It becomes a beat.</>}</h1>
+            <p>{T('동그란 길 한 바퀴가 음악 한 마디예요. 전조등이 지나갈 때 켜진 불빛마다 소리가 나요. 설치도 가입도 없이 이 브라우저에서 바로 연주해요.', 'One lap of the circle is one bar of music. Each light sounds as the headlight passes it. It plays right here in your browser, with nothing to install and no account.')}</p>
+            <div class="cta">
+              <button type="button" class="btn big" data-play>
+                <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg><svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" /></svg>
+                <span data-on={T('멈추기', 'Stop')} data-off={T('소리 켜기', 'Play with sound')}>{T('소리 켜기', 'Play with sound')}</span>
+              </button>
+              <a class="btn big line" href={studio} data-studio>{T('스튜디오에서 만들기', 'Make one in the studio')}</a>
+            </div>
+          </div>
+          <div class="stage">
+            <canvas id="ring" role="img" aria-label={T('음악 한 마디를 원으로 그린 그림. 불빛을 누르면 켜지거나 꺼져요.', 'One bar of music drawn as a circle. Press a light to turn it on or off.')}></canvas>
+            <p class="nudge" id="nudge">{T('아무 불빛이나 눌러 보세요', 'Press any light')}</p>
+            <div class="inst" role="group" aria-label={T('악기 켜고 끄기', 'Turn instruments on and off')}>
+              {inst.map(([id, name]) => <button type="button" data-inst={id} aria-pressed="true">{name}</button>)}
+            </div>
+          </div>
+        </section>
+
+        <section class="both" id="both">
+          <div class="head">
+            <h2>{T('불빛과 글자는 같은 음악이에요', 'The lights and the letters are the same music')}</h2>
+            <p>{T('불빛을 누르면 글자가 바뀌고, 글자를 고치면 불빛이 바뀌어요. 글자를 몰라도 끝까지 만들 수 있고, 익숙해지면 손이 훨씬 빨라져요.', 'Press a light and the letters change. Edit the letters and the lights change. You never have to touch the code, but once you know it, you get very fast.')}</p>
+          </div>
+          <div class="pair">
+            <div class="steps" id="steps"></div>
+            <label class="code"><span>{T('직접 고쳐 보세요. x는 소리, .은 쉼이에요.', 'Try editing it. x is a sound, . is a rest.')}</span><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4"></textarea><em id="codemsg" role="status"></em></label>
+          </div>
+        </section>
+
+        <section class="chords" id="chords">
+          <div class="head">
+            <h2>{T('화음은 색으로 골라요', 'Pick chords by colour')}</h2>
+            <p>{T('한 칸에 들어갈 수 있는 값은 화음 14가지와 쉼, 모두 15가지예요. 보라에서 출발해 파랑으로 떠났다가 분홍에서 돌아오면 노래처럼 들려요.', 'A slot can hold one of 14 chords or a rest. That is all 15 choices. Start on violet, leave through blue, come back from pink, and it sounds like a song.')}</p>
+          </div>
+          <div class="slots4" id="slots4" role="group" aria-label={T('화음 네 칸', 'Four chord slots')}></div>
+          <div class="all15" id="all15" role="group" aria-label={T('고를 수 있는 화음', 'Chords to choose from')}></div>
+          <p class="count">{ko ? <>네 칸에 15가지씩, 진행은 모두 <b>50,625</b>가지예요. 어느 걸 눌러도 조에 맞아서 틀린 소리는 없어요.</> : <>Fifteen choices in four slots make <b>50,625</b> progressions. They all stay in key, so there are no wrong ones.</>}</p>
+        </section>
+
+        <section class="mix" id="mix">
+          <div class="head">
+            <h2>{T('두 곡을 한 길로 이어요', 'Blend two songs into one road')}</h2>
+            <p>{T('왼쪽은 방금 만든 비트, 오른쪽은 다른 곡이에요. 손잡이를 끌면 박자가 맞은 채로 넘어가요. DROP은 저음을 한 마디 뺐다가 한꺼번에 돌려줘요.', 'On the left is your beat, on the right is another song. Drag the handle and they cross over in time. DROP takes the bass away for one bar, then gives it all back at once.')}</p>
+          </div>
+          <div class="table">
+            <figure><canvas id="ringA" aria-hidden="true"></canvas><figcaption>{T('내 비트', 'Your beat')}</figcaption></figure>
+            <div class="xf"><input type="range" id="xf" min="0" max="1000" value="0" aria-label={T('두 곡 섞기', 'Blend the two songs')} /><button type="button" id="drop">DROP</button></div>
+            <figure><canvas id="ringB" aria-hidden="true"></canvas><figcaption id="nameB"></figcaption></figure>
+          </div>
+        </section>
+
+        <section class="songs" id="songs">
+          <div class="head">
+            <h2>{T('오늘 밤은 어느 길로 갈까요', 'Which road tonight?')}</h2>
+            <p>{T('누르면 지금 나오는 음악에서 자연스럽게 넘어가요. 모든 곡은 스튜디오에서 열어 마음대로 바꿀 수 있어요.', 'Press one and the music drives over to it. Every song opens in the studio, ready to change.')}</p>
+          </div>
+          <div class="road" id="road">
+            {PRESETS.map((p) => <button type="button" data-song={p.id}><canvas aria-hidden="true"></canvas><b>{ko ? p.name : p.en}</b><span>{p.tempo} BPM</span></button>)}
+            <button type="button" data-song="roll" class="roll"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke="currentColor" stroke-width="4" /><circle cx="22" cy="22" r="4.5" /><circle cx="42" cy="22" r="4.5" /><circle cx="32" cy="32" r="4.5" /><circle cx="22" cy="42" r="4.5" /><circle cx="42" cy="42" r="4.5" /></svg><b>{T('새 곡 굴리기', 'Roll a new one')}</b><span>{T('누를 때마다 다른 곡', 'different every time')}</span></button>
+          </div>
+        </section>
+
+        <section class="take" id="take">
+          <video muted loop playsinline preload="none" poster="/night-circuit/img/clip.jpg" width="540" height="960" data-src="/night-circuit/img/clip.mp4" aria-label={T('밤의 회로로 만든 세로 영상', 'A tall video made with Night Circuit')}></video>
+          <div>
+            <h2>{T('마음에 들면 가지고 나가세요', 'Like it? Take it with you')}</h2>
+            <dl>
+              <dt>{T('세로 영상', 'A tall video')}</dt><dd>{T('여기 도는 영상이 실제로 나온 결과물이에요. 쇼츠, 릴스, 틱톡에 바로 올릴 수 있는 크기예요.', 'The clip here came straight out of the studio, already the right size for Shorts, Reels and TikTok.')}</dd>
+              <dt>{T('링크 하나', 'One link')}</dt><dd>{T('곡 전체가 주소 안에 들어 있어요. 받은 사람은 듣기만 하는 게 아니라 이어서 바꿀 수 있어요.', 'The whole song lives inside the address. Friends can keep changing it, not only listen.')}</dd>
+              <dt>{T('WAV와 MIDI', 'WAV and MIDI')}</dt><dd>{T('악기별로 나눠 받아서 쓰던 작곡 프로그램에서 마저 완성해요.', 'Take each instrument separately and finish the track in the music software you already use.')}</dd>
+              <dt>{T('무대', 'A stage')}</dt><dd>{T('패드 연주, 마이크 루프 네 칸, 장면 여덟 개, 덱별 이퀄라이저, MIDI 컨트롤러까지 이어져요.', 'Pads, four mic loops, eight scenes, an EQ on each deck and your own MIDI controller are all in the studio.')}</dd>
+            </dl>
+          </div>
+        </section>
+
+        <section class="dawn">
+          <h2>{T('해 뜨기 전에 한 곡 만들어요', 'Make one before sunrise')}</h2>
+          <a class="btn big ink" href={studio} data-studio data-carry={T('지금 만든 비트 이어서 만들기', 'Keep going with this beat')}>{T('스튜디오 열기', 'Open the studio')}</a>
+          <p>{T('만든 음악과 녹음은 이 브라우저 안에만 남고, 어디로도 보내지 않아요.', 'Your music and recordings stay in this browser. Nothing is sent anywhere.')}</p>
+          <footer><a href="https://kimdongryeong.kr/">{T('만든 사람 김동령', 'Made by Kim Dongryeong')}</a><a href="/night-circuit/guide/">{T('설명서', 'Manual (Korean)')}</a><a href="/projects/">{T('다른 앱들', 'Other apps')}</a></footer>
+        </section>
+      </main>
+
+      <div class="mini" id="mini" hidden>
+        <button type="button" data-play aria-label={T('재생', 'Play')}><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg><svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" /></svg></button>
+        <span id="now"></span>
+        <button type="button" id="mine" hidden>{T('내 비트로', 'Back to mine')}</button>
+        <a href={studio} data-studio>{T('이어서 만들기', 'Keep building')}</a>
+      </div>
+    </div>
+    <script>import './landing';</script>
+  </body>
+</html>

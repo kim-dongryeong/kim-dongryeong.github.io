@@ -152,4 +152,63 @@ snare.reverb 0.6
 bass.cutoff 0.15
 `,
   },
+  {
+    id: 'synth',
+    name: '신스웨이브',
+    en: 'Synthwave',
+    desc: '밤의 고속도로를 달리는 아르페지오',
+    tempo: 104,
+    code: `// 신스웨이브 — 밤의 고속도로, 쉬지 않는 아르페지오
+tempo 104
+scale a minor
+
+kick:  x . . . x . . . x . . . x . . .
+snare: . . . . X . . . . . . . X . . .
+hat:   x . x . x . x . x . x . x . x o
+bass:  1 . 1 . 1 . 1 . 1 . 1 . 1 . 1 1 | 6- . 6- . 6- . 6- . 6- . 6- . 6- . 6- 6- | 3 . 3 . 3 . 3 . 3 . 3 . 3 . 3 3 | 7- . 7- . 7- . 7- . 7- . 7- . 7- . 7- 7-
+pad:   chords i VI III VII
+pluck: arp updown 16 x2
+
+snare.reverb 0.55
+snare.decay 0.6
+snare.fill 8
+hat.gain 0.16
+pad.cutoff 0.5
+pad.reverb 0.6
+pluck.cutoff 0.5
+pluck.delay 0.45
+pluck.gain 0.3
+bass.cutoff 0.4
+`,
+  },
+  {
+    id: 'break',
+    name: '브레이크비트',
+    en: 'Breakbeat',
+    desc: '부서진 드럼과 길게 미끄러지는 베이스',
+    tempo: 140,
+    code: `// 브레이크비트 — 부서진 드럼, 길게 눌린 베이스
+tempo 140
+scale d minor
+swing 0.08
+
+kick:  x . x . . . . . . . x . . x? . .
+snare: . . . . X . . x? . x? . . X . . x?
+hat:   x . x . x . o . x . x . x . o .
+bass:  1 ~ ~ ~ ~ ~ . . . . 1 ~ ~ . . . | 1 ~ ~ ~ ~ ~ . . . . 3 ~ ~ . . . | 6- ~ ~ ~ ~ ~ . . . . 6- ~ ~ . . . | 6- ~ ~ ~ ~ ~ . . . . 7- ~ ~ . . .
+pad:   chords i7 VI7 every 2
+pluck: 5+ . . . . . 3+ . . . . . 2+ . . . | . . . . . . . . . . . . . . . . | 3+ . . . . . 1+ . . . . . 7 . . . | . . . . . . . . . . . . . . . .
+air:   0.3
+
+hat.gain 0.22
+snare.vary 0.15
+pad.cutoff 0.4
+pad.reverb 0.7
+bass.cutoff 0.22
+bass.decay 0.6
+pluck.delay 0.5
+pluck.wave bell
+pluck.gain 0.3
+`,
+  },
 ];

@@ -12,6 +12,7 @@
 // counted from the start of the transport, so a take is rotated into place: what you played on global bar g lands
 // on index g % length. With "align to the phrase" (the default) a take starts on a bar that is a multiple of its
 // length, so the rotation is zero and the written code reads in the order you played it.
+import { t as $t } from './i18n';
 import type { Engine } from './engine';
 import { parse, pitchToMidi, type Program, type TrackName, type Pitch, type TrackProg } from './lang';
 import { wavBlob } from './export';
@@ -40,13 +41,13 @@ interface Cell { vel: number; pitch?: Pitch; len: number; open: boolean; prob: n
 
 const DRUMS: TrackName[] = ['kick', 'snare', 'clap', 'hat', 's1', 's2'];
 const DRUM_PADS: { tr: TrackName; key: string; label: string; open?: boolean }[] = [
-  { tr: 'kick', key: 'a', label: '킥' },
-  { tr: 'snare', key: 's', label: '스네어' },
-  { tr: 'clap', key: 'd', label: '클랩' },
-  { tr: 'hat', key: 'f', label: '하이햇' },
-  { tr: 'hat', key: 'g', label: '열린 햇', open: true },
-  { tr: 's1', key: 'h', label: '샘플 1' },
-  { tr: 's2', key: 'j', label: '샘플 2' },
+  { tr: 'kick', key: 'a', label: $t`킥` },
+  { tr: 'snare', key: 's', label: $t`스네어` },
+  { tr: 'clap', key: 'd', label: $t`클랩` },
+  { tr: 'hat', key: 'f', label: $t`하이햇` },
+  { tr: 'hat', key: 'g', label: $t`열린 햇`, open: true },
+  { tr: 's1', key: 'h', label: $t`샘플 1` },
+  { tr: 's2', key: 'j', label: $t`샘플 2` },
 ];
 // General MIDI drum notes, so a MIDI drum pad controller works without any setup
 const GM: Record<number, { tr: TrackName; open?: boolean }> = {
@@ -86,7 +87,7 @@ function lineBody(cells: (Cell | null)[], bars: number, melodic: boolean): strin
 /** replace (or add, or with null remove) the `track:` line of a deck's code */
 export function setLine(src: string, tr: TrackName, body: string | null): string {
   const lines = src.split('\n');
-  const re = new RegExp(`^\\s*${tr}\\s*:`, 'i');
+  const re = new RegExp(`^\\s*${tr}(?![\\w.])`, 'i');
   const i = lines.findIndex((l) => re.test(l));
   if (body === null) { if (i >= 0) lines.splice(i, 1); return lines.join('\n'); }
   const head = `${tr}:`.padEnd(7, ' ');
@@ -277,10 +278,10 @@ export class Live {
 
   // ------------------------------------------------------------------ pad recording
   private async togglePadRec() {
-    if (this.rec) { this.cancelPad('녹음을 취소했어요.'); return; }
+    if (this.rec) { this.cancelPad($t`녹음을 취소했어요.`); return; }
     const e = await this.host.ensureAudio();
     const deck = this.deckSel();
-    if (!e.decks[deck].prog && !this.host.applyNow(deck)) { this.say('#lr-msg', '이 덱의 코드에 오류가 있어서 녹음할 수 없어요. 먼저 오류를 고쳐 주세요.'); return; }
+    if (!e.decks[deck].prog && !this.host.applyNow(deck)) { this.say('#lr-msg', $t`이 덱의 코드에 오류가 있어서 녹음할 수 없어요. 먼저 오류를 고쳐 주세요.`); return; }
     const bars = Number(this.q<HTMLSelectElement>('#lr-bars').value);
     const wasRunning = e.running;
     const target = this.target(), mode = this.q<HTMLSelectElement>('#lr-mode').value as 'new' | 'add';
@@ -295,7 +296,7 @@ export class Live {
     const start = this.planStart(e, bars);
     this.rec = { phase: 'wait', deck, target, bars, mode, start, hits: [], before, silenced };
     this.q('#lr-rec').classList.add('armed');
-    this.q('#lr-rec').textContent = '■ 취소';
+    this.q('#lr-rec').textContent = $t`■ 취소`;
   }
   private cancelPad(msg: string) {
     const r = this.rec;
@@ -304,16 +305,16 @@ export class Live {
     this.held.clear();
     const b = this.q('#lr-rec');
     b.classList.remove('armed', 'rolling');
-    b.textContent = '● 녹음';
+    b.textContent = $t`● 녹음`;
     this.q('#lr-prog').style.width = '0%';
     this.say('#lr-msg', msg);
   }
   private undoPad() {
-    if (!this.undoText) { this.say('#lr-msg', '되돌릴 녹음이 없어요.'); return; }
+    if (!this.undoText) { this.say('#lr-msg', $t`되돌릴 녹음이 없어요.`); return; }
     this.host.setText(this.undoText.deck, this.undoText.text);
     this.host.applyNow(this.undoText.deck);
     this.undoText = null;
-    this.say('#lr-msg', '마지막 녹음 전으로 되돌렸어요.');
+    this.say('#lr-msg', $t`마지막 녹음 전으로 되돌렸어요.`);
   }
   private finishPad(e: Engine) {
     const r = this.rec!;
@@ -324,7 +325,7 @@ export class Live {
     for (const h of r.hits) { const a = byTrack.get(h.tr) ?? []; a.push(h); byTrack.set(h.tr, a); }
     const baseText = r.silenced ? r.before : this.host.text(r.deck);
     if (!byTrack.size) {
-      this.cancelPad('아무것도 치지 않아서 코드를 그대로 두었어요.');
+      this.cancelPad($t`아무것도 치지 않아서 코드를 그대로 두었어요.`);
       return;
     }
     let text = this.host.text(r.deck);
@@ -371,12 +372,12 @@ export class Live {
     this.held.clear();
     const b = this.q('#lr-rec');
     b.classList.remove('armed', 'rolling');
-    b.textContent = '● 녹음';
+    b.textContent = $t`● 녹음`;
     this.q('#lr-prog').style.width = '0%';
     const names = written.join(', ');
     this.say('#lr-msg', p
-      ? `${r.bars}마디를 녹음해서 덱 ${'AB'[r.deck]} 코드의 ${names} 줄에 썼어요. 지금부터 반복돼요. 마음에 안 들면 "되돌리기", 더 얹으려면 방식을 "덧입히기"로 두고 다시 녹음하세요.`
-      : '녹음은 코드에 썼지만 코드에 다른 오류가 있어서 적용하지 못했어요.');
+      ? $t`${r.bars}마디를 녹음해서 덱 ${'AB'[r.deck]} 코드의 ${names} 줄에 썼어요. 지금부터 반복돼요. 마음에 안 들면 "되돌리기", 더 얹으려면 방식을 "덧입히기"로 두고 다시 녹음하세요.`
+      : $t`녹음은 코드에 썼지만 코드에 다른 오류가 있어서 적용하지 못했어요.`);
   }
 
   // ------------------------------------------------------------------ engine hooks
@@ -410,7 +411,7 @@ export class Live {
     void this.keepAwake(true);
   }
   onTransportStop() {
-    if (this.rec) this.cancelPad('재생을 멈춰서 녹음을 취소했어요.');
+    if (this.rec) this.cancelPad($t`재생을 멈춰서 녹음을 취소했어요.`);
     for (const s of this.slots) { if (s.phase !== 'idle') s.phase = 'idle'; this.stopSlotSources(s); this.renderSlot(s); }
     void this.keepAwake(false);
   }
@@ -434,18 +435,18 @@ export class Live {
     // pad recorder progress
     const r = this.rec;
     if (r) {
-      if (!e.running) { this.cancelPad('재생이 멈춰서 녹음을 취소했어요.'); return; }
+      if (!e.running) { this.cancelPad($t`재생이 멈춰서 녹음을 취소했어요.`); return; }
       const lat = this.padLatency(e);
       const pos = e.stepAt(e.ctx.currentTime - lat) - r.start;
       const total = r.bars * 16;
       const b = this.q('#lr-rec');
       if (pos < 0) {
         const barsLeft = Math.ceil(-pos / 16);
-        this.say('#lr-msg', `녹음 대기 중 · ${barsLeft}마디 뒤 첫 박부터 ${r.bars}마디를 녹음해요${this.clickOn() ? ' (마지막 한 마디는 박자 소리로 세어 줘요)' : ''}.`);
+        this.say('#lr-msg', $t`녹음 대기 중 · ${barsLeft}마디 뒤 첫 박부터 ${r.bars}마디를 녹음해요${this.clickOn() ? $t` (마지막 한 마디는 박자 소리로 세어 줘요)` : ''}.`);
       } else if (pos < total) {
         if (r.phase !== 'rec') { r.phase = 'rec'; b.classList.add('rolling'); }
         this.q('#lr-prog').style.width = `${(pos / total) * 100}%`;
-        this.say('#lr-msg', `● 녹음 중 · ${Math.floor(pos / 16) + 1} / ${r.bars}마디`);
+        this.say('#lr-msg', $t`● 녹음 중 · ${Math.floor(pos / 16) + 1} / ${r.bars}마디`);
       } else if (pos >= total + 0.6) this.finishPad(e);
     }
     // audio looper
@@ -544,11 +545,11 @@ registerProcessor('nc-cap',C)`;
       if (lat.value === '0') lat.value = String(Math.round((this.padLatency(e) + 0.012) * 1000));
       await this.ensureCapture(e);
       await this.routeSource();
-      const label = stream.getAudioTracks()[0]?.label || '입력 장치';
-      this.say('#al-msg', `'${label}'을(를) 연결했어요. 루프 칸의 "녹음"을 누르면 다음 ${this.alignPhrase() ? '프레이즈' : '마디'} 첫 박부터 녹음해요. 스피커 대신 헤드폰을 쓰면 스피커 소리가 다시 녹음되지 않아요.`);
-      this.q('#al-mic').textContent = '마이크 연결됨';
+      const label = stream.getAudioTracks()[0]?.label || $t`입력 장치`;
+      this.say('#al-msg', $t`'${label}'을(를) 연결했어요. 루프 칸의 "녹음"을 누르면 다음 ${this.alignPhrase() ? $t`프레이즈` : $t`마디`} 첫 박부터 녹음해요. 스피커 대신 헤드폰을 쓰면 스피커 소리가 다시 녹음되지 않아요.`);
+      this.q('#al-mic').textContent = $t`마이크 연결됨`;
     } catch {
-      this.say('#al-msg', '마이크를 쓸 수 없어요. 주소창 왼쪽의 사이트 설정에서 마이크를 허용했는지, 다른 프로그램이 쓰고 있지 않은지 확인해 주세요.');
+      this.say('#al-msg', $t`마이크를 쓸 수 없어요. 주소창 왼쪽의 사이트 설정에서 마이크를 허용했는지, 다른 프로그램이 쓰고 있지 않은지 확인해 주세요.`);
     }
   }
   private latency(): number {
@@ -558,7 +559,7 @@ registerProcessor('nc-cap',C)`;
     if (s.phase !== 'idle') { s.phase = 'idle'; this.renderSlot(s); return; }
     const e = await this.host.ensureAudio();
     const src = this.q<HTMLSelectElement>('#al-src').value;
-    if (src === 'mic' && !this.mic) { this.say('#al-msg', '먼저 "마이크 연결"을 눌러 입력 장치를 연결하세요. 마이크 없이 해 보려면 소리를 "들리는 소리 전체"로 두면 지금 나오는 소리를 녹음해요.'); return; }
+    if (src === 'mic' && !this.mic) { this.say('#al-msg', $t`먼저 "마이크 연결"을 눌러 입력 장치를 연결하세요. 마이크 없이 해 보려면 소리를 "들리는 소리 전체"로 두면 지금 나오는 소리를 녹음해요.`); return; }
     await this.ensureCapture(e);
     const bars = s.len();
     s.start = this.planStart(e, bars);
@@ -580,7 +581,7 @@ registerProcessor('nc-cap',C)`;
     const pos = e.stepAt(e.ctx.currentTime) - s.start;
     const total = bars * 16;
     const st = s.el.querySelector('.lstate')!;
-    if (pos < 0) { st.textContent = `대기 · ${Math.ceil(-pos / 16)}마디 뒤`; return; }
+    if (pos < 0) { st.textContent = $t`대기 · ${Math.ceil(-pos / 16)}마디 뒤`; return; }
     if (s.phase === 'wait') {
       s.phase = 'rec';
       s.t0 = e.stepTime(s.start);
@@ -589,7 +590,7 @@ registerProcessor('nc-cap',C)`;
       this.renderSlot(s);
     }
     if (pos < total) {
-      st.textContent = `● 녹음 ${Math.floor(pos / 16) + 1}/${bars}`;
+      st.textContent = $t`● 녹음 ${Math.floor(pos / 16) + 1}/${bars}`;
       (s.el.querySelector('.lprog i') as HTMLElement).style.width = `${(pos / total) * 100}%`;
       return;
     }
@@ -599,7 +600,7 @@ registerProcessor('nc-cap',C)`;
     const f0 = Math.round((s.t0 + lat) * sr), len = Math.round((s.t1 - s.t0) * sr);
     const buf = this.extract(e.ctx, f0, len);
     if (!buf) {
-      if (e.ctx.currentTime > s.t1 + lat + 1) { s.phase = 'idle'; this.renderSlot(s); this.say('#al-msg', '소리 데이터를 받지 못해서 녹음에 실패했어요. 다시 해 주세요.'); }
+      if (e.ctx.currentTime > s.t1 + lat + 1) { s.phase = 'idle'; this.renderSlot(s); this.say('#al-msg', $t`소리 데이터를 받지 못해서 녹음에 실패했어요. 다시 해 주세요.`); }
       return;
     }
     // resampling the whole mix already contains what this loop played, so it replaces the loop (a "bounce")
@@ -610,7 +611,7 @@ registerProcessor('nc-cap',C)`;
     s.playing = true;
     this.startLayer(e, s, layer, e.ctx.currentTime + 0.02);
     this.renderSlot(s);
-    this.say('#al-msg', `L${s.i + 1}에 ${bars}마디를 녹음했어요. 지금부터 반복돼요. 다시 "녹음"을 누르면 ${s.source === 'mix' ? '들리는 소리 전체를 새로 녹음해 이 칸을 바꿔요(리샘플)' : '그 위에 한 층을 덧입혀요'}.`);
+    this.say('#al-msg', $t`L${s.i + 1}에 ${bars}마디를 녹음했어요. 지금부터 반복돼요. 다시 "녹음"을 누르면 ${s.source === 'mix' ? $t`들리는 소리 전체를 새로 녹음해 이 칸을 바꿔요(리샘플)` : $t`그 위에 한 층을 덧입혀요`}.`);
   }
   private extract(ctx: BaseAudioContext, f0: number, len: number): AudioBuffer | null {
     const last = this.chunks[this.chunks.length - 1];
@@ -675,10 +676,10 @@ registerProcessor('nc-cap',C)`;
     s.el.classList.toggle('armed', s.phase !== 'idle');
     s.el.querySelector<HTMLSelectElement>('.lbars')!.disabled = has;
     for (const c of ['.lplay', '.lundo', '.lclr', '.lsave']) s.el.querySelector<HTMLButtonElement>(c)!.disabled = !has;
-    s.el.querySelector('.lplay')!.textContent = s.playing && has ? '■ 멈춤' : '▶ 재생';
-    rec.textContent = s.phase !== 'idle' ? '■ 취소' : has ? '● 덧입히기' : '● 녹음';
+    s.el.querySelector('.lplay')!.textContent = s.playing && has ? $t`■ 멈춤` : $t`▶ 재생`;
+    rec.textContent = s.phase !== 'idle' ? $t`■ 취소` : has ? $t`● 덧입히기` : $t`● 녹음`;
     if (s.phase === 'idle') {
-      st.textContent = has ? `${s.len()}마디 · ${s.layers.length}층${s.playing ? '' : ' · 멈춤'}` : '비어 있음';
+      st.textContent = has ? $t`${s.len()}마디 · ${s.layers.length}층${s.playing ? '' : $t` · 멈춤`}` : $t`비어 있음`;
       if (!s.playing || !has) (s.el.querySelector('.lprog i') as HTMLElement).style.width = '0%';
     }
   }
@@ -711,7 +712,7 @@ registerProcessor('nc-cap',C)`;
       el.querySelector('.sren')!.addEventListener('click', () => {
         const sc = this.scenes[i];
         if (!sc) return;
-        const name = prompt('장면 이름 (예: 인트로, 빌드업, 드롭, 브레이크)', sc.name);
+        const name = prompt($t`장면 이름 (예: 인트로, 빌드업, 드롭, 브레이크)`, sc.name);
         if (name && name.trim()) { sc.name = name.trim().slice(0, 24); this.renderScenes(); this.onScenes?.(); }
       });
     });
@@ -724,11 +725,11 @@ registerProcessor('nc-cap',C)`;
   }
   private saveScene(i: number) {
     const old = this.scenes[i];
-    this.scenes[i] = { name: old?.name ?? `장면 ${i + 1}`, a: this.host.text(0), b: this.host.text(1) };
+    this.scenes[i] = { name: old?.name ?? $t`장면 ${i + 1}`, a: this.host.text(0), b: this.host.text(1) };
     this.activeScene = i;
     this.renderScenes();
     this.onScenes?.();
-    this.say('#scene-msg', `지금 두 덱의 코드를 장면 ${i + 1}에 저장했어요. 공연 중에 이 장면을 누르면 두 덱이 함께 이 상태로 바뀌어요.`);
+    this.say('#scene-msg', $t`지금 두 덱의 코드를 장면 ${i + 1}에 저장했어요. 공연 중에 이 장면을 누르면 두 덱이 함께 이 상태로 바뀌어요.`);
   }
   launchScene(i: number) {
     const sc = this.scenes[i];
@@ -739,7 +740,7 @@ registerProcessor('nc-cap',C)`;
     this.queuedScene = this.e?.running ? i : -1;
     if (!this.e?.running) this.activeScene = i;
     this.renderScenes();
-    this.say('#scene-msg', ok ? `'${sc.name}' 장면으로 ${this.e?.running ? '적용 시점(맨 위에서 정한 마디 경계)에 바뀌어요' : '바꿨어요'}.` : `'${sc.name}' 장면의 코드에 오류가 있어요.`);
+    this.say('#scene-msg', ok ? $t`'${sc.name}' 장면으로 ${this.e?.running ? $t`적용 시점(맨 위에서 정한 마디 경계)에 바뀌어요` : $t`바꿨어요`}.` : $t`'${sc.name}' 장면의 코드에 오류가 있어요.`);
   }
   private renderScenes() {
     this.q('#scenes').querySelectorAll<HTMLElement>('.scene').forEach((el, i) => {
@@ -747,7 +748,7 @@ registerProcessor('nc-cap',C)`;
       el.classList.toggle('filled', !!sc);
       el.classList.toggle('active', i === this.activeScene);
       el.classList.toggle('queued', i === this.queuedScene);
-      el.querySelector('.sname')!.textContent = sc ? sc.name : '빈 장면 · 눌러서 저장';
+      el.querySelector('.sname')!.textContent = sc ? sc.name : $t`빈 장면 · 눌러서 저장`;
     });
   }
 }

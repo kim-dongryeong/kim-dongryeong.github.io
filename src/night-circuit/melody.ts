@@ -18,19 +18,19 @@ const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
 /** index and text of the line that defines a track, or null */
 export function findLine(src: string, tr: string): { index: number; line: string } | null {
   const lines = src.split('\n');
-  const re = new RegExp(`^\\s*${tr}\\s*:`);
+  const re = new RegExp(`^\\s*${tr}(?![\\w.])`, 'i');
   const index = lines.findIndex((l) => re.test(l));
   return index < 0 ? null : { index, line: lines[index] };
 }
 
 /** true when the pluck line is an automatic arpeggio rather than written notes */
 export function isArp(line: string): boolean {
-  return /^\s*pluck\s*:\s*arp\b/.test(line);
+  return /^\s*pluck\s*:?\s*arp\b/i.test(line);
 }
 
 /** read a bass / pluck line into notes on a 16-steps-per-bar grid */
 export function lineToRoll(prog: Program, tr: MelodyTrack, line: string): RollData {
-  const body = line.replace(/\/\/.*$/, '').replace(/^[^:]*:/, '');
+  const body = line.replace(/\/\/.*$/, '').replace(/^\s*\w+\s*:?/, '');
   const bars = body.split('|').map((b) => b.trim().split(/\s+/).filter(Boolean)).filter((b) => b.length);
   const notes: Note[] = [];
   let last: Note | null = null;
@@ -85,7 +85,7 @@ export function setTrackLine(src: string, tr: MelodyTrack, body: string): string
   const lines = src.split('\n');
   const found = findLine(src, tr);
   if (found) {
-    const prefix = /^(\s*\w+\s*:\s*)/.exec(found.line)![1];
+    const prefix = /^(\s*\w+\s*:?\s*)/.exec(found.line)![1];
     lines[found.index] = prefix + body;
   } else {
     let at = -1;

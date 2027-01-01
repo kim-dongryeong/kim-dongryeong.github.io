@@ -2,6 +2,7 @@
 // Like the piano roll it keeps no state of its own: every change is written into the deck's code as a
 // `track.param value` line (for example `pad.cutoff 0.62`) and applied, so the code stays the single score.
 
+import { t as $t } from './i18n';
 import { parse, TRACKS, TRACK_KO, type TrackName, type Params } from './lang';
 
 export interface TextureHost {
@@ -11,24 +12,24 @@ export interface TextureHost {
 
 type NumParam = 'cutoff' | 'decay' | 'reverb' | 'delay' | 'gain' | 'pan';
 const SLIDERS: { key: NumParam; label: string; hint: string; min: number; max: number }[] = [
-  { key: 'cutoff', label: '밝기', hint: '필터를 열면 고음이 살아나 밝고 날카롭게, 닫으면 어둡고 둥글게', min: 0, max: 1 },
-  { key: 'decay', label: '울림 길이', hint: '소리가 사라지기까지 걸리는 시간', min: 0, max: 1 },
-  { key: 'reverb', label: '공간감', hint: '큰 방에서 울리는 잔향의 양', min: 0, max: 1 },
-  { key: 'delay', label: '메아리', hint: '박자에 맞춰 되풀이되는 메아리의 양', min: 0, max: 1 },
-  { key: 'gain', label: '볼륨', hint: '이 트랙의 소리 크기', min: 0, max: 1.5 },
-  { key: 'pan', label: '좌우', hint: '왼쪽(-1) ↔ 가운데(0) ↔ 오른쪽(1)', min: -1, max: 1 },
+  { key: 'cutoff', label: $t`밝기`, hint: $t`필터를 열면 고음이 살아나 밝고 날카롭게, 닫으면 어둡고 둥글게`, min: 0, max: 1 },
+  { key: 'decay', label: $t`울림 길이`, hint: $t`소리가 사라지기까지 걸리는 시간`, min: 0, max: 1 },
+  { key: 'reverb', label: $t`공간감`, hint: $t`큰 방에서 울리는 잔향의 양`, min: 0, max: 1 },
+  { key: 'delay', label: $t`메아리`, hint: $t`박자에 맞춰 되풀이되는 메아리의 양`, min: 0, max: 1 },
+  { key: 'gain', label: $t`볼륨`, hint: $t`이 트랙의 소리 크기`, min: 0, max: 1.5 },
+  { key: 'pan', label: $t`좌우`, hint: $t`왼쪽(-1) ↔ 가운데(0) ↔ 오른쪽(1)`, min: -1, max: 1 },
 ];
 const WAVES: Partial<Record<TrackName, { id: string; label: string }[]>> = {
-  pad: [{ id: 'saw', label: '톱니파 — 따뜻하고 두꺼운 신스' }, { id: 'fm', label: 'FM — 유리처럼 맑은 전자 피아노' }],
-  pluck: [{ id: 'string', label: '현 — 기타처럼 튕기는 소리' }, { id: 'bell', label: '종 — 맑게 울리는 금속 소리' }],
+  pad: [{ id: 'saw', label: $t`톱니파 — 따뜻하고 두꺼운 신스` }, { id: 'fm', label: $t`FM — 유리처럼 맑은 전자 피아노` }],
+  pluck: [{ id: 'string', label: $t`현 — 기타처럼 튕기는 소리` }, { id: 'bell', label: $t`종 — 맑게 울리는 금속 소리` }],
 };
 // quick looks: several parameters at once
 const LOOKS: { id: string; label: string; set: Partial<Record<NumParam, number>> }[] = [
-  { id: 'warm', label: '따뜻하게', set: { cutoff: 0.3, decay: 0.55, reverb: 0.35 } },
-  { id: 'bright', label: '밝게', set: { cutoff: 0.8, decay: 0.4 } },
-  { id: 'far', label: '멀리서', set: { cutoff: 0.35, reverb: 0.85, delay: 0.45 } },
-  { id: 'dry', label: '바짝 마르게', set: { reverb: 0.02, delay: 0, decay: 0.2 } },
-  { id: 'long', label: '길게 퍼지게', set: { decay: 0.9, reverb: 0.6 } },
+  { id: 'warm', label: $t`따뜻하게`, set: { cutoff: 0.3, decay: 0.55, reverb: 0.35 } },
+  { id: 'bright', label: $t`밝게`, set: { cutoff: 0.8, decay: 0.4 } },
+  { id: 'far', label: $t`멀리서`, set: { cutoff: 0.35, reverb: 0.85, delay: 0.45 } },
+  { id: 'dry', label: $t`바짝 마르게`, set: { reverb: 0.02, delay: 0, decay: 0.2 } },
+  { id: 'long', label: $t`길게 퍼지게`, set: { decay: 0.9, reverb: 0.6 } },
 ];
 
 export class TexturePanel {
@@ -67,7 +68,7 @@ export class TexturePanel {
     this.msg = root.querySelector('.tmsg')!;
 
     const looks = root.querySelector('.tlooks')!;
-    looks.innerHTML = LOOKS.map((l) => `<button type="button" data-look="${l.id}">${l.label}</button>`).join('') + '<button type="button" data-look="reset" class="treset">기본값으로</button>';
+    looks.innerHTML = LOOKS.map((l) => `<button type="button" data-look="${l.id}">${l.label}</button>`).join('') + $t`<button type="button" data-look="reset" class="treset">기본값으로</button>`;
     looks.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-look]');
       if (!b) return;
@@ -80,7 +81,7 @@ export class TexturePanel {
   /** read the current values of the chosen deck and track from its code */
   sync() {
     const r = parse(this.host.getText(this.deck));
-    if (!r.program) { this.say('코드에 오류가 있어서 지금 값을 읽을 수 없어요. 위 편집기의 빨간 줄을 먼저 고쳐 주세요.', true); return; }
+    if (!r.program) { this.say($t`코드에 오류가 있어서 지금 값을 읽을 수 없어요. 위 편집기의 빨간 줄을 먼저 고쳐 주세요.`, true); return; }
     const p: Params = r.program.params[this.track];
     for (const s of SLIDERS) {
       const v = p[s.key];
@@ -94,7 +95,7 @@ export class TexturePanel {
       this.waveSel.value = p.wave || waves[0].id;
     }
     const used = r.program.tracks[this.track];
-    this.say(used ? `덱 ${'AB'[this.deck]}의 ${TRACK_KO[this.track]} 음색이에요. 바꾸면 바로 들리고, 코드에도 '${this.track}.설정 값' 줄로 써져요.` : `덱 ${'AB'[this.deck]}에는 지금 ${TRACK_KO[this.track]} 줄이 없어서, 바꿔도 소리는 나지 않아요.`);
+    this.say(used ? $t`덱 ${'AB'[this.deck]}의 ${TRACK_KO[this.track]} 음색이에요. 바꾸면 바로 들리고, 코드에도 '${this.track}.설정 값' 줄로 써져요.` : $t`덱 ${'AB'[this.deck]}에는 지금 ${TRACK_KO[this.track]} 줄이 없어서, 바꿔도 소리는 나지 않아요.`);
   }
 
   private say(t: string, err = false) {
@@ -117,7 +118,7 @@ export class TexturePanel {
     src = src.replace(re, '');
     this.host.setText(this.deck, src);
     this.sync();
-    this.say(`${TRACK_KO[this.track]}의 음색 줄을 지워서 기본값으로 돌렸어요.`);
+    this.say($t`${TRACK_KO[this.track]}의 음색 줄을 지워서 기본값으로 돌렸어요.`);
   }
 }
 

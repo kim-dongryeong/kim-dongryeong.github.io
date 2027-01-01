@@ -4,6 +4,8 @@
 //   3. share link — the whole set compressed (deflate) into the part of the URL after '#', which browsers never send to a server
 //   4. file       — export / import a plain .txt file that is also readable as code
 
+import { t as $t } from './i18n';
+
 export interface SetState { v: 1; a: string; b: string; tempo: number; xf: number; name?: string; at?: number; scenes?: ({ name: string; a: string; b: string } | null)[] }
 
 const AUTO = 'nc-autosave-v1';
@@ -34,21 +36,21 @@ const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replac
 const unb64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Blob([bytes]).stream().pipeThrough(stream);
+  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream);
   return new Uint8Array(await new Response(out).arrayBuffer());
 }
 
-export async function toLink(s: SetState): Promise<string> {
+export async function toLink(s: SetState, path = location.pathname): Promise<string> {
   const raw = new TextEncoder().encode(JSON.stringify({ ...s, name: undefined, at: undefined }));
   const packed = 'CompressionStream' in window ? 'z' + b64url(await pipe(raw, new CompressionStream('deflate-raw'))) : 'j' + b64url(raw);
-  return `${location.origin}${location.pathname}#set=${packed}`;
+  return `${location.origin}${path}#set=${packed}`;
 }
 
 export async function fromHash(hash: string): Promise<SetState | null> {
   const m = /[#&]set=([zj])([A-Za-z0-9_-]+)/.exec(hash);
   if (!m) return null;
   try {
-    let bytes = unb64url(m[2]);
+    let bytes: Uint8Array = unb64url(m[2]);
     if (m[1] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
     const v = JSON.parse(new TextDecoder().decode(bytes));
     return v && v.v === 1 && typeof v.a === 'string' && typeof v.b === 'string' ? v : null;
@@ -60,7 +62,7 @@ const SEP_A = '// ===== DECK A =====';
 const SEP_B = '// ===== DECK B =====';
 
 export function toFile(s: SetState): string {
-  return `// 밤의 회로 (Night Circuit) 세트 파일 · tempo ${s.tempo} · crossfader ${s.xf.toFixed(2)}\n${SEP_A}\n${s.a.trimEnd()}\n${SEP_B}\n${s.b.trimEnd()}\n`;
+  return $t`// 밤의 회로 (Night Circuit) 세트 파일 · tempo ${s.tempo} · crossfader ${s.xf.toFixed(2)}\n${SEP_A}\n${s.a.trimEnd()}\n${SEP_B}\n${s.b.trimEnd()}\n`;
 }
 
 export function fromFile(text: string): SetState | null {

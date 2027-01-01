@@ -13,10 +13,12 @@
 // The parser returns a Program plus a token list used for syntax colouring and step highlighting,
 // and errors with line / column so the editor can point at the exact word.
 
+import { t as $t } from './i18n';
+
 export const TRACKS = ['kick', 'snare', 'clap', 'hat', 'bass', 'pad', 'pluck', 'air', 's1', 's2'] as const;
 export type TrackName = (typeof TRACKS)[number];
 export const TRACK_KO: Record<TrackName, string> = {
-  kick: '킥', snare: '스네어', clap: '클랩', hat: '하이햇', bass: '베이스', pad: '패드', pluck: '플럭', air: '공기', s1: '샘플 1', s2: '샘플 2',
+  kick: $t`킥`, snare: $t`스네어`, clap: $t`클랩`, hat: $t`하이햇`, bass: $t`베이스`, pad: $t`패드`, pluck: $t`플럭`, air: $t`공기`, s1: $t`샘플 1`, s2: $t`샘플 2`,
 };
 
 export const SCALES: Record<string, number[]> = {
@@ -166,7 +168,7 @@ export function parse(src: string): ParseResult {
     const hm = /^([A-Za-z][A-Za-z0-9]*)(?:\.([A-Za-z]*))?(:?)(.*)$/.exec(h.t);
     if (!hm) {
       all.push(...words);
-      err(h, `'${h.t}' — 줄은 트랙 이름(kick, bass …)이나 tempo · scale · swing · vinyl 로 시작해야 합니다.`);
+      err(h, $t`'${h.t}' — 줄은 트랙 이름(kick, bass …)이나 tempo · scale · swing · vinyl 로 시작해야 합니다.`);
       flush();
       continue;
     }
@@ -180,14 +182,14 @@ export function parse(src: string): ParseResult {
     all.push(head, ...args);
 
     const num = (w: W | undefined, lo: number, hi: number, what: string): number | null => {
-      if (!w) { err(head, `${what} 값이 필요합니다 (${lo}–${hi}).`); return null; }
+      if (!w) { err(head, $t`${what} 값이 필요합니다 (${lo}–${hi}).`); return null; }
       const v = Number(w.t);
-      if (!/^-?\d*\.?\d+$/.test(w.t) || !Number.isFinite(v)) { err(w, `'${w.t}' 은(는) 숫자가 아닙니다. ${what} 값은 ${lo}–${hi} 사이 숫자로 쓰세요.`); return null; }
-      if (v < lo || v > hi) { err(w, `${what} 값 ${w.t} 은(는) 범위를 벗어났습니다. ${lo}–${hi} 사이로 쓰세요.`); return null; }
+      if (!/^-?\d*\.?\d+$/.test(w.t) || !Number.isFinite(v)) { err(w, $t`'${w.t}' 은(는) 숫자가 아닙니다. ${what} 값은 ${lo}–${hi} 사이 숫자로 쓰세요.`); return null; }
+      if (v < lo || v > hi) { err(w, $t`${what} 값 ${w.t} 은(는) 범위를 벗어났습니다. ${lo}–${hi} 사이로 쓰세요.`); return null; }
       w.cls = 'num';
       return v;
     };
-    const extra = (from: number) => { for (let i = from; i < args.length; i++) err(args[i], `'${args[i].t}' — 이 줄에서는 필요 없는 값입니다.`); };
+    const extra = (from: number) => { for (let i = from; i < args.length; i++) err(args[i], $t`'${args[i].t}' — 이 줄에서는 필요 없는 값입니다.`); };
 
     // ---------- global settings ----------
     if (GLOBALS.includes(name) && param === undefined) {
@@ -198,18 +200,18 @@ export function parse(src: string): ParseResult {
       else {
         const r = args[0], md = args[1];
         const rm = r ? /^([a-gA-G])(#|b)?$/.exec(r.t) : null;
-        if (!r) err(head, "scale 뒤에 으뜸음과 음계를 쓰세요. 예: 'scale a minor'");
-        else if (!rm) err(r, `'${r.t}' 은(는) 으뜸음이 아닙니다. c, eb, f# 처럼 쓰세요.`);
+        if (!r) err(head, $t`scale 뒤에 으뜸음과 음계를 쓰세요. 예: 'scale a minor'`);
+        else if (!rm) err(r, $t`'${r.t}' 은(는) 으뜸음이 아닙니다. c, eb, f# 처럼 쓰세요.`);
         else {
           r.cls = 'kw';
           prog.root = (PC[rm[1].toLowerCase()] + (rm[2] === '#' ? 1 : rm[2] === 'b' ? -1 : 0) + 12) % 12;
         }
-        if (r && !md) err(r, `음계 이름이 빠졌습니다. ${Object.keys(SCALES).join(', ')} 중 하나를 쓰세요.`);
+        if (r && !md) err(r, $t`음계 이름이 빠졌습니다. ${Object.keys(SCALES).join(', ')} 중 하나를 쓰세요.`);
         else if (md) {
           const sc = SCALES[md.t.toLowerCase()];
           if (!sc) {
             const s = closest(md.t.toLowerCase(), Object.keys(SCALES));
-            err(md, `'${md.t}' 은(는) 모르는 음계입니다.${s ? ` '${s}' 를 뜻했나요?` : ''} 가능: ${Object.keys(SCALES).join(', ')}`);
+            err(md, $t`'${md.t}' 은(는) 모르는 음계입니다.${s ? $t` '${s}' 를 뜻했나요?` : ''} 가능: ${Object.keys(SCALES).join(', ')}`);
           } else { md.cls = 'kw'; prog.scale = sc; prog.scaleName = `${r!.t.toLowerCase()} ${md.t.toLowerCase()}`; }
         }
         extra(2);
@@ -220,7 +222,7 @@ export function parse(src: string): ParseResult {
 
     if (!(TRACKS as readonly string[]).includes(name)) {
       const s = closest(name, [...TRACKS, ...GLOBALS]);
-      err(head, `'${name}' 은(는) 모르는 트랙입니다.${s ? ` '${s}' 를 뜻했나요?` : ''} 트랙: ${TRACKS.join(', ')}`);
+      err(head, $t`'${name}' 은(는) 모르는 트랙입니다.${s ? $t` '${s}' 를 뜻했나요?` : ''} 트랙: ${TRACKS.join(', ')}`);
       flush();
       continue;
     }
@@ -231,26 +233,26 @@ export function parse(src: string): ParseResult {
       head.cls = 'pm';
       if (!PARAM_NAMES.includes(param)) {
         const s = closest(param, PARAM_NAMES);
-        err(head, `'${param}' 은(는) 모르는 설정입니다.${s ? ` '${s}' 를 뜻했나요?` : ''} 가능: ${PARAM_NAMES.join(', ')}`);
+        err(head, $t`'${param}' 은(는) 모르는 설정입니다.${s ? $t` '${s}' 를 뜻했나요?` : ''} 가능: ${PARAM_NAMES.join(', ')}`);
       } else if (param === 'wave') {
         const opts = WAVES[tr];
         const w = args[0];
-        if (!opts) err(head, `${tr} 트랙에는 wave 설정이 없습니다 (pad, pluck 만 가능).`);
-        else if (!w || !opts.includes(w.t.toLowerCase())) err(w ?? head, `${tr}.wave 는 ${opts.join(' 또는 ')} 중 하나입니다.`);
+        if (!opts) err(head, $t`${tr} 트랙에는 wave 설정이 없습니다 (pad, pluck 만 가능).`);
+        else if (!w || !opts.includes(w.t.toLowerCase())) err(w ?? head, $t`${tr}.wave 는 ${opts.join($t` 또는 `)} 중 하나입니다.`);
         else { w.cls = 'kw'; params[tr].wave = w.t.toLowerCase(); }
         extra(1);
       } else if (VARIATION.includes(param) && !['kick', 'snare', 'clap', 'hat', 'bass', 'pluck', 's1', 's2'].includes(tr)) {
-        err(head, `${tr} 트랙에는 ${param} 변화 규칙을 쓸 수 없습니다. 칸(스텝)으로 쓰는 트랙(kick, snare, clap, hat, bass, pluck, s1, s2)에만 됩니다.`);
+        err(head, $t`${tr} 트랙에는 ${param} 변화 규칙을 쓸 수 없습니다. 칸(스텝)으로 쓰는 트랙(kick, snare, clap, hat, bass, pluck, s1, s2)에만 됩니다.`);
         extra(0);
       } else if ((param === 'fill') && (tr === 'bass' || tr === 'pluck')) {
-        err(head, 'fill(마디 끝 채우기)은 드럼과 샘플 트랙에만 됩니다. bass · pluck 에는 vary 나 rev 를 써 보세요.');
+        err(head, $t`fill(마디 끝 채우기)은 드럼과 샘플 트랙에만 됩니다. bass · pluck 에는 vary 나 rev 를 써 보세요.`);
         extra(0);
       } else if (param === 'poly' && args[0] && /^(on|off)$/i.test(args[0].t)) {
         args[0].cls = 'kw'; params[tr].poly = args[0].t.toLowerCase() === 'on' ? 1 : 0;
         extra(1);
       } else {
         const [lo, hi] = RANGE[param];
-        if ((param === 'fill' || param === 'rev') && args[0] && !/^\d+$/.test(args[0].t)) { err(args[0], `${tr}.${param} 는 몇 마디마다인지 정수로 쓰세요. 예: ${tr}.${param} 4`); extra(1); flush(); continue; }
+        if ((param === 'fill' || param === 'rev') && args[0] && !/^\d+$/.test(args[0].t)) { err(args[0], $t`${tr}.${param} 는 몇 마디마다인지 정수로 쓰세요. 예: ${tr}.${param} 4`); extra(1); flush(); continue; }
         const v = num(args[0], lo, hi, `${tr}.${param}`);
         if (v !== null) (params[tr] as unknown as Record<string, number>)[param] = v;
         extra(1);
@@ -261,9 +263,9 @@ export function parse(src: string): ParseResult {
 
     // ---------- track: pattern ----------
     head.cls = 'tr';
-    if (defined.has(tr)) err(head, `${tr} 트랙은 ${defined.get(tr)! + 1}번째 줄에서 이미 정의했습니다. 한 트랙은 한 줄에만 쓰세요.`);
+    if (defined.has(tr)) err(head, $t`${tr} 트랙은 ${defined.get(tr)! + 1}번째 줄에서 이미 정의했습니다. 한 트랙은 한 줄에만 쓰세요.`);
     defined.set(tr, li);
-    if (!args.length) { err(head, `${tr}: 뒤에 패턴이 비어 있습니다.`); flush(); continue; }
+    if (!args.length) { err(head, $t`${tr}: 뒤에 패턴이 비어 있습니다.`); flush(); continue; }
 
     if (tr === 'kick' || tr === 'snare' || tr === 'clap' || tr === 'hat' || tr === 's1' || tr === 's2') {
       const bars = parseSteps(args, `${li}:`, 'drum', err);
@@ -281,10 +283,10 @@ export function parse(src: string): ParseResult {
         if (ARP_MODES.includes(lw)) { w.cls = 'kw'; mode = lw as typeof mode; }
         else if (/^\d+$/.test(w.t)) {
           const v = Number(w.t);
-          if (v < 1 || v > 32) err(w, `arp 속도 ${w.t} 은(는) 1–32 사이여야 합니다 (한 마디에 몇 음을 칠지).`);
+          if (v < 1 || v > 32) err(w, $t`arp 속도 ${w.t} 은(는) 1–32 사이여야 합니다 (한 마디에 몇 음을 칠지).`);
           else { w.cls = 'num'; rate = v; }
         } else if (/^x[1-4]$/.test(lw)) { w.cls = 'num'; octaves = Number(lw.slice(1)); }
-        else err(w, `'${w.t}' — arp 뒤에는 방향(up, down, updown, random), 속도(예: 16), 옥타브 수(x2)만 올 수 있습니다.`);
+        else err(w, $t`'${w.t}' — arp 뒤에는 방향(up, down, updown, random), 속도(예: 16), 옥타브 수(x2)만 올 수 있습니다.`);
       }
       prog.tracks.pluck = { type: 'arp', line: li, mode, rate, octaves, id: a.id };
     } else if (tr === 'pad') {
@@ -298,7 +300,7 @@ export function parse(src: string): ParseResult {
         if (w.t === 'every') {
           w.cls = 'kw';
           const n = args[i + 1];
-          if (!n || !/^\d+$/.test(n.t) || Number(n.t) < 1 || Number(n.t) > 16) err(n ?? w, "'every' 뒤에는 화음 하나가 이어질 마디 수(1–16)를 쓰세요.");
+          if (!n || !/^\d+$/.test(n.t) || Number(n.t) < 1 || Number(n.t) > 16) err(n ?? w, $t`'every' 뒤에는 화음 하나가 이어질 마디 수(1–16)를 쓰세요.`);
           else { n.cls = 'num'; every = Number(n.t); }
           i++;
           continue;
@@ -306,7 +308,7 @@ export function parse(src: string): ParseResult {
         if (w.t === 'hits') {
           w.cls = 'kw';
           const hw = args.slice(i + 1);
-          if (!hw.length) err(w, "'hits' 뒤에 화음을 칠 리듬(예: . . x . . x . .)을 쓰세요.");
+          if (!hw.length) err(w, $t`'hits' 뒤에 화음을 칠 리듬(예: . . x . . x . .)을 쓰세요.`);
           else hits = parseSteps(hw, `${li}:h`, 'drum', err);
           break;
         }
@@ -314,11 +316,11 @@ export function parse(src: string): ParseResult {
         w.id = id;
         if (w.t === '.') { w.cls = 'rest'; chords.push({ deg: 0, seventh: false, rest: true, id }); continue; }
         const m = /^(vii|vi|iv|v|iii|ii|i)(7)?$/i.exec(w.t);
-        if (!m) { err(w, `'${w.t}' 은(는) 화음이 아닙니다. 음계 안의 로마 숫자 i–vii 를 쓰고, 7 을 붙이면 7화음입니다 (예: i7 VI7 iv7). 쉬려면 '.'`); continue; }
+        if (!m) { err(w, $t`'${w.t}' 은(는) 화음이 아닙니다. 음계 안의 로마 숫자 i–vii 를 쓰고, 7 을 붙이면 7화음입니다 (예: i7 VI7 iv7). 쉬려면 '.'`); continue; }
         w.cls = 'chord';
         chords.push({ deg: ROMAN.indexOf(m[1].toLowerCase()), seventh: !!m[2], rest: false, id });
       }
-      if (!chords.length) err(head, '화음이 하나도 없습니다. 예: pad: chords i iv v i');
+      if (!chords.length) err(head, $t`화음이 하나도 없습니다. 예: pad: chords i iv v i`);
       prog.tracks.pad = { type: 'chords', line: li, chords, every, hits };
     } else {
       const w = args[0];
@@ -326,7 +328,7 @@ export function parse(src: string): ParseResult {
       let density = 0;
       if (lw === 'on') { w.cls = 'kw'; density = 0.6; }
       else if (lw === 'off') { w.cls = 'kw'; density = 0; }
-      else { const v = num(w, 0, 1, 'air 밀도'); if (v !== null) density = v; }
+      else { const v = num(w, 0, 1, $t`air 밀도`); if (v !== null) density = v; }
       extra(1);
       prog.tracks.air = { type: 'air', line: li, density };
     }
@@ -352,7 +354,7 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: 
     const m = /^(.+?)\((\d+),(\d+)(?:,(-?\d+))?\)([?!]*)$/.exec(w.t);
     if (!m) { ws.push(w); continue; }
     const k = Number(m[2]), n = Number(m[3]), r = Number(m[4] ?? 0);
-    if (n < 1 || n > 64 || k > n) { err(w, `'${w.t}' — 유클리드 리듬은 (칠 횟수, 칸 수[, 돌리기]) 형식이고, 칠 횟수는 칸 수보다 클 수 없습니다 (칸은 64개까지). 예: x(3,8)`); continue; }
+    if (n < 1 || n > 64 || k > n) { err(w, $t`'${w.t}' — 유클리드 리듬은 (칠 횟수, 칸 수[, 돌리기]) 형식이고, 칠 횟수는 칸 수보다 클 수 없습니다 (칸은 64개까지). 예: x(3,8)`); continue; }
     const ghosts = euclid(k, n, r).map((hit) => ({ t: hit ? m[1] + m[5] : '.', c: w.c } as W));
     ghostsOf.set(w, ghosts);
     ws.push(...ghosts);
@@ -371,8 +373,8 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: 
   let lastN = 16;
   let prevBad = false;
   groups.forEach((g, gi) => {
-    if (!g.length) { err(null, `${gi + 1}번째 마디가 비어 있습니다 ('|' 사이에 스텝이 없음).`); return; }
-    if (g.length > 64) err(g[64], '한 마디에는 스텝을 64개까지 쓸 수 있습니다.');
+    if (!g.length) { err(null, $t`${gi + 1}번째 마디가 비어 있습니다 ('|' 사이에 스텝이 없음).`); return; }
+    if (g.length > 64) err(g[64], $t`한 마디에는 스텝을 64개까지 쓸 수 있습니다.`);
     const bar: Bar = { n: g.length, events: [], ids: [] };
     g.forEach((w, i) => {
       const id = `${idPrefix}${k++}`;
@@ -383,7 +385,7 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: 
         w.cls = 'tie';
         // one step of this bar, measured in steps of the bar the note started in
         if (last) last.len += lastN / bar.n;
-        else if (!prevBad) err(w, k === 1 ? "'~'(앞 음 늘이기)가 줄 맨 앞에 있어 이어 붙일 음이 없습니다. 음 바로 뒤에 쓰세요." : "'~'(앞 음 늘이기) 앞에 이어 붙일 음이 없습니다. 바로 앞이 쉼표(.)입니다. 음 바로 뒤에 쓰세요.");
+        else if (!prevBad) err(w, k === 1 ? $t`'~'(앞 음 늘이기)가 줄 맨 앞에 있어 이어 붙일 음이 없습니다. 음 바로 뒤에 쓰세요.` : $t`'~'(앞 음 늘이기) 앞에 이어 붙일 음이 없습니다. 바로 앞이 쉼표(.)입니다. 음 바로 뒤에 쓰세요.`);
         return;
       }
       let t = w.t, prob = 1, acc = false;
@@ -397,13 +399,13 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note', err: (w: 
           const big = acc || t === 'X' || t === 'O';
           ev = { i, len: 1, vel: big ? 1 : 0.72, prob, open: t === 'o' || t === 'O' };
           w.cls = big ? 'acc' : 'hit';
-        } else err(w, `'${w.t}' 은(는) 드럼 스텝이 아닙니다. x(치기) X(세게) o(열린 소리) .(쉼) ~(늘이기), 뒤에 ? 를 붙이면 50% 확률입니다.`);
+        } else err(w, $t`'${w.t}' 은(는) 드럼 스텝이 아닙니다. x(치기) X(세게) o(열린 소리) .(쉼) ~(늘이기), 뒤에 ? 를 붙이면 50% 확률입니다.`);
       } else {
         const pitch = parsePitch(t);
         if (pitch) {
           ev = { i, len: 1, vel: acc || t === 'X' ? 1 : 0.78, prob, open: false, pitch };
           w.cls = pitch.midi !== undefined ? 'note' : 'deg';
-        } else err(w, `'${w.t}' 은(는) 음이 아닙니다. 음계 번호(1–7, '5-' 는 한 옥타브 아래, '3+' 는 위), 음이름(c2, eb3, f#1), x(으뜸음) 중 하나를 쓰세요.`);
+        } else err(w, $t`'${w.t}' 은(는) 음이 아닙니다. 음계 번호(1–7, '5-' 는 한 옥타브 아래, '3+' 는 위), 음이름(c2, eb3, f#1), x(으뜸음) 중 하나를 쓰세요.`);
       }
       prevBad = !ev;
       if (ev) { bar.events.push(ev); last = ev; lastN = bar.n; } else last = null;

@@ -1,0 +1,49 @@
+---
+// A small player for other people's pages: <iframe src=".../night-circuit/embed/#set=…">. The song travels in the part after '#'.
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Night Circuit player</title><meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL('/night-circuit/', Astro.site)} />
+  </head>
+  <body>
+    <canvas id="ring" aria-hidden="true"></canvas>
+    <div class="bar"><button type="button" id="play"></button><a id="open" target="_blank" rel="noopener"></a></div>
+    <style is:global>
+      @font-face { font-family: 'NC Display'; src: url('/night-circuit/fonts/display.woff2') format('woff2'); font-display: swap; }
+      * { box-sizing: border-box; } html, body { margin: 0; height: 100%; } body { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; padding: 12px; background: linear-gradient(#232f92, #0e1438); color: #f5f2ff; font: 600 15px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+      canvas { width: 100%; height: 100%; min-height: 0; display: block; } .bar { display: flex; justify-content: center; gap: 8px; }
+      button, a { height: 42px; padding: 0 20px; border: 0; border-radius: 99px; font: inherit; font-weight: 700; display: grid; place-items: center; text-decoration: none; cursor: pointer; background: #ffb347; color: #151036; } a { background: #33409a; color: #fff; } :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    </style>
+    <script>
+      import { Engine } from '../../../night-circuit/engine';
+      import { parse, type Program } from '../../../night-circuit/lang';
+      import { Ring, mountRing } from '../../../night-circuit/ring';
+      import { PRESETS } from '../../../night-circuit/presets';
+      import { fromHash } from '../../../night-circuit/save';
+      const ko = /^ko/i.test(navigator.language), btn = document.getElementById('play')!, open = document.getElementById('open') as HTMLAnchorElement;
+      const shared = await fromHash(location.hash), d = PRESETS[0].code;
+      const progs = [shared?.a ?? d, shared?.b ?? d].map((s) => parse(s).program ?? null) as (Program | null)[];
+      const xf = shared?.xf ?? 0, heard = xf < 0.5 ? 0 : 1, prog = progs[heard];
+      const ring = new Ring(); ring.accent = heard ? '#62b6ff' : '#ffb347'; ring.prog = prog;
+      const view = mountRing(document.getElementById('ring') as HTMLCanvasElement, ring);
+      open.textContent = ko ? '이 곡 바꿔 보기' : 'Remix this song'; open.href = '/night-circuit/studio/' + location.hash;
+      let ctx: AudioContext | null = null, e: Engine | null = null;
+      const paint = () => { btn.textContent = e?.running ? (ko ? '멈추기' : 'Stop') : ko ? '재생' : 'Play'; };
+      btn.addEventListener('click', async () => {
+        if (!e || !ctx) { ctx = new AudioContext(); e = new Engine(ctx); progs.forEach((p, i) => { if (p) e!.setProgram(i, p); }); e.setTempo(shared?.tempo ?? prog?.tempo ?? 120); e.setXf(xf); setInterval(() => { if (e!.running) e!.schedule(ctx!.currentTime + (document.hidden ? 1.5 : 0.12)); }, 25); }
+        await ctx.resume();
+        if (e.running) { e.stop(); ring.pos = -1; } else { e.start(); e.schedule(ctx.currentTime + 0.12); }
+        paint();
+      });
+      const frame = (t: number) => {
+        requestAnimationFrame(frame);
+        if (e?.running && ctx) { const now = ctx.currentTime - (ctx.outputLatency || 0); ring.pos = Math.max(0, e.stepAt(now)); e.events = e.events.filter((v) => { if (v.time > now) return true; const h = v as { kind: string; deck?: number; track?: never }; if (h.kind === 'hit' && h.deck === heard && h.track) ring.flash(h.track); return false; }); }
+        view.draw(t);
+      };
+      paint(); requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,316 @@
+---
+// The instrument itself. Text is written in Korean and translated in the browser (i18n.ts) when English is chosen.
+import './studio.css';
+const bands = [{ b: 2, name: 'HI', ko: '고음' }, { b: 1, name: 'MID', ko: '중음' }, { b: 0, name: 'LOW', ko: '저음' }];
+const tabs = [
+  ['live', '패드로 치기'], ['looper', '소리 녹음해 쌓기'], ['scenes', '장면'], ['dj', 'DJ 믹서'], ['roll', '멜로디 그리기'],
+  ['texture', '음색'], ['samples', '내 소리 파일'], ['midi', 'MIDI 장비'], ['save', '저장 · 내보내기'],
+];
+const title = 'Night Circuit Studio — make a beat by turning on lights';
+const description = 'Press lights to make beats, pick chords by ear, and mix two decks live. Runs in the browser, nothing to install.';
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0e1438" />
+    <link rel="canonical" href={new URL('/night-circuit/studio/', Astro.site)} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('/night-circuit/img/og-en.jpg', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icons/night-circuit.png" />
+    <link rel="preload" href="/night-circuit/fonts/display.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+  </head>
+  <body>
+    <div class="nc" id="nc" data-side="a">
+      <header class="top">
+        <a class="brand" href="/night-circuit/" id="home"><img src="/icons/night-circuit.png" width="34" height="34" alt="" /><h1>밤의 회로</h1></a>
+        <div class="transport">
+          <button type="button" id="play" class="play" aria-label="재생">
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+            <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" /></svg>
+            <span class="pl">재생</span>
+          </button>
+          <div class="clock">
+            <span id="bar">BAR ---</span>
+            <span class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="phrase" id="phrase" title="8마디 묶음에서 지금 몇 번째 마디인지" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div class="tempo">
+            <button type="button" data-nudge="-1" aria-label="템포 1 낮추기 (Shift: 0.1)">−</button>
+            <label><span class="sr">템포</span><input type="range" id="tempo" min="60" max="160" step="0.1" value="122" /><span class="tv"><output id="tval">122.0</output><small>BPM</small></span></label>
+            <button type="button" data-nudge="1" aria-label="템포 1 올리기 (Shift: 0.1)">+</button>
+          </div>
+          <div class="launch">
+            <label title="코드를 적용하거나 장면을 바꿀 때, 몇 마디 경계까지 기다렸다가 바꿀지">바뀌는 때
+              <select id="launch"><option value="1">다음 마디</option><option value="2">2마디 경계</option><option value="4">4마디 경계</option><option value="8">8마디 경계</option></select>
+            </label>
+            <label class="mchk"><input type="checkbox" id="metro" /> 메트로놈</label>
+          </div>
+        </div>
+        <div class="topright">
+          <button type="button" id="rec" class="rec" aria-label="들리는 소리 녹음 시작 / 정지" title="들리는 소리를 그대로 녹음해 파일로 받아요"><i aria-hidden="true"></i><span class="rl">REC</span></button>
+          <a id="dl" class="dl" hidden>녹음 받기</a>
+          <button type="button" id="share" class="tbtn">공유</button>
+          <div class="helpwrap">
+            <button type="button" id="help" class="tbtn" aria-expanded="false" aria-controls="helpmenu">도움말</button>
+            <div id="helpmenu" class="menu" hidden>
+              <button type="button" id="coach-btn">첫 비트 만들기 (3번만 누르기)</button>
+              <button type="button" id="tour-btn">화면 전체 둘러보기</button>
+              <a id="guide-link" href="/night-circuit/guide/" target="_blank" rel="noopener">설명서</a>
+              <a href="/night-circuit/" id="intro-link">소개 페이지</a>
+            </div>
+          </div>
+          <button type="button" id="langbtn" class="tbtn" lang="en">English</button>
+        </div>
+      </header>
+
+      <section class="songs" aria-labelledby="ph">
+        <h2 id="ph">곡 고르기</h2>
+        <div class="pgrid" id="pgrid"></div>
+        <div class="dice">
+          <select id="dice-mood" aria-label="새 곡의 분위기"></select>
+          <button type="button" id="dice" class="dicebtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6"/><circle cx="15.5" cy="15.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/></svg>새 곡 굴리기</button>
+          <button type="button" id="today" class="tbtn">오늘의 곡</button>
+        </div>
+      </section>
+      <p class="mixmsg" id="mixmsg" aria-live="polite"></p>
+
+      <div class="sides" role="radiogroup" aria-label="보이는 덱"><button type="button" role="radio" data-side="a" aria-checked="true">덱 A</button><button type="button" role="radio" data-side="b" aria-checked="false">덱 B</button></div>
+
+      <section class="decks">
+        {[0, 1].map((d) => (
+          <article class={`deck deck-${'ab'[d]}`} data-deck={d} aria-label={`덱 ${'AB'[d]}`}>
+            <header>
+              <span class="tag">{'AB'[d]}</span>
+              <div class="modes" role="radiogroup" aria-label="보는 방법"><button type="button" role="radio" data-mode="grid" aria-checked="true">불빛</button><button type="button" role="radio" data-mode="code" aria-checked="false">코드</button></div>
+              <span class="dstatus" aria-live="polite"></span>
+              <button type="button" class="undo" aria-label="되돌리기" title="되돌리기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" class="redo" aria-label="다시 하기" title="다시 하기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11m3-3.5H8.500a4.500 4.500 0 0 0 0 9H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <select class="dpre" aria-label="이 덱에 곡 불러오기"></select>
+              <button type="button" class="apply">적용 <kbd class="kbd-apply">⌘↵</kbd></button>
+            </header>
+            <div class="grid" data-grid={d}></div>
+            <div class="codeview">
+              <div class="editor">
+                <div class="gutter" aria-hidden="true"></div>
+                <div class="code">
+                  <pre class="hl" aria-hidden="true"></pre>
+                  <textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label={`덱 ${'AB'[d]} 코드. 적용은 Ctrl 또는 Command + Enter`}></textarea>
+                </div>
+              </div>
+              <div class="palette" aria-label="이 줄에 쓸 수 있는 값"></div>
+            </div>
+            <ul class="errs" aria-live="polite"></ul>
+          </article>
+        ))}
+
+        <div class="console" aria-label="가운데 조작부">
+          <div class="ringbox"><canvas id="ring" aria-label="지금 들리는 덱의 한 마디를 원으로 그린 그림. 불빛을 누르면 켜지거나 꺼져요."></canvas><canvas id="viz" aria-hidden="true"></canvas></div>
+          <div class="xfblock">
+            <div class="xfrow"><span class="xa">A</span><input type="range" id="xf" min="0" max="1000" value="0" aria-label="크로스페이더: 덱 A와 덱 B 섞기" /><span class="xb">B</span></div>
+            <div class="mixbtns"><button type="button" data-mix="0">A로 넘기기</button><button type="button" data-mix="1">B로 넘기기</button></div>
+          </div>
+          <div class="perf">
+            <div class="fblock">
+              <div class="knob" id="filter" role="slider" tabindex="0" aria-label="필터: 왼쪽은 먹먹하게, 오른쪽은 가볍게" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0" title="위아래로 끌기 · 두 번 누르면 가운데"><span class="ring"></span><span class="cap"><i></i></span></div>
+              <div class="kscale" aria-hidden="true"><span>먹먹</span><span>가볍</span></div>
+              <output id="fval" class="fval"></output>
+            </div>
+            <button type="button" id="drop" class="drop"><b>DROP</b><small>한 마디 저음 컷 → 쾅</small></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="mixer" aria-label="악기 켜고 끄기 (두 덱 공통)">
+        <div class="strips" id="strips"></div>
+        <label class="rchk msq"><input type="checkbox" id="msq" /> 끄고 켜기를 다음 마디에 맞추기</label>
+      </section>
+
+      <section class="dock">
+        <div class="tabs" role="tablist" aria-label="도구">
+          {tabs.map(([id, name], i) => <button type="button" role="tab" id={`tab-${id}`} aria-controls={`panel-${id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{name}</button>)}
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-live" aria-labelledby="tab-live">
+          <div class="live" id="live">
+            <div class="padrec" id="padrec">
+              <div class="pads" id="lr-pads"></div>
+              <div class="padside">
+                <p class="lead">치면 소리가 나고, 녹음하면 덱에 불빛으로 남아 계속 돌아요.</p>
+                <div class="lrow"><button type="button" id="lr-rec" class="bigrec">● 녹음</button><button type="button" id="lr-undo">되돌리기</button>
+                  <span class="oct">옥타브 <button type="button" id="lr-od" aria-label="옥타브 내리기 (Z)">−</button><b id="lr-oct">0</b><button type="button" id="lr-ou" aria-label="옥타브 올리기 (X)">+</button></span></div>
+                <div class="lrprog"><i id="lr-prog"></i></div>
+                <div class="lrow">
+                  <label class="rsel">악기 <select id="lr-target"><option value="drums">드럼 패드 전부</option><option value="bass">베이스 (숫자 패드)</option><option value="pluck">플럭 (숫자 패드)</option></select></label>
+                  <label class="rsel">길이 <select id="lr-bars"><option value="1">1마디</option><option value="2">2마디</option><option value="4" selected>4마디</option><option value="8">8마디</option></select></label>
+                  <label class="rsel">방식 <select id="lr-mode"><option value="new">새로 녹음</option><option value="add">덧입히기</option></select></label>
+                  <label class="rsel">덱 <select id="lr-deck"><option value="auto">들리는 덱</option><option value="0">덱 A</option><option value="1">덱 B</option></select></label>
+                </div>
+                <div class="lrow">
+                  <label class="rsel">녹음 시작 <select id="lv-align"><option value="phrase">녹음 길이 단위의 경계에서</option><option value="bar">바로 다음 마디에서</option></select></label>
+                  <label class="rchk"><input type="checkbox" id="lv-click" checked /> 녹음할 때 박자 소리</label>
+                </div>
+                <p class="tmsg" id="lr-msg">키보드 A S D F G H J 는 드럼, 숫자 1–8 은 음이에요. Shift를 누르고 치면 세게, Z · X 로 옥타브를 바꿔요. MIDI 패드와 건반도 바로 돼요.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-looper" aria-labelledby="tab-looper" hidden>
+          <div class="looper" id="looper">
+            <p class="lead">마이크나 지금 나오는 음악을 마디에 맞춰 녹음하고, 네 칸에 겹겹이 쌓아요.</p>
+            <div class="lrow">
+              <label class="rsel">녹음할 소리 <select id="al-src"><option value="mix">들리는 소리 전체</option><option value="mic">마이크 · 오디오 입력</option></select></label>
+              <button type="button" id="al-mic">마이크 연결</button>
+              <label class="rchk"><input type="checkbox" id="al-mon" /> 입력 소리를 스피커로 듣기</label>
+              <label class="rsel" title="마이크 소리가 컴퓨터에 늦게 도착하는 시간만큼 앞으로 당겨서 박자를 맞춰요">지연 보정 <input type="number" id="al-lat" min="0" max="400" step="1" value="0" /> ms</label>
+            </div>
+            <div class="lslots" id="al-slots"></div>
+            <p class="tmsg" id="al-msg">마이크가 없어도 "들리는 소리 전체"를 골라 지금 나오는 음악을 루프로 떠 둘 수 있어요.</p>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-scenes" aria-labelledby="tab-scenes" hidden>
+          <div class="scenebox">
+            <p class="lead">인트로, 드롭 같은 곡의 구간을 저장해 두고, 공연 중에 한 번 눌러 두 덱을 함께 바꿔요.</p>
+            <div class="sgrid" id="scenes"></div>
+            <p class="tmsg" id="scene-msg">빈 장면을 누르면 지금 두 덱이 저장돼요. 저장된 장면을 누르면 맨 위 "바뀌는 때"에서 정한 마디에 바뀌어요.</p>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-dj" aria-labelledby="tab-dj" hidden>
+          <div class="djmix" id="djmix">
+            <div class="dmgrid">
+              {[0, 1].map((d) => (
+                <div class={`chan chan-${'ab'[d]}`} aria-label={`덱 ${'AB'[d]} 채널`}>
+                  <span class="tag">{'AB'[d]}</span>
+                  {bands.map((x) => (
+                    <div class="eqrow">
+                      <small class="bl">{x.ko}</small>
+                      <div class="knob sm" id={`eq-${d}-${x.b}`} role="slider" tabindex="0" aria-label={`덱 ${'AB'[d]} ${x.ko} EQ`} aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="ring"></span><span class="cap"><i></i></span></div>
+                      <button type="button" class="kill" id={`kill-${d}-${x.b}`} aria-pressed="false" aria-label={`덱 ${'AB'[d]} ${x.ko} 킬`}>KILL</button>
+                    </div>
+                  ))}
+                  <label class="fader"><span class="sr-only">덱 {'AB'[d]} 채널 볼륨</span><input type="range" id={`fader-${d}`} min="0" max="1000" value="1000" /></label>
+                  <button type="button" class="cue" id={`cue-${d}`} aria-pressed="false" title="헤드폰으로 미리 듣기">CUE</button>
+                </div>
+              ))}
+              <div class="dmcenter">
+                <div class="fxrow">
+                  <button type="button" class="fx" id="fx-echo"><b>ECHO</b><small>누르는 동안 메아리</small></button>
+                  <button type="button" class="fx" id="fx-wash"><b>WASH</b><small>누르는 동안 큰 울림</small></button>
+                </div>
+                <div class="meter" aria-hidden="true"><i id="meter-bar"></i><i id="meter-hold"></i></div>
+                <output id="meter-db" class="fval">-∞ dB</output>
+                <label class="rchk splitcue"><input type="checkbox" id="splitcue" /> 왼쪽 귀는 전체 소리, 오른쪽 귀는 CUE를 누른 덱</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-roll" aria-labelledby="tab-roll" hidden>
+          <div class="roll" id="roll">
+            <div class="rbar">
+              <div class="seg" role="radiogroup" aria-label="편집할 덱">
+                <label><input type="radio" name="rdeck" value="0" checked /><span class="sa">덱 A</span></label>
+                <label><input type="radio" name="rdeck" value="1" /><span class="sb">덱 B</span></label>
+              </div>
+              <div class="seg" role="radiogroup" aria-label="편집할 악기">
+                <label><input type="radio" name="rtrack" value="pluck" checked /><span>플럭 멜로디</span></label>
+                <label><input type="radio" name="rtrack" value="bass" /><span>베이스</span></label>
+              </div>
+              <label class="rsel">길이 <select name="rbars"><option value="1">1마디</option><option value="2">2마디</option><option value="4">4마디</option><option value="8">8마디</option></select></label>
+              <label class="rchk"><input type="checkbox" name="rchroma" /> 음계 밖 반음도 보기</label>
+              <span class="rgap"></span>
+              <label class="rsel">밀도 <select name="rdensity"><option value="0">드문드문</option><option value="1" selected>보통</option><option value="2">촘촘</option></select></label>
+              <button type="button" class="rgen">멜로디 만들기</button>
+              <button type="button" class="rundo">되돌리기</button>
+              <button type="button" class="rclear">지우기</button>
+            </div>
+            <p class="rmsg" aria-live="polite"></p>
+            <div class="rscroll"><canvas aria-label="피아노 롤: 가로는 시간, 세로는 음 높이. 살짝 밝은 줄이 그 마디의 화음에 들어 있는 음이에요."></canvas></div>
+            <p class="rlegend">왼쪽 숫자는 음계의 몇 번째 음인지, 살짝 밝은 줄은 그 마디 화음에 들어 있는 음(고르면 잘 어울려요), 맨 위 글자는 그 마디의 화음이에요.</p>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-texture" aria-labelledby="tab-texture" hidden>
+          <div class="texture" id="texture">
+            <div class="rbar">
+              <div class="seg" role="radiogroup" aria-label="음색을 바꿀 덱">
+                <label><input type="radio" name="tdeck" value="0" checked /><span class="sa">덱 A</span></label>
+                <label><input type="radio" name="tdeck" value="1" /><span class="sb">덱 B</span></label>
+              </div>
+              <label class="rsel">악기 <select name="ttrack"></select></label>
+              <div class="tlooks" aria-label="한 번에 바꾸기"></div>
+            </div>
+            <p class="tmsg" aria-live="polite"></p>
+            <div class="tsliders"></div>
+            <label class="twave rsel" hidden>소리 종류 <select></select></label>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-samples" aria-labelledby="tab-samples" hidden>
+          <div class="samples" id="samples">
+            <p class="lead">내 소리 파일을 드럼처럼 쓸 수 있어요. 파일은 이 브라우저에만 보관돼요.</p>
+            {[0, 1].map((i) => (
+              <div class="slot">
+                <b>{`샘플 ${i + 1}`}</b><span class="sname" id={`smp-name-${i}`}>비어 있음</span>
+                <label class="sfile">파일 고르기<input type="file" accept="audio/*" id={`smp-file-${i}`} /></label>
+                <button type="button" id={`smp-play-${i}`}>들어 보기</button><button type="button" id={`smp-del-${i}`}>비우기</button>
+              </div>
+            ))}
+            <p class="tmsg" id="smp-msg">파일을 이 칸에 끌어다 놓아도 돼요. 그다음 덱에서 "샘플 1"이나 "샘플 2"를 더하세요.</p>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-midi" aria-labelledby="tab-midi" hidden>
+          <div class="midibar">
+            <button type="button" id="midi-connect">MIDI 연결</button><button type="button" id="midi-learn" disabled>학습 시작</button><button type="button" id="midi-forget">연결 모두 지우기</button>
+            <label class="rchk"><input type="checkbox" id="midi-clock" disabled /> 다른 장비가 이 템포를 따라오게 하기 (MIDI 클럭)</label>
+          </div>
+          <p class="rmsg" id="midi-msg">노브와 패드가 달린 USB 장비를 꽂고 "MIDI 연결"을 누르세요. Chrome과 Edge에서 돼요.</p>
+          <p class="mdev" id="midi-dev"></p>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-save" aria-labelledby="tab-save" hidden>
+          <div class="savegrid">
+            <section class="savebox" id="savebox">
+              <h3>저장하고 나누기</h3>
+              <p class="sauto" id="sauto">작업은 이 브라우저에 자동 저장돼요.</p>
+              <div class="srow"><label class="sr-only" for="sname">저장할 이름</label><input id="sname" type="text" maxlength="40" placeholder="이름 (예: 새벽 셋 1)" /><button type="button" id="ssave">이름 붙여 저장</button></div>
+              <ul class="slots" id="slots"></ul>
+              <div class="srow"><button type="button" id="slink">공유 링크 복사</button><button type="button" id="sembed">퍼가기 코드 복사</button><button type="button" id="sexport">파일로 내보내기</button><label class="sfile">파일 불러오기<input type="file" id="simport" accept=".txt,text/plain" /></label></div>
+              <button type="button" class="sreset" id="sreset">처음 상태로 (자동 저장 지우기)</button>
+              <p class="smsg" id="smsg" aria-live="polite"></p>
+            </section>
+            <section class="videobox" id="videobox">
+              <h3>영상으로 만들기</h3>
+              <p class="lead">회로가 도는 모습과 소리를 세로 영상으로 녹화해요. 쇼츠, 릴스, 틱톡에 바로 올릴 수 있어요.</p>
+              <div class="srow"><label class="rsel">길이 <select id="vd-bars"><option value="4">4마디</option><option value="8" selected>8마디</option><option value="16">16마디</option></select></label>
+              <label class="rsel">모양 <select id="vd-shape"><option value="tall">세로 9:16</option><option value="square">정사각형</option><option value="wide">가로 16:9</option></select></label></div>
+              <div class="srow"><input id="vd-title" type="text" maxlength="30" placeholder="영상에 넣을 제목 (없어도 돼요)" aria-label="영상에 넣을 제목" /><button type="button" id="vd-go" class="strong">영상 만들기</button></div>
+              <div class="lrprog"><i id="vd-prog"></i></div>
+              <p class="smsg" id="vd-msg" aria-live="polite"></p>
+            </section>
+            <section class="exportbox" id="exportbox">
+              <h3>작곡 프로그램으로 가져가기</h3>
+              <div class="srow"><label class="rsel">길이 <select id="ex-bars"><option value="4">4마디</option><option value="8" selected>8마디</option><option value="16">16마디</option><option value="32">32마디</option></select></label></div>
+              <div class="srow"><button type="button" id="ex-wav">WAV 전체</button><button type="button" id="ex-stems">WAV 악기별</button><button type="button" id="ex-mid-0">MIDI 덱 A</button><button type="button" id="ex-mid-1">MIDI 덱 B</button></div>
+              <p class="smsg" id="ex-msg">지금 들리는 상태(크로스페이더, EQ, 음색)를 그대로 계산해서 만들어요.</p>
+            </section>
+          </div>
+        </div>
+      </section>
+      <footer class="foot"><p>만든 음악과 녹음, 소리 파일은 이 브라우저 안에만 남아요. 외부로 보내지 않아요.</p></footer>
+    </div>
+    <script>
+      import { init } from './app';
+      init();
+    </script>
+  </body>
+</html>

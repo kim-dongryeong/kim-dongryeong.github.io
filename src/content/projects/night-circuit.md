@@ -1,18 +1,20 @@
 ---
 name: Night Circuit (밤의 회로)
-tagline: A browser instrument for composing in code and performing live with loops — no install, no samples needed.
+tagline: Turn on a light and it becomes a beat — a music studio that opens in your browser.
 kind: Web tool
 order: 11
 featured: true
+icon: /icons/night-circuit.png
 links:
-  run: /night-circuit/
+  page: /night-circuit/
+  run: /night-circuit/studio/
 ---
 
-Write a beat as one line of text, hear it on the next bar, and keep changing it while it plays. Night Circuit is a live-coding instrument for making electronic music on the spot and performing it for an hour, not only for sketching a loop. The interface is in Korean.
+One bar of music is drawn as a circle of road. Turn on a light and a headlight plays it every time it passes. Night Circuit is a browser instrument for making electronic music on the spot and performing it live, in English and Korean, with nothing to install. The [intro page](/night-circuit/) is playable too.
 
-- **Compose in code.** Ten tracks (kick, snare, clap, hat, bass, pad chords, pluck arpeggios, a generative air layer and two sample tracks), scales and chord progressions, Euclidean rhythms such as `x(3,8)`, and variation rules — fills, reversals, thinning, random variation and polymeter — so a short pattern keeps changing instead of repeating.
-- **Perform with loops.** Play drums or notes on pads (computer keyboard, touch or a MIDI controller) and record a few bars: the take is written into the code as a new line and loops at once. Four audio loop stations record a microphone, an instrument or the mix itself, with overdub and undo. Scenes switch whole song sections on the next phrase.
-- **Mix like a DJ.** Two decks with a crossfader, 3-band EQ with kill switches, channel faders, a split headphone cue, echo and reverb throws, a master filter and a peak meter. Any control can be mapped to a MIDI controller, and MIDI clock keeps other gear in time.
-- **Take it further.** A piano roll with a chord-aware melody generator, per-track sound settings, WAV export of the mix or of each track (stems), MIDI files, and sets saved in the browser or shared as a link.
+- **Press lights or write code.** The lights and the text are the same song: change one and the other changes. Ten tracks, nine scales, Euclidean rhythms such as `x(3,8)`, and rules that keep a short loop from repeating exactly.
+- **Every choice is on screen.** Press a note or chord and you see everything it can be, coloured by how well it fits. Roll a new song in six moods, or open the song of the day that everyone gets.
+- **Perform.** Two decks with a crossfader, 3-band EQ, filter and a one-bar DROP. Play pads, stack four microphone loops, switch scenes, and map any control to a MIDI controller.
+- **Take it with you.** Export a tall video for Shorts and Reels, WAV files of the mix or each instrument, MIDI, or a link that carries the whole song so a friend can keep changing it.
 
 Everything is synthesised with the Web Audio API in your browser. Your music, recordings and samples stay on your computer. A full [manual in Korean](/night-circuit/guide/) explains every symbol from scratch.

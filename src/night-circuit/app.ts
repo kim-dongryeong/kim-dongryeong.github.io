@@ -1,3 +1,4 @@
+import { t as $t } from './i18n';
 import { parse, TRACKS, TRACK_KO, activeIds, type TrackName, type Program, type ParseResult } from './lang';
 import { Engine, type VisEvent } from './engine';
 import { PRESETS, type Preset } from './presets';
@@ -9,6 +10,15 @@ import { Midi } from './midi';
 import { renderWav, usedTracks, midiFile } from './export';
 import { saveSample, loadSamples, decode } from './samples';
 import { Live } from './live';
+import { LightGrid } from './grid';
+import { Palette } from './palette';
+import { Ring, mountRing } from './ring';
+import { Coach, coachSeen } from './coach';
+import { rollSong, todaySeed, MOODS, type Mood } from './dice';
+import { makeVideo, videoType, type Shape } from './video';
+import { readLine } from './model';
+import { closePop } from './pop';
+import { lang, setLang, translatePage, tr as T } from './i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -23,6 +33,7 @@ class Editor {
   map = new Map<string, HTMLElement>();
   active: HTMLElement[] = [];
   last: ParseResult | null = null;
+  onRender: (() => void) | null = null;
 
   constructor(public root: HTMLElement, onApply: () => void, onInput: () => void) {
     this.ta = root.querySelector('textarea')!;
@@ -81,10 +92,11 @@ class Editor {
     this.gutter.innerHTML = lines.map((_, i) => `<div${bad.has(i) ? ` class="bad" title="${esc(bad.get(i)!)}"` : ''}>${i + 1}</div>`).join('') + '<div>&nbsp;</div>';
     this.errs.innerHTML = r.errors
       .slice(0, 6)
-      .map((e) => `<li><button type="button" data-line="${e.line}" data-col="${e.col}" data-len="${e.len}">${e.line + 1}번째 줄</button><span>${esc(e.msg)}</span></li>`)
-      .join('') + (r.errors.length > 6 ? `<li class="more">… 오류 ${r.errors.length - 6}개 더</li>` : '');
+      .map((e) => `<li><button type="button" data-line="${e.line}" data-col="${e.col}" data-len="${e.len}">${$t`${e.line + 1}번째 줄`}</button><span>${esc(e.msg)}</span></li>`)
+      .join('') + (r.errors.length > 6 ? `<li class="more">${$t`… 오류 ${r.errors.length - 6}개 더`}</li>` : '');
     this.root.classList.toggle('has-err', r.errors.length > 0);
     this.syncScroll();
+    this.onRender?.();
     return r;
   }
 
@@ -163,7 +175,8 @@ class Knob {
 // ---------------------------------------------------------------- app
 export function init() {
   const root = document.getElementById('nc')!;
-  const q = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const q = <E extends Element = HTMLElement>(s: string) => root.querySelector(s) as E;
+  translatePage(root);
 
   let ctx: AudioContext | null = null;
   let engine: Engine | null = null;
@@ -190,7 +203,6 @@ export function init() {
   const dropBtn = q<HTMLButtonElement>('#drop');
   const recBtn = q<HTMLButtonElement>('#rec');
   const dl = q<HTMLAnchorElement>('#dl');
-  const hint = q('#hint');
   const filterOut = q('#fval');
 
   const keyLabel = isMac ? '⌘↵' : 'Ctrl+↵';
@@ -199,6 +211,77 @@ export function init() {
   // ---------- decks / editors ----------
   const decks = [...root.querySelectorAll<HTMLElement>('.deck')];
   const editors = decks.map((el, d) => new Editor(el, () => apply(d), () => { updateStatus(d); if (d === roll?.deck) roll.sync(); }));
+  const EMPTY = parse('').partial;
+
+  // ---------- undo: one history per deck, whoever made the change (lamps, code, roll, pads) ----------
+  const history = decks.map(() => ({ list: [] as string[], at: -1, time: 0 }));
+  const undoBtns = decks.map((el) => el.querySelector<HTMLButtonElement>('.undo')!), redoBtns = decks.map((el) => el.querySelector<HTMLButtonElement>('.redo')!);
+  function remember(d: number, merge = false) {
+    const h = history[d], text = editors[d].text, now = performance.now();
+    if (h.list[h.at] !== text) {
+      if (merge && h.at > 0 && now - h.time < 900) { h.list.length = h.at + 1; h.list[h.at] = text; }
+      else { h.list.length = h.at + 1; h.list.push(text); if (h.list.length > 200) h.list.shift(); h.at = h.list.length - 1; }
+      h.time = now;
+    }
+    undoBtns[d].disabled = h.at <= 0; redoBtns[d].disabled = h.at >= h.list.length - 1;
+  }
+  function travel(d: number, by: number) {
+    const h = history[d], to = h.at + by;
+    if (to < 0 || to >= h.list.length) return;
+    closePop();
+    h.at = to; h.time = 0;
+    const ta = editors[d].ta, top = ta.scrollTop;
+    ta.value = h.list[to]; ta.scrollTop = top;
+    apply(d);
+  }
+  decks.forEach((_, d) => { undoBtns[d].addEventListener('click', () => travel(d, -1)); redoBtns[d].addEventListener('click', () => travel(d, 1)); });
+  let lastDeck = 0;
+  decks.forEach((el, d) => { for (const ev of ['pointerdown', 'focusin']) el.addEventListener(ev, () => { lastDeck = d; }); });
+  document.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || (e.target as HTMLElement).closest('textarea, input[type=text]')) return;
+    e.preventDefault(); travel(lastDeck, e.shiftKey ? 1 : -1);
+  });
+
+  // ---------- light grid and code helper ----------
+  const coach = new Coach(root);
+  const grids = decks.map((el, d) => new LightGrid(el.querySelector('.grid')!, root, {
+    text: () => editors[d].text,
+    edit: (text, merge) => {
+      const padOf = (x: string) => readLine(x, 'pad')?.body ?? '';
+      const chord = padOf(text) !== padOf(editors[d].text);
+      const ta = editors[d].ta, top = ta.scrollTop;
+      ta.value = text; ta.scrollTop = top;
+      deckPreset[d] = null;
+      apply(d, merge);
+      coach.done(chord ? 'chord' : 'lamp');
+    },
+    prog: () => editors[d].last?.partial ?? EMPTY,
+    playing: () => !!engine?.running,
+    hearDrum: (k, acc, open) => { void ensureAudio().then((e) => e.playLive(d, k, acc ? 1 : 0.75, 60, 0.25, open)); },
+    hearNote: (k, midi) => { void ensureAudio().then((e) => e.previewNote(d, k, midi)); },
+    hearChord: (deg, seventh) => { void ensureAudio().then((e) => e.previewChord(d, deg, seventh)); },
+  }));
+  const palettes = decks.map((el, d) => new Palette(el.querySelector('.palette')!, editors[d].ta, () => editors[d].last?.partial ?? EMPTY));
+  editors.forEach((ed, d) => { ed.onRender = () => { grids[d].sync(); palettes[d].sync(); }; });
+  const setMode = (d: number, mode: string) => {
+    decks[d].dataset.mode = mode;
+    for (const b of decks[d].querySelectorAll<HTMLElement>('[data-mode]')) b.setAttribute('aria-checked', String(b.dataset.mode === mode));
+    try { localStorage.setItem(`nc-mode-${d}`, mode); } catch { /* private mode */ }
+    closePop();
+    if (mode === 'code') { editors[d].syncScroll(); palettes[d].sync(); }
+  };
+  decks.forEach((el, d) => {
+    let saved = 'grid';
+    try { saved = localStorage.getItem(`nc-mode-${d}`) === 'code' ? 'code' : 'grid'; } catch { /* private mode */ }
+    setMode(d, saved);
+    el.querySelector('.modes')!.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-mode]'); if (b) setMode(d, b.dataset.mode!); });
+  });
+  // phones show one deck at a time
+  const showSide = (d: number) => {
+    root.dataset.side = d ? 'b' : 'a';
+    for (const x of root.querySelectorAll<HTMLElement>('.sides [data-side]')) x.setAttribute('aria-checked', String(x.dataset.side === root.dataset.side));
+  };
+  q('.sides').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-side]'); if (b) showSide(b.dataset.side === 'b' ? 1 : 0); });
   // eslint-disable-next-line prefer-const
   let roll: PianoRoll | null = null;
   // eslint-disable-next-line prefer-const
@@ -211,10 +294,12 @@ export function init() {
     autoTimer = window.setTimeout(() => saveAuto(currentSet()), 400);
   }
   function currentSet(): SetState { return { v: 1, a: editors[0].text, b: editors[1].text, tempo: tempoUI, xf: xfUI, scenes: live?.scenes }; }
+  const nameOf = (p: Preset) => (lang === 'en' ? p.en : p.name);
+  const codeOf = (p: Preset) => (lang === 'en' && p.en ? p.code.replace(/^\/\/.*/, `// ${p.en}`) : p.code);
   const selects = decks.map((el) => el.querySelector('select')!);
   const statusEls = decks.map((el) => el.querySelector<HTMLElement>('.dstatus')!);
   selects.forEach((sel, d) => {
-    sel.innerHTML = '<option value="">프리셋 불러오기…</option>' + PRESETS.map((p) => `<option value="${p.id}">${esc(p.name)} · ${esc(p.en)}</option>`).join('');
+    sel.innerHTML = `<option value="">${$t`곡 불러오기`}</option>` + PRESETS.map((p) => `<option value="${p.id}">${esc(nameOf(p))}</option>`).join('');
     sel.addEventListener('change', () => {
       const p = PRESETS.find((x) => x.id === sel.value);
       if (p) loadPreset(d, p);
@@ -227,8 +312,9 @@ export function init() {
     return d === 0 ? x <= 0.5 : x >= 0.5;
   }
 
-  function apply(d: number): boolean {
+  function apply(d: number, merge = false): boolean {
     const r = editors[d].render();
+    remember(d, merge);
     if (!r.program) {
       failedSrc[d] = editors[d].text;
       editors[d].flashErrors();
@@ -251,6 +337,7 @@ export function init() {
   /** compile and switch right now (used when a recorded loop is written): no waiting for the bar line */
   function applyNow(d: number): Program | null {
     const r = editors[d].render();
+    remember(d);
     if (!r.program) { failedSrc[d] = editors[d].text; updateStatus(d); return null; }
     failedSrc[d] = null;
     applied[d] = r.program;
@@ -267,17 +354,17 @@ export function init() {
     const el = statusEls[d];
     const text = editors[d].text;
     const errs = editors[d].last?.errors.length ?? 0;
-    let cls = 'ok', msg = engine?.running ? '재생 중' : '준비됨';
-    if (failedSrc[d] !== null && failedSrc[d] === text) { cls = 'err'; msg = `오류 ${errs}개 · 이전 패턴이 계속 재생됩니다`; }
-    else if (engine?.decks[d].pending) { cls = 'wait'; msg = launchBars > 1 ? `다음 ${launchBars}마디 경계 첫 박에 적용…` : '다음 마디 첫 박에 적용…'; }
-    else if (text !== appliedSrc[d]) { cls = errs ? 'err' : 'dirty'; msg = errs ? `오류 ${errs}개 · 고치고 ${keyLabel}` : `수정됨 · ${keyLabel} 로 적용`; }
+    let cls = 'ok', msg = engine?.running ? $t`재생 중` : $t`준비됨`;
+    if (failedSrc[d] !== null && failedSrc[d] === text) { cls = 'err'; msg = $t`오류 ${errs}개 · 이전 패턴이 계속 재생됩니다`; }
+    else if (engine?.decks[d].pending) { cls = 'wait'; msg = launchBars > 1 ? $t`다음 ${launchBars}마디 경계 첫 박에 적용…` : $t`다음 마디 첫 박에 적용…`; }
+    else if (text !== appliedSrc[d]) { cls = errs ? 'err' : 'dirty'; msg = errs ? $t`오류 ${errs}개 · 고치고 ${keyLabel}` : $t`수정됨 · ${keyLabel} 로 적용`; }
     el.className = `dstatus ${cls}`;
     el.textContent = msg;
   }
 
   function loadPreset(d: number, p: Preset) {
-    editors[d].text = p.code;
-    deckPreset[d] = p.id;
+    editors[d].text = codeOf(p);
+    deckPreset[d] = p.id || null;
     selects[d].value = p.id;
     apply(d);
   }
@@ -321,7 +408,14 @@ export function init() {
 
   // ---------- save / share ----------
   const smsg = q('#smsg');
-  const say = (t: string) => { smsg.textContent = t; };
+  let toastTimer = 0;
+  const toast = (text: string) => {
+    let el = root.querySelector<HTMLElement>('.toast');
+    if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); root.append(el); }
+    el.textContent = text; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = window.setTimeout(() => el!.classList.remove('show'), 4200);
+  };
+  const say = (t: string) => { smsg.textContent = t; if (smsg.offsetParent === null) toast(t); };
   function loadSet(st: SetState, note: string) {
     restoring = true;
     editors[0].text = st.a; editors[1].text = st.b;
@@ -339,47 +433,53 @@ export function init() {
   function renderSlots() {
     const all = listSlots();
     q('#slots').innerHTML = all.length
-      ? all.map((st) => `<li><b title="${esc(st.name!)}">${esc(st.name!)}</b><small>${new Date(st.at!).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</small><button type="button" data-load="${esc(st.name!)}">불러오기</button><button type="button" data-del="${esc(st.name!)}" aria-label="${esc(st.name!)} 지우기">✕</button></li>`).join('')
-      : '<li class="empty">이름 붙여 저장한 세트가 아직 없어요.</li>';
+      ? all.map((st) => `<li><b title="${esc(st.name!)}">${esc(st.name!)}</b><small>${new Date(st.at!).toLocaleDateString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'numeric', day: 'numeric' })}</small><button type="button" data-load="${esc(st.name!)}">${$t`불러오기`}</button><button type="button" data-del="${esc(st.name!)}" aria-label="${esc($t`${st.name!} 지우기`)}">✕</button></li>`).join('')
+      : `<li class=\"empty\">${$t`이름 붙여 저장한 세트가 아직 없어요.`}</li>`;
   }
   q('#ssave').addEventListener('click', () => {
     const inp = q<HTMLInputElement>('#sname');
-    const name = inp.value.trim() || `세트 ${new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
-    say(putSlot({ ...currentSet(), name, at: Date.now() }) ? `'${name}'(으)로 저장했어요.` : '브라우저 저장 공간이 꽉 차서 저장하지 못했어요.');
+    const name = inp.value.trim() || $t`세트 ${new Date().toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+    say(putSlot({ ...currentSet(), name, at: Date.now() }) ? $t`'${name}'(으)로 저장했어요.` : $t`브라우저 저장 공간이 꽉 차서 저장하지 못했어요.`);
     inp.value = '';
     renderSlots();
   });
   q('#slots').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b) return;
-    if (b.dataset.load) { const st = listSlots().find((x) => x.name === b.dataset.load); if (st) loadSet(st, `'${st.name}'을(를) 불러왔어요.`); }
-    if (b.dataset.del) { deleteSlot(b.dataset.del); renderSlots(); say(`'${b.dataset.del}'을(를) 지웠어요.`); }
+    if (b.dataset.load) { const st = listSlots().find((x) => x.name === b.dataset.load); if (st) loadSet(st, $t`'${st.name}'을(를) 불러왔어요.`); }
+    if (b.dataset.del) { deleteSlot(b.dataset.del); renderSlots(); say($t`'${b.dataset.del}'을(를) 지웠어요.`); }
+  });
+  q('#sembed').addEventListener('click', async () => {
+    const html = `<iframe src="${await toLink(currentSet(), '/night-circuit/embed/')}" width="420" height="480" style="border:0;border-radius:20px" allow="autoplay" title="Night Circuit"></iframe>`;
+    try { await navigator.clipboard.writeText(html); say($t`퍼가기 코드를 복사했어요. 블로그나 홈페이지의 HTML 칸에 붙여 넣으면 작은 재생기가 나와요.`); }
+    catch { say($t`클립보드에 복사하지 못했어요. 브라우저에서 복사를 허용한 뒤 다시 눌러 주세요.`); }
   });
   q('#slink').addEventListener('click', async () => {
     const url = await toLink(currentSet());
-    try { await navigator.clipboard.writeText(url); say(`공유 링크를 복사했어요 (${url.length.toLocaleString()}자). 받는 사람이 열면 지금 두 덱이 그대로 열려요.`); }
-    catch { history.replaceState(null, '', url); say('클립보드에 복사하지 못해서 주소창에 링크를 넣어 두었어요. 주소창의 주소를 복사하세요.'); }
+    try { await navigator.clipboard.writeText(url); say($t`공유 링크를 복사했어요 (${url.length.toLocaleString()}자). 받는 사람이 열면 지금 두 덱이 그대로 열려요.`); }
+    catch { window.history.replaceState(null, '', url); say($t`클립보드에 복사하지 못해서 주소창에 링크를 넣어 두었어요. 주소창의 주소를 복사하세요.`); }
   });
   q('#sexport').addEventListener('click', () => {
     const d = new Date();
     download(`night-circuit-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.txt`, toFile(currentSet()));
-    say('두 덱의 코드를 텍스트 파일로 내보냈어요. 메모장으로도 열어 볼 수 있어요.');
+    say($t`두 덱의 코드를 텍스트 파일로 내보냈어요. 메모장으로도 열어 볼 수 있어요.`);
   });
   q<HTMLInputElement>('#simport').addEventListener('change', async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
     const st = fromFile(await f.text());
     (e.target as HTMLInputElement).value = '';
-    if (st) loadSet({ ...st, b: st.b || editors[1].text }, `'${f.name}' 파일을 불러왔어요.`); else say('이 파일에서 덱 코드를 찾지 못했어요.');
+    if (st) loadSet({ ...st, b: st.b || editors[1].text }, $t`'${f.name}' 파일을 불러왔어요.`); else say($t`이 파일에서 덱 코드를 찾지 못했어요.`);
   });
   q('#sreset').addEventListener('click', () => {
     clearAuto();
     loadPreset(0, PRESETS[0]); loadPreset(1, PRESETS[1]);
     setXf(0); setTempo(PRESETS[0].tempo);
     roll?.sync(true); texture?.sync();
-    say('자동 저장을 지우고 처음 상태로 돌렸어요. 이름 붙여 저장한 세트는 남아 있어요.');
+    say($t`자동 저장을 지우고 처음 상태로 돌렸어요. 이름 붙여 저장한 세트는 남아 있어요.`);
   });
   renderSlots();
+  q('#share').addEventListener('click', () => q('#slink').click());
 
   // ---------- DJ mixer: EQ, kill, channel fader, cue, hold effects ----------
   const mixer2 = { eq: [[0, 0, 0], [0, 0, 0]], kill: [[false, false, false], [false, false, false]], fader: [1, 1], cue: [false, false], split: false, samples: [null, null] as (AudioBuffer | null)[] };
@@ -457,26 +557,26 @@ export function init() {
     onChange: () => {
       const dv = midi.devices();
       const n = Object.keys(midi.bindings).length;
-      midiDev.textContent = midi.access ? `입력: ${dv.inputs.join(', ') || '없음 (컨트롤러를 꽂으면 바로 잡혀요)'} · 출력: ${dv.outputs.join(', ') || '없음'} · 연결된 조작부 ${n}개` : `저장된 연결 ${n}개`;
+      midiDev.textContent = midi.access ? $t`입력: ${dv.inputs.join(', ') || $t`없음 (컨트롤러를 꽂으면 바로 잡혀요)`} · 출력: ${dv.outputs.join(', ') || $t`없음`} · 연결된 조작부 ${n}개` : $t`저장된 연결 ${n}개`;
     },
   });
   const reg = (id: string, label: string, kind: 'value' | 'button' | 'hold', el: HTMLElement, set: (v: number | boolean) => void) => midi.register({ id, label, kind, el, set });
-  reg('xf', '크로스페이더', 'value', xfIn, (v) => setXf(v as number));
-  reg('filter', '마스터 필터', 'value', q('#filter'), (v) => filterKnob.set((v as number) * 2 - 1, true));
-  reg('tempo', '템포', 'value', tempoIn, (v) => setTempo(60 + (v as number) * 100));
-  reg('play', '재생 / 정지', 'button', playBtn, () => playBtn.click());
+  reg('xf', $t`크로스페이더`, 'value', xfIn, (v) => setXf(v as number));
+  reg('filter', $t`마스터 필터`, 'value', q('#filter'), (v) => filterKnob.set((v as number) * 2 - 1, true));
+  reg('tempo', $t`템포`, 'value', tempoIn, (v) => setTempo(60 + (v as number) * 100));
+  reg('play', $t`재생 / 정지`, 'button', playBtn, () => playBtn.click());
   reg('drop', 'DROP', 'button', dropBtn, () => dropBtn.click());
   root.querySelectorAll<HTMLButtonElement>('[data-mix]').forEach((b) => reg(`mix${b.dataset.mix}`, b.textContent!.trim(), 'button', b, () => b.click()));
   reg('echo', 'ECHO', 'hold', q('#fx-echo'), (v) => { void ensureAudio().then(() => echoSet(v as boolean)); });
   reg('wash', 'WASH', 'hold', q('#fx-wash'), (v) => { void ensureAudio().then(() => washSet(v as boolean)); });
   for (let d = 0; d < 2; d++) {
     const D = 'AB'[d];
-    ['저음', '중음', '고음'].forEach((ko, b) => {
-      reg(`eq${d}${b}`, `덱 ${D} ${ko} EQ`, 'value', q(`#eq-${d}-${b}`), (v) => eqKnobs[d][b].set((v as number) * 2 - 1, true));
-      reg(`kill${d}${b}`, `덱 ${D} ${ko} 킬`, 'button', q(`#kill-${d}-${b}`), () => setKill(d, b, !mixer2.kill[d][b]));
+    [$t`저음`, $t`중음`, $t`고음`].forEach((ko, b) => {
+      reg(`eq${d}${b}`, $t`덱 ${D} ${ko} EQ`, 'value', q(`#eq-${d}-${b}`), (v) => eqKnobs[d][b].set((v as number) * 2 - 1, true));
+      reg(`kill${d}${b}`, $t`덱 ${D} ${ko} 킬`, 'button', q(`#kill-${d}-${b}`), () => setKill(d, b, !mixer2.kill[d][b]));
     });
-    reg(`fader${d}`, `덱 ${D} 채널 볼륨`, 'value', q(`#fader-${d}`), (v) => setFaderUI(d, v as number));
-    reg(`cue${d}`, `덱 ${D} CUE`, 'button', q(`#cue-${d}`), () => setCue(d, !mixer2.cue[d]));
+    reg(`fader${d}`, $t`덱 ${D} 채널 볼륨`, 'value', q(`#fader-${d}`), (v) => setFaderUI(d, v as number));
+    reg(`cue${d}`, $t`덱 ${D} CUE`, 'button', q(`#cue-${d}`), () => setCue(d, !mixer2.cue[d]));
   }
   const learnBtn = q<HTMLButtonElement>('#midi-learn');
   q('#midi-connect').addEventListener('click', async () => {
@@ -484,16 +584,16 @@ export function init() {
       learnBtn.disabled = false;
       q<HTMLInputElement>('#midi-clock').disabled = false;
       midi.onChangeNow();
-      midiMsg.textContent = Object.keys(midi.bindings).length ? 'MIDI 연결됨. 저장된 연결이 바로 동작해요. 새로 연결하려면 "학습 시작"을 누르세요.' : 'MIDI 연결됨. "학습 시작"을 누르고 화면의 조작부를 누른 뒤 컨트롤러를 움직이면 연결돼요.';
+      midiMsg.textContent = Object.keys(midi.bindings).length ? $t`MIDI 연결됨. 저장된 연결이 바로 동작해요. 새로 연결하려면 "학습 시작"을 누르세요.` : $t`MIDI 연결됨. "학습 시작"을 누르고 화면의 조작부를 누른 뒤 컨트롤러를 움직이면 연결돼요.`;
     }
   });
   learnBtn.addEventListener('click', () => {
     const on = !midi.learning;
     midi.setLearning(on);
-    learnBtn.textContent = on ? '학습 끝' : '학습 시작';
+    learnBtn.textContent = on ? $t`학습 끝` : $t`학습 시작`;
     learnBtn.classList.toggle('on', on);
   });
-  q('#midi-forget').addEventListener('click', () => { midi.forget(); midiMsg.textContent = '저장된 MIDI 연결을 모두 지웠어요.'; });
+  q('#midi-forget').addEventListener('click', () => { midi.forget(); midiMsg.textContent = $t`저장된 MIDI 연결을 모두 지웠어요.`; });
   q<HTMLInputElement>('#midi-clock').addEventListener('change', (e) => { midi.clockOut = (e.target as HTMLInputElement).checked; if (!midi.clockOut) midi.clockStop(); });
   midi.onChangeNow();
 
@@ -504,11 +604,11 @@ export function init() {
       const buf = await decode(data);
       mixer2.samples[i] = buf;
       if (engine) engine.samples[i] = buf;
-      q(`#smp-name-${i}`).textContent = `${name} · ${buf.duration.toFixed(2)}초`;
+      q(`#smp-name-${i}`).textContent = $t`${name} · ${buf.duration.toFixed(2)}초`;
       if (store) await saveSample(i, { name, data });
       return true;
     } catch {
-      smpMsg.textContent = `'${name}' 은(는) 이 브라우저가 읽을 수 있는 소리 파일이 아니에요 (wav, mp3, ogg, m4a 등).`;
+      smpMsg.textContent = $t`'${name}' 은(는) 이 브라우저가 읽을 수 있는 소리 파일이 아니에요 (wav, mp3, ogg, m4a 등).`;
       return false;
     }
   }
@@ -516,16 +616,16 @@ export function init() {
     q<HTMLInputElement>(`#smp-file-${i}`).addEventListener('change', async (e) => {
       const f = (e.target as HTMLInputElement).files?.[0];
       (e.target as HTMLInputElement).value = '';
-      if (f && (await setSample(i, f.name, await f.arrayBuffer(), true))) smpMsg.textContent = `s${i + 1}에 '${f.name}'을(를) 넣었어요. 코드에 s${i + 1}: x . . . 처럼 쓰면 울려요.`;
+      if (f && (await setSample(i, f.name, await f.arrayBuffer(), true))) smpMsg.textContent = $t`s${i + 1}에 '${f.name}'을(를) 넣었어요. 코드에 s${i + 1}: x . . . 처럼 쓰면 울려요.`;
     });
     q(`#smp-play-${i}`).addEventListener('click', async () => {
       const e = await ensureAudio();
-      if (!mixer2.samples[i]) { smpMsg.textContent = `s${i + 1}이 비어 있어요. 먼저 파일을 고르세요.`; return; }
+      if (!mixer2.samples[i]) { smpMsg.textContent = $t`s${i + 1}이 비어 있어요. 먼저 파일을 고르세요.`; return; }
       const s = e.ctx.createBufferSource(); s.buffer = mixer2.samples[i]; s.connect(e.ctx.destination); s.start();
     });
     q(`#smp-del-${i}`).addEventListener('click', async () => {
       mixer2.samples[i] = null; if (engine) engine.samples[i] = null;
-      q(`#smp-name-${i}`).textContent = '비어 있음';
+      q(`#smp-name-${i}`).textContent = $t`비어 있음`;
       await saveSample(i, null);
     });
   }
@@ -537,7 +637,7 @@ export function init() {
     const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('audio/') || /\.(wav|mp3|ogg|m4a|aif+|flac)$/i.test(f.name));
     const slot = mixer2.samples[0] ? (mixer2.samples[1] ? 0 : 1) : 0;
     for (const [k, f] of files.slice(0, 2).entries()) await setSample(files.length > 1 ? k : slot, f.name, await f.arrayBuffer(), true);
-    if (files.length) smpMsg.textContent = `${files.length}개 파일을 넣었어요.`;
+    if (files.length) smpMsg.textContent = $t`${files.length}개 파일을 넣었어요.`;
   });
   void loadSamples().then(async (list) => { for (const [i, st] of list.entries()) if (st) await setSample(i, st.name, st.data, false); });
 
@@ -553,28 +653,28 @@ export function init() {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
   q('#ex-wav').addEventListener('click', async () => {
-    exMsg.textContent = 'WAV를 계산하는 중…';
+    exMsg.textContent = $t`WAV를 계산하는 중…`;
     const blob = await renderWav({ programs: currentPrograms(), tempo: tempoUI, xf: xfUI, bars: exBars(), setup: offlineSetup });
     saveBlob(`night-circuit-${stamp()}.wav`, blob);
-    exMsg.textContent = `WAV (${(blob.size / 1048576).toFixed(1)}MB, ${exBars()}마디)를 내보냈어요.`;
+    exMsg.textContent = $t`WAV (${(blob.size / 1048576).toFixed(1)}MB, ${exBars()}마디)를 내보냈어요.`;
   });
   q('#ex-stems').addEventListener('click', async () => {
     const progs = currentPrograms();
     const list = usedTracks(progs);
     for (const [k, tr] of list.entries()) {
-      exMsg.textContent = `트랙별 WAV 계산 중… ${k + 1} / ${list.length} (${TRACK_KO[tr]})`;
+      exMsg.textContent = $t`트랙별 WAV 계산 중… ${k + 1} / ${list.length} (${TRACK_KO[tr]})`;
       const blob = await renderWav({ programs: progs, tempo: tempoUI, xf: xfUI, bars: exBars(), solo: tr, setup: offlineSetup });
       saveBlob(`night-circuit-${stamp()}-${String(k + 1).padStart(2, '0')}-${tr}.wav`, blob);
     }
-    exMsg.textContent = `트랙 ${list.length}개를 각각 WAV로 내보냈어요. 브라우저가 "여러 파일 다운로드"를 물으면 허용해 주세요. 모든 파일은 같은 길이라 작곡 프로그램에 0초 위치로 나란히 놓으면 맞아요.`;
+    exMsg.textContent = $t`트랙 ${list.length}개를 각각 WAV로 내보냈어요. 브라우저가 "여러 파일 다운로드"를 물으면 허용해 주세요. 모든 파일은 같은 길이라 작곡 프로그램에 0초 위치로 나란히 놓으면 맞아요.`;
   });
   for (let d = 0; d < 2; d++) {
     q(`#ex-mid-${d}`).addEventListener('click', () => {
       const p = currentPrograms()[d];
-      if (!p) { exMsg.textContent = `덱 ${'AB'[d]} 코드에 오류가 있어서 MIDI 파일을 만들 수 없어요.`; return; }
+      if (!p) { exMsg.textContent = $t`덱 ${'AB'[d]} 코드에 오류가 있어서 MIDI 파일을 만들 수 없어요.`; return; }
       const bytes = midiFile(p, exBars(), p.tempo ?? tempoUI);
-      saveBlob(`night-circuit-${stamp()}-deck${'AB'[d]}.mid`, new Blob([bytes], { type: 'audio/midi' }));
-      exMsg.textContent = `덱 ${'AB'[d]}의 음표를 MIDI 파일로 내보냈어요. 악기마다 트랙이 나뉘어 있고, 드럼은 10번 채널이에요. air는 매번 무작위라 빠졌어요.`;
+      saveBlob(`night-circuit-${stamp()}-deck${'AB'[d]}.mid`, new Blob([bytes as BlobPart], { type: 'audio/midi' }));
+      exMsg.textContent = $t`덱 ${'AB'[d]}의 음표를 MIDI 파일로 내보냈어요. 악기마다 트랙이 나뉘어 있고, 드럼은 10번 채널이에요. air는 매번 무작위라 빠졌어요.`;
     });
   }
 
@@ -592,6 +692,7 @@ export function init() {
     changed: queueAutosave,
   });
   live.onScenes = queueAutosave;
+  translatePage(root);
   midi.onNote = (n, v, on) => live!.midiNote(n, v, on);
   const launchSel = q<HTMLSelectElement>('#launch');
   launchSel.addEventListener('change', () => {
@@ -600,23 +701,80 @@ export function init() {
     updateStatus(0); updateStatus(1);
   });
   q<HTMLInputElement>('#metro').addEventListener('change', (e) => { if (engine) engine.metronome = (e.target as HTMLInputElement).checked; });
-  for (let i = 0; i < 8; i++) reg(`scene${i}`, `장면 ${i + 1}`, 'button', q(`#scene-${i}`), () => live!.launchScene(i));
+  for (let i = 0; i < 8; i++) reg(`scene${i}`, $t`장면 ${i + 1}`, 'button', q(`#scene-${i}`), () => live!.launchScene(i));
   for (let i = 0; i < 4; i++) {
-    reg(`loopRec${i}`, `루프 ${i + 1} 녹음`, 'button', q(`#al-rec-${i}`), () => live!.slotRecord(i));
-    reg(`loopPlay${i}`, `루프 ${i + 1} 재생 / 멈춤`, 'button', q(`#al-play-${i}`), () => live!.slotPlay(i));
-    reg(`loopVol${i}`, `루프 ${i + 1} 음량`, 'value', q(`#al-vol-${i}`), (v) => live!.slotVolume(i, v as number));
+    reg(`loopRec${i}`, $t`루프 ${i + 1} 녹음`, 'button', q(`#al-rec-${i}`), () => live!.slotRecord(i));
+    reg(`loopPlay${i}`, $t`루프 ${i + 1} 재생 / 멈춤`, 'button', q(`#al-play-${i}`), () => live!.slotPlay(i));
+    reg(`loopVol${i}`, $t`루프 ${i + 1} 음량`, 'value', q(`#al-vol-${i}`), (v) => live!.slotVolume(i, v as number));
   }
-  reg('padRec', '패드 녹음', 'button', q('#lr-rec'), () => live!.padRecord());
+  reg('padRec', $t`패드 녹음`, 'button', q('#lr-rec'), () => live!.padRecord());
 
   // ---------- tour ----------
-  q('#tour-btn').addEventListener('click', () => startTour(root, TOUR));
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('.tabs [role=tab]')];
+  const showTab = (id: string, focus = false) => {
+    const tab = tabs.find((t) => t.id === `tab-${id}`) ?? tabs[0];
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+      q(`#${t.getAttribute('aria-controls')}`).hidden = !on;
+    }
+    if (focus) tab.focus();
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (tab.id === 'tab-roll') roll?.sync(true);
+    if (tab.id === 'tab-texture') texture?.sync();
+    try { localStorage.setItem('nc-tab', tab.id.slice(4)); } catch { /* private mode */ }
+  };
+  q('.tabs').addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLElement>('[role=tab]'); if (t) showTab(t.id.slice(4)); });
+  q('.tabs').addEventListener('keydown', (e) => {
+    const d = { ArrowLeft: -1, ArrowRight: 1 }[(e as KeyboardEvent).key];
+    if (!d) return;
+    e.preventDefault();
+    const i = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+    showTab(tabs[(i + d + tabs.length) % tabs.length].id.slice(4), true);
+  });
+  try { showTab(localStorage.getItem('nc-tab') || 'live'); } catch { showTab('live'); }
+  scrollTo(0, 0);
+  const helpBtn = q('#help'), helpMenu = q('#helpmenu');
+  const setHelp = (on: boolean) => { helpMenu.hidden = !on; helpBtn.setAttribute('aria-expanded', String(on)); };
+  helpBtn.addEventListener('click', () => setHelp(helpMenu.hidden));
+  document.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('.helpwrap')) setHelp(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setHelp(false); });
+  helpMenu.addEventListener('click', () => setHelp(false));
+  q('#tour-btn').addEventListener('click', () => { coach.stop(); startTour(root, TOUR, showTab); });
+  q('#coach-btn').addEventListener('click', () => { setMode(0, 'grid'); coach.start(!!engine?.running); });
+  const langBtn = q('#langbtn');
+  langBtn.textContent = lang === 'en' ? '한국어' : 'English';
+  langBtn.lang = lang === 'en' ? 'ko' : 'en';
+  langBtn.addEventListener('click', () => { saveAuto(currentSet()); setLang(lang === 'en' ? 'ko' : 'en'); location.search = ''; if (!location.search) location.reload(); });
+  for (const id of ['#home', '#intro-link']) q<HTMLAnchorElement>(id).href = lang === 'en' ? '/night-circuit/' : '/night-circuit/ko/';
+  if (lang === 'en') q('#guide-link').textContent = 'Manual (Korean)';
+
+  // ---------- video ----------
+  const flashFns = new Set<(k: TrackName) => void>();
+  const vdMsg = q('#vd-msg'), vdGo = q<HTMLButtonElement>('#vd-go');
+  if (!videoType()) { vdGo.disabled = true; vdMsg.textContent = $t`이 브라우저는 영상 녹화를 지원하지 않아요. Chrome이나 Safari 최신 버전에서 열어 주세요.`; }
+  vdGo.addEventListener('click', async () => {
+    const e = await ensureAudio();
+    if (!e.running) startPlay();
+    vdGo.disabled = true;
+    vdMsg.textContent = $t`녹화하는 중이에요. 끝날 때까지 이 탭을 열어 두세요. 녹화하는 동안 바꾸는 것도 영상에 담겨요.`;
+    try {
+      const v = await makeVideo({
+        engine: e, bars: Number(q<HTMLSelectElement>('#vd-bars').value), shape: q<HTMLSelectElement>('#vd-shape').value as Shape, title: q<HTMLInputElement>('#vd-title').value.trim(),
+        prog: () => e.decks[e.xf < 0.5 ? 0 : 1].prog, onProgress: (v) => { q('#vd-prog').style.width = `${v * 100}%`; },
+        flashes: (fn) => { flashFns.add(fn); return () => flashFns.delete(fn); },
+      });
+      saveBlob(`night-circuit-${stamp()}.${v.ext}`, v.blob);
+      vdMsg.textContent = $t`영상을 받았어요 (${v.ext}, ${(v.blob.size / 1048576).toFixed(1)}MB).`;
+    } catch (err) { vdMsg.textContent = (err as Error).message; }
+    q('#vd-prog').style.width = '0%';
+    vdGo.disabled = false;
+  });
 
   // ---------- presets grid ----------
   const pgrid = q('#pgrid');
   pgrid.innerHTML = PRESETS.map(
-    (p, i) => `<button type="button" class="pcard" data-id="${p.id}" style="--i:${i}">
-      <span class="pdeck" aria-hidden="true"></span>
-      <b>${esc(p.name)}</b><small>${esc(p.en)} · ${p.tempo} BPM</small><span class="pdesc">${esc(p.desc)}</span></button>`,
+    (p) => `<button type="button" class="pcard" data-id="${p.id}" title="${esc(T(p.desc))}"><b>${esc(nameOf(p))}</b><small>${p.tempo}</small><span class="pdeck" aria-hidden="true"></span></button>`,
   ).join('');
   pgrid.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('.pcard') as HTMLElement | null;
@@ -627,8 +785,8 @@ export function init() {
   function markPresets() {
     for (const b of pgrid.querySelectorAll<HTMLElement>('.pcard')) {
       const id = b.dataset.id;
-      const onA = deckPreset[0] === id && appliedSrc[0] === PRESETS.find((p) => p.id === id)!.code;
-      const onB = deckPreset[1] === id && appliedSrc[1] === PRESETS.find((p) => p.id === id)!.code;
+      const onA = deckPreset[0] === id && appliedSrc[0] === codeOf(PRESETS.find((p) => p.id === id)!);
+      const onB = deckPreset[1] === id && appliedSrc[1] === codeOf(PRESETS.find((p) => p.id === id)!);
       b.dataset.deck = onA && onB ? 'AB' : onA ? 'A' : onB ? 'B' : '';
       b.querySelector('.pdeck')!.textContent = b.dataset.deck ?? '';
     }
@@ -637,6 +795,7 @@ export function init() {
     const e = await ensureAudio();
     if (!e.running) {
       loadPreset(0, p);
+      showSide(0);
       setXf(0);
       setTempo(p.tempo);
       startPlay();
@@ -644,8 +803,27 @@ export function init() {
     }
     const target = e.xf < 0.5 ? 1 : 0;
     loadPreset(target, p);
+    showSide(target);
     mixTo(target);
   }
+
+  // ---------- a new song: dice and the song of the day ----------
+  const MOOD_NAME: Record<Mood, string> = { house: $t`하우스`, techno: $t`테크노`, lofi: $t`로파이`, ambient: $t`앰비언트`, synth: $t`신스웨이브`, break: $t`브레이크비트` };
+  const moodSel = q<HTMLSelectElement>('#dice-mood');
+  moodSel.innerHTML = `<option value="">${$t`아무거나`}</option>` + MOODS.map((m) => `<option value="${m}">${MOOD_NAME[m]}</option>`).join('');
+  const playSong = (code: string, tempo: number) => mixIn({ id: '', name: '', en: '', desc: '', tempo, code });
+  q('#dice').addEventListener('click', () => {
+    const seed = Math.floor(Math.random() * 1e9), mood = (moodSel.value as Mood) || MOODS[seed % MOODS.length];
+    const s = rollSong(mood, seed, $t`굴린 곡 ${seed % 10000} · ${MOOD_NAME[mood]}`);
+    void playSong(s.code, s.tempo);
+  });
+  q('#today').addEventListener('click', () => {
+    const day = new Date(), seed = todaySeed(day), mood = MOODS[day.getDay() % MOODS.length];
+    const date = day.toLocaleDateString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric' });
+    const s = rollSong(mood, seed, $t`${date} 오늘의 곡 · ${MOOD_NAME[mood]}`);
+    void playSong(s.code, s.tempo);
+    toast($t`오늘 여기 온 모두에게 똑같은 곡이에요. 바꿔서 공유해 보세요.`);
+  });
 
   // ---------- transport ----------
   async function ensureAudio(): Promise<Engine> {
@@ -704,10 +882,10 @@ export function init() {
     live?.onTransportStart();
     engine.schedule(engine.ctx.currentTime + engine.lookahead);
     playBtn.classList.add('on');
-    playBtn.setAttribute('aria-label', '정지');
-    playBtn.querySelector('.pl')!.textContent = '정지';
-    hint.classList.add('gone');
+    playBtn.setAttribute('aria-label', $t`정지`);
+    playBtn.querySelector('.pl')!.textContent = $t`정지`;
     root.classList.add('playing');
+    coach.done('play');
     updateStatus(0); updateStatus(1);
   }
   function stopPlay() {
@@ -716,10 +894,12 @@ export function init() {
     engine?.stop();
     live?.onTransportStop();
     playBtn.classList.remove('on');
-    playBtn.setAttribute('aria-label', '재생');
-    playBtn.querySelector('.pl')!.textContent = '재생';
+    playBtn.setAttribute('aria-label', $t`재생`);
+    playBtn.querySelector('.pl')!.textContent = $t`재생`;
     root.classList.remove('playing');
     editors.forEach((e) => e.setActive([]));
+    grids.forEach((g) => g.setStep(-1));
+    circuit.pos = -1;
     beats.forEach((b) => b.classList.remove('on'));
     dropBtn.className = 'drop';
     mixMsg.textContent = '';
@@ -732,7 +912,7 @@ export function init() {
   });
   document.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
-    if (e.key !== ' ' || t.closest('textarea, input, select, button, a, [role="slider"]')) return;
+    if (e.key !== ' ' || (!t.closest('.grid .cell') && t.closest('textarea, input, select, button, a, [role="slider"]'))) return;
     e.preventDefault();
     playBtn.click();
   });
@@ -764,13 +944,13 @@ export function init() {
   function mixTo(d: number) {
     if (!engine || !engine.running) { setXf(d); return; }
     engine.autoMix(d, 8);
-    mixMsg.textContent = `다음 마디부터 8마디 동안 덱 ${d ? 'B' : 'A'}(으)로 넘어갑니다`;
+    mixMsg.textContent = $t`다음 마디부터 8마디 동안 덱 ${d ? 'B' : 'A'}(으)로 넘어갑니다`;
   }
   root.querySelectorAll<HTMLButtonElement>('[data-mix]').forEach((b) => b.addEventListener('click', () => mixTo(Number(b.dataset.mix))));
 
   // ---------- filter / drop ----------
   const fmtF = (v: number) => {
-    if (v === 0) return '열림 · OPEN';
+    if (v === 0) return $t`열림 · OPEN`;
     if (v < 0) { const f = 20000 * Math.pow(160 / 20000, -v); return `LP ${f >= 1000 ? (f / 1000).toFixed(1) + 'k' : Math.round(f)}Hz`; }
     const f = 20 * Math.pow(5000 / 20, v);
     return `HP ${f >= 1000 ? (f / 1000).toFixed(1) + 'k' : Math.round(f)}Hz`;
@@ -780,7 +960,7 @@ export function init() {
   dropBtn.addEventListener('click', async () => {
     const e = await ensureAudio();
     if (!e.running) startPlay();
-    if (e.drop()) { dropBtn.className = 'drop armed'; dropBtn.querySelector('small')!.textContent = '다음 마디에 저음 컷'; }
+    if (e.drop()) { dropBtn.className = 'drop armed'; dropBtn.querySelector('small')!.textContent = $t`다음 마디에 저음 컷`; }
   });
 
   // ---------- mixer ----------
@@ -789,8 +969,8 @@ export function init() {
   mixer.innerHTML = TRACKS.map(
     (t) => `<div class="strip" data-t="${t}">
       <div class="leds" aria-hidden="true"><i class="la"></i><i class="lb"></i></div>
-      <b>${t.toUpperCase()}</b><small>${TRACK_KO[t]}</small>
-      <div class="ms"><button type="button" class="m" aria-pressed="false" aria-label="${TRACK_KO[t]} 음소거">M</button><button type="button" class="s" aria-pressed="false" aria-label="${TRACK_KO[t]} 솔로">S</button></div>
+      <b>${T(TRACK_KO[t])}</b>
+      <div class="ms"><button type="button" class="m" aria-pressed="false" aria-label="${$t`${T(TRACK_KO[t])} 끄기`}" title="${$t`끄기`}">M</button><button type="button" class="s" aria-pressed="false" aria-label="${$t`${T(TRACK_KO[t])}만 듣기`}" title="${$t`이것만 듣기`}">S</button></div>
     </div>`,
   ).join('');
   const leds = new Map<string, HTMLElement>();
@@ -830,7 +1010,7 @@ export function init() {
     }
     return '';
   };
-  if (typeof MediaRecorder === 'undefined') { recBtn.disabled = true; recBtn.title = '이 브라우저는 녹음(MediaRecorder)을 지원하지 않습니다'; }
+  if (typeof MediaRecorder === 'undefined') { recBtn.disabled = true; recBtn.title = $t`이 브라우저는 녹음(MediaRecorder)을 지원하지 않습니다`; }
   function stopRec() {
     if (rec && rec.state !== 'inactive') rec.stop();
   }
@@ -854,7 +1034,7 @@ export function init() {
       const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
       dl.href = recUrl;
       dl.download = `night-circuit-${stamp}.${ext}`;
-      dl.textContent = `⬇ 녹음 받기 · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${ext}`;
+      dl.textContent = $t`⬇ 녹음 받기 · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${ext}`;
       dl.hidden = false;
       rec = null;
       recBtn.classList.remove('on');
@@ -878,39 +1058,29 @@ export function init() {
   new ResizeObserver(resize).observe(cv);
   resize();
   let freq = new Uint8Array(0);
-  let wave = new Float32Array(0);
   let smooth = new Float32Array(0);
   let pulse = 0;
 
-  function draw(time: number) {
+  // ---------- the circuit in the middle: the deck you can hear, as a loop road ----------
+  const circuit = new Ring();
+  circuit.muted = (k) => mutes.has(k) || (solos.size > 0 && !solos.has(k));
+  const circuitView = mountRing(q<HTMLCanvasElement>('#ring'), circuit, (k, i) => { const d = dominant(0) ? 0 : 1; grids[d].press(k, i, Math.max(0, Math.floor(circuit.pos / 16))); });
+
+  function draw() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
-    const playing = !!engine?.running;
     const x = engine ? engine.xf : xfUI;
-    const hueA = 166, hueB = 268;
+    const hueA = 36, hueB = -152;
     const hue = hueA + (hueB - hueA) * x;
 
-    // horizon line + grid
-    g.strokeStyle = 'rgba(255,255,255,0.05)';
-    g.lineWidth = 1;
-    for (let i = 1; i < 4; i++) { const y = Math.round((H * i) / 4) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-
-    if (pulse > 0.01 && !reduceMotion) {
-      const rg = g.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, W * 0.5);
-      rg.addColorStop(0, `hsla(${hue},90%,65%,${0.1 * pulse})`);
-      rg.addColorStop(1, 'hsla(0,0%,0%,0)');
-      g.fillStyle = rg; g.fillRect(0, 0, W, H);
-    }
     pulse *= 0.9;
 
-    const N = Math.max(40, Math.min(140, Math.floor(W / 8)));
+    const N = Math.max(24, Math.min(140, Math.floor(W / 7)));
     if (smooth.length !== N) smooth = new Float32Array(N);
     if (engine) {
       const an = engine.analyser;
       if (freq.length !== an.frequencyBinCount) freq = new Uint8Array(an.frequencyBinCount);
-      if (wave.length !== an.fftSize) wave = new Float32Array(an.fftSize);
       an.getByteFrequencyData(freq);
-      an.getFloatTimeDomainData(wave);
     }
     const sr = ctx?.sampleRate ?? 48000;
     const binHz = sr / 2 / Math.max(1, freq.length);
@@ -938,32 +1108,6 @@ export function init() {
       g.fill();
     }
 
-    // waveform
-    g.lineWidth = 1.6;
-    g.strokeStyle = 'rgba(240,244,255,0.85)';
-    g.shadowColor = `hsla(${hue},90%,70%,0.8)`;
-    g.shadowBlur = 10;
-    g.beginPath();
-    const mid = H * 0.46, amp = H * 0.34;
-    if (wave.length && playing) {
-      // start on a rising zero crossing for a steady trace
-      let s0 = 0;
-      for (let i = 1; i < wave.length / 2; i++) if (wave[i - 1] < 0 && wave[i] >= 0) { s0 = i; break; }
-      const span = Math.min(wave.length - s0, 1400);
-      for (let i = 0; i < span; i++) {
-        const px = (i / (span - 1)) * W, py = mid - wave[s0 + i] * amp;
-        if (i) g.lineTo(px, py); else g.moveTo(px, py);
-      }
-    } else {
-      const tt = reduceMotion ? 0 : time / 1000;
-      for (let i = 0; i <= 120; i++) {
-        const px = (i / 120) * W;
-        const py = mid + Math.sin(i / 9 + tt * 1.3) * 6 * Math.sin(i / 120 * Math.PI) + Math.sin(i / 3.3 - tt * 2) * 1.5;
-        if (i) g.lineTo(px, py); else g.moveTo(px, py);
-      }
-    }
-    g.stroke();
-    g.shadowBlur = 0;
   }
 
   // ---------- frame loop: visual events + LEDs ----------
@@ -980,11 +1124,14 @@ export function init() {
         for (let d = 0; d < 2; d++) {
           const p = engine!.decks[d].prog;
           editors[d].setActive(p && p.source === editors[d].text ? activeIds(p, bar, s) : []);
+          grids[d].setStep(engine!.running ? ev.step : -1);
         }
         break;
       }
       case 'hit':
         levels.set(`${ev.deck}${ev.track}`, 1);
+        grids[ev.deck].flash(ev.track);
+        if (ev.deck === (dominant(0) ? 0 : 1)) { circuit.flash(ev.track); flashFns.forEach((fn) => fn(ev.track)); }
         break;
       case 'applied':
         updateStatus(ev.deck);
@@ -999,14 +1146,14 @@ export function init() {
         tempoUI = Math.round(ev.tempo * 10) / 10;
         tempoIn.value = String(tempoUI);
         tempoOut.textContent = tempoUI.toFixed(1);
-        mixMsg.textContent = ev.done ? '믹스 완료' : `자동 믹스 중 · ${Math.round((ev.xf) * 100)}% B`;
-        if (ev.done) setTimeout(() => { if (mixMsg.textContent === '믹스 완료') mixMsg.textContent = ''; }, 2500);
+        mixMsg.textContent = ev.done ? $t`믹스 완료` : $t`자동 믹스 중 · ${Math.round((ev.xf) * 100)}% B`;
+        if (ev.done) setTimeout(() => { if (mixMsg.textContent === $t`믹스 완료`) mixMsg.textContent = ''; }, 2500);
         break;
       case 'drop':
-        if (ev.phase === 'cut') { dropBtn.className = 'drop cut'; dropBtn.querySelector('small')!.textContent = '…빌드업'; }
+        if (ev.phase === 'cut') { dropBtn.className = 'drop cut'; dropBtn.querySelector('small')!.textContent = $t`…빌드업`; }
         else {
           dropBtn.className = 'drop slam';
-          dropBtn.querySelector('small')!.textContent = '한 마디 저음 컷 → 쾅';
+          dropBtn.querySelector('small')!.textContent = $t`한 마디 저음 컷 → 쾅`;
           root.classList.remove('slam'); void root.offsetWidth; root.classList.add('slam');
           pulse = 1.6;
         }
@@ -1038,7 +1185,12 @@ export function init() {
       levels.set(k, v);
       el.style.opacity = String(0.12 + v * 0.88);
     }
-    draw(time);
+    draw();
+    const heard = dominant(0) ? 0 : 1;
+    circuit.prog = engine?.running ? engine.decks[heard].prog : editors[heard].last?.partial ?? null;
+    circuit.accent = heard ? '#62b6ff' : '#ffb347';
+    if (engine?.running && ctx) circuit.pos = Math.max(0, engine.stepAt(ctx.currentTime - ((ctx as AudioContext & { outputLatency?: number }).outputLatency || 0)));
+    circuitView.draw(time);
     drawMeter();
   }
   requestAnimationFrame(frame);
@@ -1054,12 +1206,17 @@ export function init() {
   void (async () => {
     const shared = await fromHash(location.hash);
     if (shared) {
-      loadSet(shared, '공유 링크로 받은 세트를 열었어요.');
-      history.replaceState(null, '', location.pathname);
+      // opening a link must not throw away what this visitor was working on
+      const mine = loadAuto();
+      if (mine && (mine.a !== shared.a || mine.b !== shared.b)) { putSlot({ ...mine, name: $t`링크를 열기 전 작업`, at: Date.now() }); renderSlots(); }
+      loadSet(shared, $t`공유 링크로 받은 세트를 열었어요.`);
+      if (!coachSeen()) setTimeout(() => coach.start(!!engine?.running), 700);
+      window.history.replaceState(null, '', location.pathname);
       return;
     }
     const auto = loadAuto();
-    if (auto) { loadSet(auto, '지난번에 하던 작업을 불러왔어요.'); q('#sauto').textContent = '지난번 작업을 이어서 열었어요. 바꾸는 내용은 계속 자동 저장돼요.'; return; }
+    if (auto) { loadSet(auto, $t`지난번에 하던 작업을 불러왔어요.`); q('#sauto').textContent = $t`지난번 작업을 이어서 열었어요. 바꾸는 내용은 계속 자동 저장돼요.`; return; }
     restoring = false;
+    if (!coachSeen()) setTimeout(() => coach.start(!!engine?.running), 700);
   })();
 }

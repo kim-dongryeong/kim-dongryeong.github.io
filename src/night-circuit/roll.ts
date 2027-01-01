@@ -2,6 +2,7 @@
 // The roll never keeps its own copy of the music: it reads the deck's code, and every edit is written
 // back into that code as pattern text and applied, so the code panel and the roll always agree.
 
+import { t as $t } from './i18n';
 import { parse, type Program } from './lang';
 import { findLine, isArp, lineToRoll, rollToBody, setTrackLine, chordAtBar, isChordTone, generate, type MelodyTrack, type Note, type RollData, type Density } from './melody';
 
@@ -55,10 +56,10 @@ export class PianoRoll {
     this.barsSel.addEventListener('change', () => {
       this.bars = Number(this.barsSel.value);
       this.data = { bars: this.bars, notes: this.data.notes.filter((n) => n.step < this.bars * 16) };
-      this.commit('마디 수를 바꿨어요');
+      this.commit($t`마디 수를 바꿨어요`);
     });
     root.querySelector('.rgen')!.addEventListener('click', () => this.generate());
-    root.querySelector('.rclear')!.addEventListener('click', () => { this.data = { bars: this.bars, notes: [] }; this.commit('모두 지웠어요'); });
+    root.querySelector('.rclear')!.addEventListener('click', () => { this.data = { bars: this.bars, notes: [] }; this.commit($t`모두 지웠어요`); });
     root.querySelector('.rundo')!.addEventListener('click', () => this.undoLast());
 
     this.cv.addEventListener('pointerdown', (e) => this.down(e));
@@ -81,24 +82,24 @@ export class PianoRoll {
     // a mistake on another line (say the pad) leaves this track readable
     const badLines = new Set(r.errors.map((e) => e.line));
     const scaleLine = src.split('\n').findIndex((l) => /^\s*scale\b/i.test(l));
-    const name = this.track === 'bass' ? '베이스' : '플럭';
-    if (found && badLines.has(found.index)) { this.prog = null; this.say(`${name} 줄(${found.index + 1}번째 줄)에 오류가 있어서 피아노 롤을 그릴 수 없어요. 편집기에서 그 줄의 빨간 부분을 먼저 고쳐 주세요.`, 'err'); this.draw(); return; }
-    if (scaleLine >= 0 && badLines.has(scaleLine)) { this.prog = null; this.say(`scale 줄(${scaleLine + 1}번째 줄)에 오류가 있어서 음 높이를 정할 수 없어요. 그 줄을 먼저 고쳐 주세요.`, 'err'); this.draw(); return; }
+    const name = this.track === 'bass' ? $t`베이스` : $t`플럭`;
+    if (found && badLines.has(found.index)) { this.prog = null; this.say($t`${name} 줄(${found.index + 1}번째 줄)에 오류가 있어서 피아노 롤을 그릴 수 없어요. 편집기에서 그 줄의 빨간 부분을 먼저 고쳐 주세요.`, 'err'); this.draw(); return; }
+    if (scaleLine >= 0 && badLines.has(scaleLine)) { this.prog = null; this.say($t`scale 줄(${scaleLine + 1}번째 줄)에 오류가 있어서 음 높이를 정할 수 없어요. 그 줄을 먼저 고쳐 주세요.`, 'err'); this.draw(); return; }
     this.prog = r.program ?? r.partial;
-    const otherErr = r.program ? '' : ` 다만 다른 줄(${[...badLines].map((l) => l + 1).join(', ')}번째 줄)에 오류가 있어서, 그 줄을 고치기 전까지는 덱 ${'AB'[this.deck]}가 마지막으로 문제없던 코드로 계속 연주해요. 여기서 바꾼 것도 그때부터 들려요.`;
+    const otherErr = r.program ? '' : $t` 다만 다른 줄(${[...badLines].map((l) => l + 1).join(', ')}번째 줄)에 오류가 있어서, 그 줄을 고치기 전까지는 덱 ${'AB'[this.deck]}가 마지막으로 문제없던 코드로 계속 연주해요. 여기서 바꾼 것도 그때부터 들려요.`;
     if (!found) {
       this.data = { bars: this.bars, notes: [] };
-      this.say(`덱 ${'AB'[this.deck]}에는 아직 ${this.track === 'bass' ? '베이스' : '플럭'} 줄이 없어요. 칸을 누르거나 "멜로디 만들기"를 누르면 새 줄이 생겨요.`);
+      this.say($t`덱 ${'AB'[this.deck]}에는 아직 ${this.track === 'bass' ? $t`베이스` : $t`플럭`} 줄이 없어요. 칸을 누르거나 "멜로디 만들기"를 누르면 새 줄이 생겨요.`);
     } else if (this.track === 'pluck' && isArp(found.line)) {
       this.data = { bars: this.bars, notes: [] };
-      this.say('지금 플럭은 화음을 자동으로 펼치는 아르페지오(arp)예요. 여기서 음을 찍거나 멜로디를 만들면, 직접 쓴 멜로디로 바뀌어요.');
+      this.say($t`지금 플럭은 화음을 자동으로 펼치는 아르페지오(arp)예요. 여기서 음을 찍거나 멜로디를 만들면, 직접 쓴 멜로디로 바뀌어요.`);
     } else {
       this.data = lineToRoll(this.prog, this.track, found.line);
       if (force || this.data.bars !== this.bars) this.bars = this.data.bars;
       this.data.bars = this.bars;
-      this.say((this.deck === this.host.audibleDeck() ? '칸을 누르면 음이 생기고, 오른쪽으로 끌면 길어져요. 음을 다시 누르면 지워져요.' : `덱 ${'AB'[this.deck]}는 지금 크로스페이더 때문에 안 들려요. 편집은 되지만, 들으려면 크로스페이더를 ${'AB'[this.deck]} 쪽으로 옮기세요.`) + otherErr, otherErr ? 'err' : '');
+      this.say((this.deck === this.host.audibleDeck() ? $t`칸을 누르면 음이 생기고, 오른쪽으로 끌면 길어져요. 음을 다시 누르면 지워져요.` : $t`덱 ${'AB'[this.deck]}는 지금 크로스페이더 때문에 안 들려요. 편집은 되지만, 들으려면 크로스페이더를 ${'AB'[this.deck]} 쪽으로 옮기세요.`) + otherErr, otherErr ? 'err' : '');
     }
-    if (![...this.barsSel.options].some((o) => o.value === String(this.bars))) this.barsSel.add(new Option(`${this.bars}마디`, String(this.bars)));
+    if (![...this.barsSel.options].some((o) => o.value === String(this.bars))) this.barsSel.add(new Option($t`${this.bars}마디`, String(this.bars)));
     this.barsSel.value = String(this.bars);
     this.layout();
   }
@@ -159,14 +160,14 @@ export class PianoRoll {
     if (!this.prog) return;
     const cols = this.bars * 16;
     const css = getComputedStyle(this.root);
-    const accent = this.deck === 0 ? css.getPropertyValue('--a').trim() || '#5ef2c9' : css.getPropertyValue('--b').trim() || '#b48cff';
+    const accent = this.deck === 0 ? css.getPropertyValue('--a').trim() || '#ffb347' : css.getPropertyValue('--b').trim() || '#62b6ff';
 
     // chord names above each bar
     g.font = '600 11px ui-monospace, Menlo, monospace';
     g.textBaseline = 'middle';
     for (let b = 0; b < this.bars; b++) {
       const ch = chordAtBar(this.prog, b);
-      g.fillStyle = '#8d93aa';
+      g.fillStyle = '#a9b2e0';
       g.fillText(ch.name, KEY_W + b * 16 * cw + 6, HEAD_H / 2);
     }
 
@@ -175,7 +176,7 @@ export class PianoRoll {
       const deg = this.degOf(m);
       const isRoot = deg !== null && deg % this.prog!.scale.length === 0;
       // row background: chord tones of each bar glow faintly so it is easy to pick notes that fit
-      g.fillStyle = deg === null ? '#0c0e15' : isRoot ? '#171b28' : '#12151f';
+      g.fillStyle = deg === null ? '#0d1336' : isRoot ? '#1d2660' : '#151c4a';
       g.fillRect(KEY_W, y, cols * cw, ROW_H);
       if (deg !== null) {
         for (let b = 0; b < this.bars; b++) {
@@ -188,20 +189,20 @@ export class PianoRoll {
         }
       }
       // key label: scale degree and note name
-      g.fillStyle = isRoot ? '#232a3d' : '#151824';
+      g.fillStyle = isRoot ? '#2b3678' : '#1a2256';
       g.fillRect(0, y, KEY_W - 2, ROW_H - 1);
-      g.fillStyle = deg === null ? '#5d6480' : isRoot ? '#e9ebf3' : '#b6bbcf';
+      g.fillStyle = deg === null ? '#7c88c2' : isRoot ? '#f4f2ff' : '#c4cbf0';
       const label = deg === null ? '' : String((deg % this.prog!.scale.length + this.prog!.scale.length) % this.prog!.scale.length + 1);
       g.fillText(label, 8, y + ROW_H / 2);
-      g.fillStyle = '#5d6480';
+      g.fillStyle = '#7c88c2';
       g.fillText(`${NAMES[m % 12]}${Math.floor(m / 12) - 1}`, 26, y + ROW_H / 2);
-      g.fillStyle = '#1a1e2b';
+      g.fillStyle = '#171f50';
       g.fillRect(KEY_W, y + ROW_H - 1, cols * cw, 1);
     });
 
     // vertical lines: steps, beats, bars
     for (let c = 0; c <= cols; c++) {
-      g.fillStyle = c % 16 === 0 ? '#3a4157' : c % 4 === 0 ? '#262b3b' : '#171a25';
+      g.fillStyle = c % 16 === 0 ? '#4a57a0' : c % 4 === 0 ? '#2d387c' : '#1c255c';
       g.fillRect(KEY_W + c * cw - (c % 16 === 0 ? 1 : 0), HEAD_H, c % 16 === 0 ? 2 : 1, this.rows.length * ROW_H);
     }
 
@@ -319,11 +320,11 @@ export class PianoRoll {
 
   private undoLast() {
     const last = this.undo.pop();
-    if (!last) { this.say('되돌릴 편집이 없어요.'); return; }
+    if (!last) { this.say($t`되돌릴 편집이 없어요.`); return; }
     const [d, text] = last.split('\u0000');
     this.host.setText(Number(d), text);
     this.sync(true);
-    this.say('한 단계 되돌렸어요.');
+    this.say($t`한 단계 되돌렸어요.`);
   }
 
   private commit(note?: string) {
@@ -348,7 +349,7 @@ export class PianoRoll {
     }
     this.data = generate(this.prog, this.track, this.bars, this.density, (Math.random() * 2 ** 32) >>> 0);
     this.commit(this.track === 'bass'
-      ? '화음의 근음과 5도, 옥타브로 베이스를 만들었어요. 마음에 안 들면 한 번 더 누르세요.'
-      : '첫 마디에서 짧은 동기를 만들고, 화음이 바뀔 때마다 그 화음의 음으로 옮겨 반복한 뒤 셋째 마디에서 대답하고 넷째 마디에서 길게 끝나는 멜로디예요. 한 번 더 누르면 새로 만들어요.');
+      ? $t`화음의 근음과 5도, 옥타브로 베이스를 만들었어요. 마음에 안 들면 한 번 더 누르세요.`
+      : $t`첫 마디에서 짧은 동기를 만들고, 화음이 바뀔 때마다 그 화음의 음으로 옮겨 반복한 뒤 셋째 마디에서 대답하고 넷째 마디에서 길게 끝나는 멜로디예요. 한 번 더 누르면 새로 만들어요.`);
   }
 }
