@@ -1,0 +1,14 @@
+---
+import Shell from '../../chameleon-signal/Shell.astro';
+import Lit from '../../chameleon-signal/Lit.astro';
+---
+<Shell here="hub" title="Chameleon Signal: find keywords and highlight them" description="See what a note or a web page is about: its main words light up, each in its own color. A plugin for Obsidian and an extension for Chrome.">
+  <section class="wrap choose">
+    <h1>See what a text is about.</h1>
+    <p class="lead">Chameleon Signal finds the main words and highlights each one in its own color. It works on your device, without AI, in English and Korean.</p>
+    <div class="two">
+      <a class="sheet" href="/chameleon-signal/obsidian/"><h2>For Obsidian</h2><div class="text"><p><Lit text="Sara found a better spot behind the orchard. The wall keeps the wind off the hive." rows={['Sara', 'orchard', 'hive']} /></p></div><span class="to">The plugin for your notes</span></a>
+      <a class="sheet" href="/chameleon-signal/chrome/"><h2>For Chrome</h2><div class="text"><p><Lit text="Twice a day the sea fills a pond behind a wall, and a gate closes when the tide turns." rows={['tide', 'pond', 'gate']} /></p></div><span class="to">The extension for web pages</span></a>
+    </div>
+  </section>
+</Shell>

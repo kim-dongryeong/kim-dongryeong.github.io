@@ -1,0 +1,16 @@
+---
+// the page's address until 2027-01-02; links to it go on to the new one
+const to = '/chameleon-signal/obsidian/';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chameleon Signal for Obsidian</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(to, Astro.site).href} />
+    <script is:inline define:vars={{ to }}>location.replace(to + location.search + location.hash);</script>
+    <noscript><meta http-equiv="refresh" content={`0; url=${to}`} /></noscript>
+  </head>
+  <body><a href={to}>Chameleon Signal for Obsidian</a></body>
+</html>

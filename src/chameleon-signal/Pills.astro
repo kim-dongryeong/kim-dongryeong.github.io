@@ -1,0 +1,5 @@
+---
+interface Props { rows: string[] }
+const { rows } = Astro.props;
+---
+<div class="props"><span class="key">note_signals</span><span class="pills">{rows.map((r, i) => <span class={`pill s${i + 1}`}>{r}</span>)}<slot /></span></div>

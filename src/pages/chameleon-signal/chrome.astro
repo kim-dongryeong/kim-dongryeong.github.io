@@ -1,0 +1,105 @@
+---
+import Shell from '../../chameleon-signal/Shell.astro';
+import Lit from '../../chameleon-signal/Lit.astro';
+import { PALETTES } from '../../chameleon-signal/colors';
+import { ARTICLE } from '../../chameleon-signal/article';
+import { find } from '../../chameleon-signal/find';
+import { finder } from '../../chameleon-signal/paint';
+
+/** The address in the Chrome Web Store, once the extension is there. Until then the page says that it is coming. */
+const STORE: string = '';
+const text = [ARTICLE.title, ...ARTICLE.body].join('\n\n');
+// Found at build time by the extension's own code.
+const words = find(ARTICLE.body.join('\n\n'), ARTICLE.title, 10, true).map((row) => row.split(' | ')[0]);
+/** These are highlighted at the start, so the rest can be tried. */
+const kept = words.slice(0, 4);
+const count = (word: string) => finder([word], true)(text).length;
+const shots = [
+  ['find', 'Find keywords', 'The side panel lists the main words, best first, and says how often each one comes up. One button highlights eight of them, and up to twenty if you press it again.'],
+  ['next', 'Go from match to match', 'The arrows bring the next place to the middle of the page, with a frame around it. The strips show where on the page each word is.'],
+  ['type', 'Type your own', 'A word lights up while you type it. Put two words in one row, and they share a color.'],
+];
+const sentence = 'The mill turns when the tide is low and the gate is open.';
+const sentenceRows = ['mill', 'tide', 'gate'];
+const copied = 'The pond runs out under the wheel, and the wheel turns the stones.';
+const may: [string, string][] = [
+  ['The page you click the icon on', 'It is read to find the words and to highlight them. Other tabs are not read.'],
+  ['All websites, if you allow it', 'Only when you turn on “Work on every page without clicking the icon”. Chrome asks you first, and you can turn it off again.'],
+  ['Its own storage', 'The words you keep, the address of their page and your settings are stored on your computer. Nothing from incognito windows is stored.'],
+  ['The side panel', 'This is where the list of words is.'],
+];
+const facts: [string, string][] = [
+  ['Updates come by themselves.', 'Chrome installs new versions from the Chrome Web Store. There is nothing to download again.'],
+  ['It is free at the moment.', 'A later version may cost money.'],
+  ['English and Korean.', 'Keywords are found in both, also when a page mixes them. Words you type yourself can be in any language.'],
+  ['Chrome on a computer.', 'It needs Chrome 123 or later. Chrome on phones and tablets does not run extensions.'],
+];
+---
+<Shell here="chrome" title="Chameleon Signal for Chrome: see what a page is about" description="A Chrome extension that finds the main words of a web page and highlights each in its own color. Point at a word to see it, click to keep it. Nothing leaves your computer." image="/assets/chameleon-signal/og-chrome.png" imageAlt="An article whose main words are highlighted in different colors, next to a list of the words.">
+  <section class="hero wide sheet c-hero" id="hero">
+    <div class="c-say">
+      <h1>See what a page is about.</h1>
+      <div>
+        <p class="lead"><b>Chameleon Signal is a free Chrome extension.</b> It finds the main words of a web page and gives each one a color. It works on your computer, without AI.</p>
+        <p class="go">{STORE ? <a class="button" href={STORE}>Add to Chrome</a> : <span class="soon">Coming soon to the Chrome Web Store</span>}</p>
+      </div>
+    </div>
+    <div class="web">
+      <article aria-labelledby="web-title">
+        <p class="site">{ARTICLE.site}</p>
+        <h2 class="note-title" id="web-title"><Lit text={ARTICLE.title} rows={kept} /></h2>
+        <div class="text" id="web-text">{ARTICLE.body.map((t) => <p><Lit text={t} rows={kept} /></p>)}</div>
+      </article>
+      <aside aria-label="Try the side panel">
+        <div class="tools js-start" hidden>
+          <button type="button" class="all" id="web-all">Find keywords</button>
+          <button type="button" class="arrow" id="web-previous" aria-label="Previous match" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 5-5 5 5"/></svg></button>
+          <button type="button" class="arrow" id="web-next" aria-label="Next match" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 5 5 5-5"/></svg></button>
+        </div>
+        <div class="chips" id="chips">{words.map((word, i) => <button type="button" class={`s${i + 1}`} data-word={word} aria-pressed={i < kept.length ? 'true' : 'false'}>{word}<span>{count(word)}</span></button>)}</div>
+        <input class="js-start" id="web-add" type="text" placeholder="Add a word or phrase" aria-label="Add a word or phrase" autocomplete="off" autocapitalize="off" spellcheck="false" hidden />
+        <p class="status" id="web-status" role="status">Point at a word to see it in the article. Click to keep it.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="wrap" id="shots">
+    <h2>This is how it looks in Chrome.</h2>
+    <ul class="shots">{shots.map(([file, head, body]) => <li>{(['light', 'dark'] as const).map((t) => <img class={`only-${t}`} src={`/assets/chameleon-signal/chrome-${file}-${t}.webp`} width="1600" height="1000" loading="lazy" alt={`${head}: a web page with highlighted words and the side panel of Chameleon Signal.`} />)}<h3>{head}</h3><p>{body}</p></li>)}</ul>
+  </section>
+
+  <section class="band" id="copy">
+    <div class="wrap copied">
+      <div><h2>Copy it, and the colors come along.</h2><p class="lead">Copy text from the page as usual. Programs that can show colors paste it with the highlights. For plain text, use the command of that program for pasting without formatting, or turn this off in the settings.</p></div>
+      <div class="sheet"><div class="text"><p><Lit text={copied} rows={words} /></p></div></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="colors">
+    <h2>Twenty colors in seven palettes.</h2>
+    <p class="lead">They suit light and dark pages.<span class="js-only"> Pick one to see it on this whole page.</span></p>
+    <fieldset class="palettes"><legend class="sr">Palette</legend>
+      {PALETTES.map((p, i) => <label data-palette={p.id}><input type="radio" name="palette" value={p.id} checked={i === 0} /><span class="name">{p.name}</span><span class="sample"><Lit text={sentence} rows={sentenceRows} /></span></label>)}
+    </fieldset>
+    <fieldset class="styles sheet"><legend class="sr">Highlight style</legend>
+      {['Fill', 'Marker', 'Underline'].map((s, i) => <label data-style={s.toLowerCase()}><input type="radio" name="style" value={s.toLowerCase()} checked={i === 0} /><span class="name"><mark class={`sig s${i + 1}`}>{s}</mark></span></label>)}
+    </fieldset>
+  </section>
+
+  <section class="band" id="private">
+    <div class="wrap">
+      <h2>It sends nothing to anybody.</h2>
+      <p class="lead">There are no network requests, no analytics, no account and no server. The page itself is not changed either: Chrome draws the colors over the text. This is what the extension may use, and why.</p>
+      <dl class="may">{may.map(([what, why]) => <div><dt>{what}</dt><dd>{why}</dd></div>)}</dl>
+      <p class="small">The whole <a href="/chameleon-signal/privacy/">privacy policy</a> is short.</p>
+    </div>
+  </section>
+
+  <section class="wrap" id="install">
+    <h2>{STORE ? 'Add it to Chrome.' : 'Almost there.'}</h2>
+    <p class="lead">{STORE ? 'Click the icon in the toolbar on any page, and the side panel opens.' : 'The extension is ready, and this page will have the link to the Chrome Web Store as soon as it is published there.'} Do you write notes in Obsidian? <a href="/chameleon-signal/obsidian/">The plugin for Obsidian</a> does the same for your notes.</p>
+    {STORE && <p class="go"><a class="button" href={STORE}>Add to Chrome</a></p>}
+    <div class="facts">{facts.map(([head, body]) => <div><h3>{head}</h3><p>{body}</p></div>)}</div>
+  </section>
+  <script>import '../../chameleon-signal/chrome.ts';</script>
+</Shell>

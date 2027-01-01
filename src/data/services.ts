@@ -147,7 +147,7 @@ export const SERVICES: Service[] = [
     ],
     proof: [
       { label: 'Drive Attachments', href: '/drive-attachments/' },
-      { label: 'Note Signals', href: '/note-signals/' },
+      { label: 'Chameleon Signal', href: '/chameleon-signal/obsidian/' },
     ],
   },
   {

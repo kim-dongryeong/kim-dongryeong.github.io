@@ -1,4 +1,4 @@
-// Sample notes of /note-signals/. The novel is in the public domain (Project Gutenberg, no. 1342); the people in the other notes are invented.
+// Sample notes of /chameleon-signal/obsidian/. The novel is in the public domain (Project Gutenberg, no. 1342); the people in the other notes are invented.
 export interface Note { title: string; rows: string[]; body: string[] }
 export interface LongNote extends Note { id: string; tab: string; lang: string }
 

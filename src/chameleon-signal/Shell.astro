@@ -1,0 +1,57 @@
+---
+// The frame of the pages about Chameleon Signal, except the one for Obsidian, which has its own.
+import './page.css';
+import './chrome.css';
+import { COLOR_CSS } from './colors';
+interface Props { title: string; description: string; image?: string; imageAlt?: string; here?: 'chrome' | 'hub' | 'text' }
+const { title, description, image, imageAlt, here = 'text' } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = new URL(image ?? '/assets/chameleon-signal/og.png', Astro.site);
+---
+<!doctype html>
+<html lang="en" data-theme="light" data-palette="vivid" data-style="fill">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f8f8ac" />
+    <link rel="icon" href="/icons/chameleon-signal.png" />
+    <link rel="preload" href="/assets/chameleon-signal/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={COLOR_CSS}></style>
+    <script is:inline>
+      document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="mark-name" href={here === 'chrome' ? '#main' : '/chameleon-signal/'}><img src="/icons/chameleon-signal.png" alt="" width="28" height="28" />Chameleon Signal</a>
+      <nav aria-label="Main">
+        <button type="button" class="link" id="theme" hidden>Dark</button>
+        <a href="/chameleon-signal/obsidian/">For Obsidian</a>
+        {here === 'chrome' ? <a class="nav-install" href="#install">Install</a> : <a href="/chameleon-signal/chrome/">For Chrome</a>}
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="wrap">
+      <span>Made by <a href="/">Kim Dongryeong</a></span>
+      <a href="/projects/">Other projects</a>
+      <a href="mailto:kdr@kdr.kr">Report a problem</a>
+      <a href="/chameleon-signal/terms/">Terms</a>
+      <a href="/chameleon-signal/privacy/">Privacy</a>
+    </footer>
+    <script>import './theme.ts';</script>
+  </body>
+</html>

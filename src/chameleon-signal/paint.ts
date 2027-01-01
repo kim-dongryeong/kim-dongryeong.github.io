@@ -1,5 +1,4 @@
-import { groupsFromFrontmatter } from './config';
-import { SignalMatcher, type SignalMatch } from './matcher';
+import { SignalMatcher, groupsFromFrontmatter, type SignalMatch } from './engine';
 
 export interface Part { text: string; color?: number; row?: number }
 
