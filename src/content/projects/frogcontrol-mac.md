@@ -5,9 +5,9 @@ kind: macOS app
 icon: /icons/frogcontrol-mac.png
 order: 4
 featured: true
-status: Coming soon
 links:
   page: /frogcontrol-mac/
+  download: https://github.com/kim-dongryeong/frogcontrol-mac/releases/latest
 ---
 
 FrogControl turns CapsLock into one key for many things. Hold it and drag a window from anywhere, press a number to click a button you saved, or press Space and write “10 minutes pasta” to float a timer over everything.

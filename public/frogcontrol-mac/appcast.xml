@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>FrogControl</title>
+    <sparkle:bundleIdentifier>kr.kdr.shortcut-viewer</sparkle:bundleIdentifier>
+    <item>
+      <title>2.0.0</title>
+      <pubDate>Sat, 02 Jan 2027 08:05:54 +0900</pubDate>
+      <sparkle:version>281</sparkle:version>
+      <sparkle:shortVersionString>2.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<p>The first public version of FrogControl for Mac.</p>
+<ul>
+<li>Hold CapsLock and drag a window from anywhere, or resize it with the right button.</li>
+<li>Hold CapsLock to scroll 4 times as far. Tap it first to go faster.</li>
+<li>Save a button's place and click it with a number key.</li>
+<li>Write what you want: “pasta 8 minutes” floats a timer over everything.</li>
+<li>See the shortcuts of all your apps on one keyboard, and find the keys no app uses.</li>
+</ul>
+]]></description>
+      <enclosure url="https://github.com/kim-dongryeong/frogcontrol-mac/releases/download/v2.0.0/FrogControl-2.0.0.dmg" length="8428547" type="application/octet-stream" sparkle:edSignature="nK79W4103yDT07is1dM5lkIGC/w1vOSNcAtFTWytXGyf8UbDBVMxAMi0yNcQbY9bzopIVFPEkzWrrf0YUgEBBQ=="></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: 66wU4D4zlWJm6OzNUF63BxPpsXZDi4bGHUjNUCyjbw1xc2FWrp/L20QApbekA9VD5UnI1zekcTeNgjLm07WBDA==
+length: 1628
+-->

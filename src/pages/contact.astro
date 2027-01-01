@@ -47,11 +47,11 @@ const rev = (s: string) => [...s].reverse().join('');
   let subject = '';
   if (app) {
     const p = document.getElementById('about')!;
-    p.textContent = ko ? `Mac용 FrogControl을 기다리신다면 아래 주소로 앱 이름만 적어 메일을 보내 주세요. 나오면 답장으로 알려 드리겠습니다.` : `Waiting for ${app}? Send me a short email with its name, and I will write back when it is out.`;
+    p.textContent = ko ? `Mac용 FrogControl에 대해 묻거나 알려 주실 것이 있으면 아래 주소로 메일을 보내 주세요.` : `A question or a problem with ${app}? Write to me here.`;
     if (ko) p.lang = 'ko';
     p.hidden = false;
     const q = (s: string) => encodeURIComponent(s);
-    subject = ko ? `?subject=${q(`Mac용 FrogControl이 나오면 알려 주세요`)}&body=${q(`Mac용 FrogControl이 나오면 알려 주세요.`)}` : `?subject=${q(`Tell me when ${app} is ready`)}&body=${q(`Please tell me when ${app} is ready.`)}`;
+    subject = ko ? `?subject=${q('Mac용 FrogControl')}` : `?subject=${q(app)}`;
     if (ko) send.textContent = '메일 쓰기';
   }
   send.href = `mailto:${email}${subject}`;

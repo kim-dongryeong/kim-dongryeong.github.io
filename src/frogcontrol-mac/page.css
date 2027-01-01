@@ -376,3 +376,4 @@ html[lang=ko] .nb kbd:last-of-type{margin-right:.14em}
 html[lang=ko] .move h2{font-size:clamp(38px,4.7vw,84px)}
 @media(min-width:761px){html[lang=ko] .scroll .txt p{max-width:23em}html[lang=ko] .facts li p{max-width:42em}html[lang=ko] .move .txt p{max-width:27vw}}
 @media(forced-colors:active){button,.ask input,.far b,.send,.btn,.win,.card,.fcard,.sheet,.loose{border:1px solid ButtonText}button[aria-pressed=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}.keys button,.keys i,.who i,.tell i,.mini i,.desk em{forced-color-adjust:none}.keys button{color:#2B0F1A;border:1px solid #2B0F1A}.keys .my{color:#fff}.keys button[aria-pressed=true]{outline:3px solid Highlight}.hot{border:0}}
+.end .terms,.txt>.terms{font-size:15px;line-height:1.5;margin-top:1.1em;opacity:.8;max-width:34em}.terms a{color:inherit;text-underline-offset:.2em}

@@ -11,9 +11,12 @@ const img = (n: string) => `${dir}img/${lang}/${n}.avif`;
 const abs = (p: string) => new URL(p, Astro.site).href;
 const url = { en: abs(dir), ko: abs(`${dir}ko/`) };
 const og = abs(`${dir}img/og-${lang}.jpg`);
+const REPO = 'https://github.com/kim-dongryeong/frogcontrol-mac';
+const DMG = `${REPO}/releases/latest/download/FrogControl.dmg`;
 const ld = {
   '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'FrogControl for Mac', alternateName: 'FrogControl', description: t.description, url: url[lang], image: og,
   applicationCategory: 'UtilitiesApplication', operatingSystem: 'macOS 13 or later', inLanguage: ['en', 'ko'], author: { '@type': 'Person', name: 'Kim Dongryeong', url: abs('/') },
+  downloadUrl: DMG, softwareVersion: '2.0.0', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 const PHONE = '(max-width:599px)';
 const rows = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
@@ -61,7 +64,7 @@ const open = 36 - Object.keys(first).length;
       <a class="brand" href="#top"><img src={`${dir}img/icon.webp`} width="34" height="34" alt="" />FrogControl</a>
       <p class="soon">{t.soon}</p>
       <a class="lang" href={t.other.href} hreflang={t.other.lang} lang={t.other.lang}>{t.other.label}</a>
-      <a class="btn" href={`/contact/?about=frogcontrol-mac${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a>
+      <a class="btn" href={DMG}>{t.cta}</a>
     </header>
 
     <main id="top">
@@ -193,7 +196,7 @@ const open = 36 - Object.keys(first).length;
     </main>
 
     <footer class="end">
-      <div class="txt"><h2>{t.end.h.map((l, i) => <>{i > 0 && ' '}<span>{l}</span></>)}</h2><p>{t.end.p}</p><a class="btn big" href={`/contact/?about=frogcontrol-mac${lang === 'ko' ? '&lang=ko' : ''}`}>{t.cta}</a></div>
+      <div class="txt"><h2>{t.end.h.map((l, i) => <>{i > 0 && ' '}<span>{l}</span></>)}</h2><p>{t.end.p}</p><a class="btn big" href={DMG}>{t.cta}</a><p class="terms">{t.end.terms[0]} <a href={`${REPO}/blob/main/LICENSE${lang === 'ko' ? '.ko' : ''}.md`}>{t.end.terms[1]}</a>{t.end.terms[2]}</p></div>
       <div class="plate" data-plate="end"><img src={img('end0')} width="2015" height="1176" alt={t.end.alt} loading="lazy" /><img class="awake" src={`${dir}img/end1.avif`} width="2015" height="1176" alt="" loading="lazy" /></div>
       <p class="foot"><span>{t.foot.by}</span><a href="/">kimdongryeong.kr</a><a href="/projects/">{t.foot.projects}</a><a href="/contact/">{t.foot.contact}</a></p>
     </footer>
