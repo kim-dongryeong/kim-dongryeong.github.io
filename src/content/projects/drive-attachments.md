@@ -2,6 +2,7 @@
 name: Drive Attachments
 tagline: Drop a file into an Obsidian note and it goes to your own Google Drive. You still see it in the note.
 kind: Obsidian plugin
+icon: /icons/drive-attachments.png
 order: 8
 links:
   page: /drive-attachments/
