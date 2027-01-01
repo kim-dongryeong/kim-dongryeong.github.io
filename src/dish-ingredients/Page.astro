@@ -1,0 +1,110 @@
+---
+// The Dish Ingredients page, once per language. Words: texts.ts. The pot: pot.js. What moves when pressed: page.js.
+import './page.css';
+import { TEXTS, type Lang } from './texts';
+import { pot, totals, grams, STEW, MOST } from './pot.js';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = TEXTS[lang], A = '/assets/dish-ingredients';
+const abs = (p: string) => new URL(p, Astro.site).href;
+const url = { en: abs('/dish-ingredients/'), ko: abs('/dish-ingredients/ko/') };
+const og = abs(`${A}/og-${lang}.jpg`);
+const js = { same: t.same, fitted: t.fitted(7).replace('7%', '{p}%'), short: t.short(7).replace('7', '{g}'), on: t.on, left: t.left, gone: t.gone, press: t.press, names: t.names };
+const ld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Dish Ingredients', description: t.description, url: url[lang], image: og, applicationCategory: 'LifestyleApplication', operatingSystem: 'Any', inLanguage: ['en', 'ko'], author: { '@type': 'Person', name: 'Kim Dongryeong', url: abs('/') } };
+const groups = ['spice', 'salt', 'liquid', 'veg', 'protein'];
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101a2c" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href={url[lang]} />
+    <link rel="alternate" hreflang="en" href={url.en} />
+    <link rel="alternate" hreflang="ko" href={url.ko} />
+    <link rel="alternate" hreflang="x-default" href={url.en} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:url" content={url[lang]} />
+    <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href={`${A}/icon.svg`} />
+    <link rel="preload" href={`${A}/dish-sans-${lang}.woff2`} as="font" type="font/woff2" crossorigin="anonymous" />
+    <style is:inline set:html={`@font-face{font-family:'Dish Sans';src:url('${A}/dish-sans-${lang}.woff2') format('woff2');font-weight:300 900;font-display:swap}`}></style>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+  </head>
+  <body data-t={JSON.stringify(js)}>
+    <header class="nav">
+      <a class="brand" href="#top"><img src={`${A}/icon.svg`} width="34" height="34" alt="" />Dish Ingredients</a>
+      <a class="quiet" href={t.other.href} hreflang={t.other.lang} lang={t.other.lang}>{t.other.label}</a>
+      <a class="quiet wide" href="/projects/">{t.all}</a>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="say">
+          <h1>{t.h1}</h1>
+          <p class="lead">{t.lead}</p>
+          <div class="ask">
+            <label for="pork">{t.have} <span class="num"><output id="g" for="pork">300</output>g</span> {t.of}</label>
+            <input id="pork" type="range" min="100" max={MOST} step="10" value="300" aria-label={t.slide} />
+            <p id="said" aria-live="polite">{t.same}</p>
+          </div>
+        </div>
+        <div class="big-pot" id="hero-pot" role="img" aria-label={t.stew}>
+          <div class="draw" set:html={pot(totals(), { level: 300 / MOST, id: 'h', steam: true }).svg} />
+          <ul>
+            {groups.map((g) => <li data-g={g}><i style={`background:var(--g-${g})`}></i><span>{STEW.filter((x) => x[1] === g).map(([k, , n]) => <span class="it">{t.names[k]} <b data-n={n}>{grams(n as number)}g</b></span>)}</span></li>)}
+          </ul>
+        </div>
+      </section>
+
+      <section class="swap">
+        <div class="say"><h2>{t.swapH}</h2><p>{t.swapP}</p></div>
+        <div class="try" id="swap">
+          <p class="q">{t.swapQ}</p>
+          <div class="chips" role="group" aria-label={t.swapQ}>{t.swapO.map((o, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'}>{o}</button>)}</div>
+          <p class="sum"><i style="background:var(--g-veg)"></i>{t.veg} <b id="veg-sum">447g</b> <em id="veg-say">{t.on}</em></p>
+          <div class="row" id="veg-row">{STEW.filter((x) => x[1] === 'veg').map(([k, , n]) => <div data-k={k} style={`flex-grow:${n}`}><span>{t.names[k]}</span><b>{n}g</b></div>)}<div class="none" data-k="cabbage" style="flex-grow:0"><span>{t.names.cabbage}</span><b>0g</b></div><div class="gap none" data-k="gap" style="flex-grow:0"></div></div>
+          <p class="want">{t.want}</p>
+        </div>
+      </section>
+
+      <section class="eat">
+        <div class="eat-pot" id="eat-pot"><div class="draw" set:html={pot(totals(), { level: 1, id: 'e' }).svg} /><p><b id="left">100%</b> <span id="left-say">{t.left}</span></p></div>
+        <div class="say">
+          <h2>{t.eatH}</h2><p>{t.eatP}</p>
+          <div class="meals" id="meals">{t.eatO.map(([n, p], i) => <button type="button" aria-pressed="false" data-p={p} data-mine={i < 2 ? '1' : '0'}><span>{n}</span><b>{p}%</b></button>)}</div>
+          <p class="tally" aria-live="polite"><span>{t.ate}</span> <b><i id="kcal">0</i>kcal</b> <span>{t.prot} <i id="prot">0</i>g</span> <span>{t.vegs} <i id="vegg">0</i>g</span></p>
+        </div>
+      </section>
+
+      <section class="compare">
+        <div class="say"><h2>{t.cmpH}</h2><p>{t.cmpP}</p></div>
+        <img class="screen" src={`${A}/dish-${lang}.webp`} width="2360" height="1600" alt={t.cmpAlt} loading="lazy" />
+      </section>
+
+      <section class="kitchen">
+        <h2>{t.scrH}</h2>
+        <ul>{t.scr.map(([k, a, b]) => <li><img class="screen" src={`${A}/${k}-${lang}.webp`} width="780" height="1600" alt="" loading="lazy" /><h3>{a}</h3><p>{b}</p></li>)}</ul>
+        <p class="note">{t.note}</p>
+      </section>
+
+      <section class="facts">
+        <h2>{t.factH}</h2>
+        <dl>{t.facts.map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
+        <p class="end"><a class="btn" href="/contact/">{t.ask}</a><span>{t.soon}</span></p>
+      </section>
+    </main>
+    <footer><span>{t.by} <a href="/">Kim Dongryeong</a></span><a href="/projects/">{t.all}</a></footer>
+    <script>import './page.js';</script>
+  </body>
+</html>
