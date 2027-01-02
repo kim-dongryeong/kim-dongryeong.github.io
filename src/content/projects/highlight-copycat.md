@@ -5,7 +5,6 @@ kind: Chrome extension
 icon: /icons/highlight-copycat.png
 order: 5.5
 featured: true
-status: Coming soon
 links:
   page: /highlight-copycat/
 ---
