@@ -9,6 +9,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const demo = $('demo');
 const win = $('win');
 const web = demo.dataset.kind === 'web';
+const ko = demo.dataset.ko !== undefined;
+/** The program itself speaks English; what stands around it is in the language of the page. */
+const tr = (en: string, korean: string) => (ko ? korean : en);
 const texts: Text[] = JSON.parse($('demo-data').textContent!);
 const field = $<HTMLInputElement>('word');
 const tell = $('tell');
@@ -45,7 +48,7 @@ const say = (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`;
 function mood(row: number, word = '') {
   if (row >= 0) root.style.setProperty('--mood', `var(--c${slotOf(row)})`);
   if (!slot) return;
-  slot.textContent = word || 'a word';
+  slot.textContent = word || tr('a word', '단어');
   slot.className = row >= 0 ? `s${slotOf(row)}` : '';
   slot.classList.toggle('is-typing', word !== '' && field.value !== '');
 }
@@ -205,7 +208,7 @@ function open(id: string) {
   if (!isOwn) text = texts.find((t) => t.id === id)!;
   body.hidden = isOwn;
   $('own').hidden = !isOwn;
-  const title = isOwn ? 'Your own text' : text.title;
+  const title = isOwn ? tr('Your own text', '내 글') : text.title;
   $('paper-title').textContent = $('win-tab').textContent = title;
   paper.lang = $('win-tab').lang = isOwn ? 'en' : text.lang;
   if (web) { $('site').textContent = isOwn ? '' : text.site!; $('url').textContent = isOwn ? 'about:your-text' : text.address!; }
@@ -266,7 +269,7 @@ function stop() {
   field.classList.remove('is-active');
   if (field.value) { field.value = ''; tell.textContent = ''; }
   draw();
-  replay.textContent = 'Watch it again';
+  replay.textContent = tr('Watch it again', '다시 보기');
 }
 for (const type of ['pointerdown', 'keydown', 'focusin'] as const) demo.addEventListener(type, (event) => { if (event.isTrusted && !replay.contains(event.target as Node)) stop(); }, { capture: true });
 class Stopped extends Error {}
@@ -312,16 +315,16 @@ async function play() {
     root.style.setProperty('--mood', 'var(--c1)');
     win.classList.remove('waiting');
     replay.hidden = false;
-    replay.textContent = 'Stop';
+    replay.textContent = tr('Stop', '멈추기');
     at = { x: win.clientWidth * .5, y: win.clientHeight * .7 };
-    caption.textContent = 'Type a word';
+    caption.textContent = tr('Type a word', '단어를 입력하거나');
     await pause(500);
     await move(field.getBoundingClientRect(), .3);
     await press();
     for (const word of text.typed) await write(word);
     field.classList.remove('is-active');
 
-    caption.textContent = 'Or right-click one';
+    caption.textContent = tr('Or right-click one', '오른쪽 클릭하거나');
     const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
     let spot: DOMRect | null = null;
     for (let node = walker.nextNode(); node && !spot; node = walker.nextNode()) {
@@ -347,19 +350,19 @@ async function play() {
       await pause(1300);
     }
 
-    caption.textContent = 'Or let it find them';
+    caption.textContent = tr('Or let it find them', '찾아 달라고 하세요');
     await move($('seek').getBoundingClientRect(), .6);
     await pause(250);
     await press($('seek'));
     await seek();
     await pause(2200);
-    caption.textContent = 'Go to the next one';
+    caption.textContent = tr('Go to the next one', '다음 단어로 이동');
     await move(arrows[1].getBoundingClientRect(), .5, 480);
     for (let i = 0; i < 3; i++) { await press(arrows[1]); go(1); await pause(750); }
     await pause(300);
     ghost.style.opacity = '0';
     playing = 0;
-    replay.textContent = 'Watch it again';
+    replay.textContent = tr('Watch it again', '다시 보기');
     tell.textContent = '';
     mood(-1);
     demo.classList.add('your-turn');

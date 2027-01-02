@@ -98,3 +98,4 @@ html[data-theme="dark"] .stage { --room: color-mix(in oklab, var(--mood) 20%, #0
 }
 @media (prefers-reduced-motion: reduce) { #slot.is-typing::after, .your-turn #word { animation: none; } }
 @media (max-height: 760px) and (min-width: 941px) { .pitch h1 { font-size: clamp(44px, min(6.4vw, 11vh), 84px); } .desk { height: 400px; } }
+:lang(ko) .pitch h1 { letter-spacing: -.06em; word-break: keep-all; } :lang(ko) .lead, :lang(ko) p { word-break: keep-all; }

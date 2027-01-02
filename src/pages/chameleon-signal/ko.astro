@@ -1,0 +1,53 @@
+---
+import Shell from '../../chameleon-signal/Shell.astro';
+import Demo from '../../chameleon-signal/Demo.astro';
+import Lit from '../../chameleon-signal/Lit.astro';
+import { NOTES } from '../../chameleon-signal/demos';
+const texts = [NOTES[3], NOTES[0], NOTES[1], NOTES[2]];
+const film = '/assets/chameleon-signal/obsidian';
+const uses: [string, string, string[]][] = [
+  ['회의록', '민아는 수요일까지 사진을 고른다. 예산이 바뀌면 민아에게 알린다.', ['민아', '예산']],
+  ['강의 노트', '광합성은 두 단계다. 명반응이 ATP를 만들고, 캘빈 회로가 ATP를 쓴다.', ['ATP', '명반응 | 캘빈 회로']],
+  ['채용 공고', '재택근무가 가능하다. 연봉은 협의하며, 마감은 3월 12일이다.', ['재택', '연봉', '마감']],
+];
+---
+<Shell here="hub" lang="ko" title="Chameleon Signal: 단어만 치면 전부 보입니다" description="내가 고른 단어를 글 전체에서 단어마다 다른 색으로 칠해 주는 옵시디언 플러그인과 크롬 확장 프로그램입니다. 어떤 단어를 볼지 모르겠다면 핵심 단어를 찾아 줍니다. AI 없이, 내 컴퓨터 안에서만 동작합니다." imageAlt="Type a word. See it everywhere. 라는 문장과, 단어마다 다른 색으로 칠해진 노트">
+  <section class="stage" id="hero"><div class="stage-top">
+    <div class="pitch">
+      <h1 aria-label="단어만 치면 전부 보입니다."><span aria-hidden="true"><span id="slot">단어</span>만 치면</span><span aria-hidden="true">전부 보입니다.</span></h1>
+      <div>
+        <p class="lead"><b>무료 옵시디언 플러그인입니다.</b> 여러 단어를 한꺼번에 찾는 검색이라고 생각하면 쉽습니다. 단어마다 색이 다르고, 글을 쓰는 동안 색이 그대로 남아 있습니다.</p>
+        <p class="go"><a class="button" href="obsidian://show-plugin?id=chameleon-signal">옵시디언에 설치하기</a></p>
+      </div>
+    </div>
+    <Demo kind="obs" texts={texts} ko />
+  </div></section>
+
+  <section class="wrap">
+    <h2>무엇을 찾으며 읽으시나요?</h2>
+    <div class="trio uses">{uses.map(([name, text, rows]) => <article class="sheet"><h3 class="note-title">{name}</h3><div class="text"><p><Lit text={text} rows={rows} /></p></div></article>)}</div>
+  </section>
+
+  <section class="wrap">
+    <h2>실제 옵시디언 화면입니다.</h2>
+    <figure class="film">{(['light', 'dark'] as const).map((t) => <video class={`only-${t} wide-film always`} controls muted playsinline preload="none" poster={`${film}-${t}.webp`} width="1600" height="1000" aria-label="화면 녹화: budget과 Friday를 입력하자 노트에서 바로 칠해지고, Mina는 오른쪽 클릭으로 추가된다. Find keywords를 누르면 나머지 핵심 단어가 칠해진다."><source src={`${film}-${t}.mp4`} type="video/mp4" /></video>)}</figure>
+  </section>
+
+  <section class="band"><div class="wrap">
+    <h2>한국어 조사를 압니다.</h2>
+    <p class="lead">어떤 단어를 볼지 모르겠다면 Find keywords를 누르세요. 핵심 단어를 찾아 줍니다. ‘단축키를’, ‘단축키는’, ‘단축키가’는 모두 ‘단축키’ 하나로 셉니다. AI도 인터넷도 쓰지 않습니다.</p>
+    <div class="facts">
+      <div><h3>글은 바뀌지 않습니다.</h3><p>색은 화면에만 그립니다. 본문에는 아무 기호도 넣지 않고, 단어 목록만 노트 맨 위의 속성에 저장합니다.</p></div>
+      <div><h3>노트마다 목록이 다릅니다.</h3><p>회의록에서는 사람과 마감을, 소설에서는 인물을 봅니다. 여러 노트가 한 목록을 같이 쓸 수도 있습니다.</p></div>
+      <div><h3>다음 단어로 바로 갑니다.</h3><p>화살표를 누르면 다음 단어가 화면 가운데로 옵니다. 몇 번 나오는지, 글의 어디에 있는지도 보입니다.</p></div>
+      <div><h3>색이 많습니다.</h3><p>일곱 가지 테마에 각각 스무 가지 색이 있습니다. 밝은 화면과 어두운 화면에 모두 맞습니다.</p></div>
+    </div>
+  </div></section>
+
+  <section class="stage last-stage" id="install"><div class="stage-top">
+    <h2>지금 써 보세요.</h2>
+    <p class="lead">옵시디언의 설정, 커뮤니티 플러그인에서 “Chameleon Signal”을 검색해도 됩니다. 메뉴는 영어입니다. 지금은 무료이며, 나중 버전은 유료가 될 수 있습니다.</p>
+    <p class="go"><a class="button" href="obsidian://show-plugin?id=chameleon-signal">옵시디언에 설치하기</a><a href="/chameleon-signal/obsidian/">자세한 설명 (영어)</a></p>
+    <p class="small">웹페이지에서 쓰는 <a href="/chameleon-signal/chrome/">크롬 확장 프로그램</a>은 곧 나옵니다.</p>
+  </div></section>
+</Shell>

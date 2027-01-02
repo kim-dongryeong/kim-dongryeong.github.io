@@ -211,7 +211,7 @@ footer { align-items: baseline; display: flex; flex-wrap: wrap; gap: 8px 28px; p
 @media (max-width: 640px) {
   body { font-size: 17px; }
   .wrap { width: min(1180px, 100% - 32px); }
-  #theme { display: none; } .top nav > * { white-space: nowrap; }
+  #theme, .top .nav-wide { display: none; } .top nav > * { white-space: nowrap; }
   .top { height: 58px; } .top nav { gap: 2px; align-items: center; font-size: 15px; } .top nav > * { padding: 9px 7px; }
   .mark-name { font-size: 16px; gap: 7px; white-space: nowrap; } .mark-name img { width: 24px; height: 24px; }
   .scroll { height: 320px; } .reader > .overview { height: 64px; }

@@ -5,8 +5,8 @@ import Lit from './Lit.astro';
 import type { Demo } from './demos';
 import { find } from './find';
 import { finder } from './paint';
-interface Props { kind: 'obs' | 'web'; texts: Demo[] }
-const { kind, texts } = Astro.props;
+interface Props { kind: 'obs' | 'web'; texts: Demo[]; ko?: boolean }
+const { kind, texts, ko = false } = Astro.props;
 const web = kind === 'web';
 const first = texts[0];
 // What is in the page without JavaScript, and what stays for people who want no motion.
@@ -17,14 +17,14 @@ const menu = web
   ? [['Copy'], ['Search the web for it'], null, ['*'], null, ['Inspect']]
   : [['Add link'], ['Select all'], null, ['*'], null, ['Cut'], ['Copy'], ['Paste']];
 ---
-<div class="demo" id="demo" data-kind={kind}>
+<div class="demo" id="demo" data-kind={kind} data-ko={ko ? '' : undefined}>
   <div class="try js-only">
-    <p id="try-label">Try it on</p>
+    <p id="try-label">{ko ? '이런 글에' : 'Try it on'}</p>
     <ul aria-labelledby="try-label">
       {texts.map((t, i) => <li><button type="button" data-text={t.id} aria-pressed={i === 0 ? 'true' : 'false'} lang={t.lang}>{t.tab}</button></li>)}
-      <li><button type="button" data-text="own" aria-pressed="false">Your own text</button></li>
+      <li><button type="button" data-text="own" aria-pressed="false">{ko ? '내 글 붙여넣기' : 'Your own text'}</button></li>
     </ul>
-    <button type="button" class="link" id="replay" hidden>Watch it again</button>
+    <button type="button" class="link" id="replay" hidden>{ko ? '다시 보기' : 'Watch it again'}</button>
   </div>
   <div class:list={['win', web ? 'browser' : 'obs']} id="win">
     <script is:inline>
@@ -55,7 +55,7 @@ const menu = web
     <div class="menu" id="menu" role="menu" aria-label="Menu of the word" hidden>{menu.map((item) => item === null ? <hr /> : item[0] === '*' ? <button type="button" role="menuitem" id="pick"><img src="/icons/chameleon-signal.png" alt="" width="18" height="18" /><span></span></button> : <span aria-hidden="true">{item[0]}</span>)}</div>
     <div class="ghost" id="ghost" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 2.5v17l4.6-4.3 2.9 6.6 2.9-1.3-2.9-6.4h6.3z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="caption"></span></div>
   </div>
-  <p class="under-demo js-only" id="hint"><span class="mouse">You can also click a word in the text. In {web ? 'Chrome' : 'Obsidian'}, you right-click it, and that works here too.</span><span class="touch">You can also tap a word in the text.</span></p>
+  <p class="under-demo js-only" id="hint">{ko ? <><span class="mouse">본문의 단어를 클릭해도 됩니다. {web ? 'Chrome' : '옵시디언'}에서는 오른쪽 클릭이고, 여기서도 됩니다.</span><span class="touch">본문의 단어를 눌러도 됩니다.</span></> : <><span class="mouse">You can also click a word in the text. In {web ? 'Chrome' : 'Obsidian'}, you right-click it, and that works here too.</span><span class="touch">You can also tap a word in the text.</span></>}</p>
   <script type="application/json" id="demo-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')}></script>
   <script>import './demo.ts';</script>
 </div>

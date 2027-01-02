@@ -3,18 +3,19 @@
 import './page.css';
 import './chrome.css';
 import { COLOR_CSS } from './colors';
-interface Props { title: string; description: string; image?: string; imageAlt?: string; here?: 'obsidian' | 'chrome' | 'hub' | 'text'; issues?: string }
-const { title, description, image, imageAlt, here = 'text', issues = 'mailto:kdr@kdr.kr' } = Astro.props;
+interface Props { title: string; description: string; image?: string; imageAlt?: string; here?: 'obsidian' | 'chrome' | 'hub' | 'text'; issues?: string; lang?: 'en' | 'ko' }
+const { title, description, image, imageAlt, here = 'text', issues = 'mailto:kdr@kdr.kr', lang = 'en' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const og = new URL(image ?? '/assets/chameleon-signal/og.png', Astro.site);
 ---
 <!doctype html>
-<html lang="en" data-theme="light" data-palette="vivid" data-style="fill">
+<html lang={lang} data-theme="light" data-palette="vivid" data-style="fill">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {(here === 'hub') && <><link rel="alternate" hreflang="en" href={new URL('/chameleon-signal/', Astro.site)} /><link rel="alternate" hreflang="ko" href={new URL('/chameleon-signal/ko/', Astro.site)} /></>}
     <link rel="canonical" href={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -35,13 +36,14 @@ const og = new URL(image ?? '/assets/chameleon-signal/og.png', Astro.site);
     </script>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
+    <a class="skip" href="#main">{lang === 'ko' ? '본문으로' : 'Skip to content'}</a>
     <header class="top wrap">
       <a class="mark-name" href="/chameleon-signal/"><img src="/icons/chameleon-signal.png" alt="" width="28" height="28" />Chameleon Signal</a>
       <nav aria-label="Main">
         <button type="button" class="link" id="theme" hidden>Dark</button>
-        {here !== 'obsidian' && <a href="/chameleon-signal/obsidian/">For Obsidian</a>}
-        {here !== 'chrome' && <a href="/chameleon-signal/chrome/">For Chrome</a>}
+        {lang === 'ko' ? <a href="/chameleon-signal/">English</a> : here === 'hub' && <a href="/chameleon-signal/ko/" lang="ko">한국어</a>}
+        {here !== 'obsidian' && <a class:list={{ 'nav-wide': here === 'hub' }} href="/chameleon-signal/obsidian/">For Obsidian</a>}
+        {here !== 'chrome' && <a class:list={{ 'nav-wide': here === 'hub' && lang === 'en' }} href="/chameleon-signal/chrome/">For Chrome</a>}
         {(here === 'chrome' || here === 'obsidian') && <a class="nav-install" href="#install">Install</a>}
       </nav>
     </header>
@@ -50,6 +52,7 @@ const og = new URL(image ?? '/assets/chameleon-signal/og.png', Astro.site);
       <span>Made by <a href="/">Kim Dongryeong</a></span>
       <a href="/projects/">Other projects</a>
       <a href={issues}>Report a problem</a>
+      <a href="/chameleon-signal/ko/" lang="ko">한국어 소개</a>
       <a href="/chameleon-signal/terms/">Terms</a>
       <a href="/chameleon-signal/privacy/">Privacy</a>
     </footer>
