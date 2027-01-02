@@ -5,7 +5,7 @@ const { posts } = Astro.props;
 <ul class="posts">
   {posts.map((post) => (
     <li>
-      <a href={`/writing/${post.id}/`} lang={post.data.lang}>
+      <a href={`/blog/${post.id}/`} lang={post.data.lang}>
         <h3>{post.data.title}</h3>
         <p class="desc">{post.data.description}</p>
         <p class="meta">

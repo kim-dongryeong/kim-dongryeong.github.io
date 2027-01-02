@@ -29,7 +29,7 @@ if (embed && !embedBody) throw new Error(`Post "${post.id}" embeds "${embed}", b
     </Fragment>
   )}
   <article class={embed ? "wrap" : "narrow"}>
-    <p class="back"><a href="/writing/">← Writing</a></p>
+    <p class="back"><a href="/blog/">← Blog</a></p>
     {!embed && <h1 class="title">{title}</h1>}
     <p class="muted meta">
       <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>

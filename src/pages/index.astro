@@ -35,9 +35,9 @@ const posts = (await getPosts()).slice(0, 4);
 
   {posts.length > 0 && (
     <section class="narrow">
-      <h2>Latest writing</h2>
+      <h2>From the blog</h2>
       <PostList posts={posts} />
-      <p class="more"><a href="/writing/">All writing →</a></p>
+      <p class="more"><a href="/blog/">All posts →</a></p>
     </section>
   )}
 </Base>
