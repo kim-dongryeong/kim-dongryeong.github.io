@@ -2,8 +2,8 @@
 import { Engine } from './engine';
 import { parse, type Program, type TrackName } from './lang';
 import { Ring, mountRing } from './ring';
-import { PRESETS, presetCode } from './presets';
-import { rollSong, MOODS } from './dice';
+import { BY_FAMILY, presetById, presetCode, type Family, type Preset } from './presets';
+import { rollSong, pickGenre } from './dice';
 import { toLink } from './save';
 import { LAMP, readLine, writeLine, setSetting, toBars, fromBars, fixTies, putNote, readPad, writePad, chordChoices, chordInfo, parseChord, noteChoices, isDrum } from './model';
 
@@ -32,7 +32,10 @@ hat.gain 0.24
 `;
 
 let src = DEMO, prog: Program = parse(DEMO).program!;
-let songB = PRESETS.find((p) => p.id === 'techno')!, srcB = presetCode(songB, !ko), nameB = ko ? songB.name : songB.en, progB: Program = parse(srcB).program!;
+/** a song's own title, or its genre while it has none */
+const titled = (p: Preset) => (ko ? p.title : p.titleEn) ?? (ko ? p.name : p.en);
+const songB = presetById('techno');
+let srcB = presetCode(songB, !ko), nameB = titled(songB), progB: Program = parse(srcB).program!;
 let edited = false, touched = false;
 const off = new Set<TrackName>();
 /** lines that have lit up so far in the silent opening */
@@ -389,33 +392,57 @@ function paintNow() {
   q('#now').textContent = !engine?.running ? (ko ? '멈춰 있어요' : 'Stopped') : other ? nameB : ko ? '내 비트' : 'Your beat';
   q('#mine').hidden = !other;
   const f = q('#four'), fs = f.querySelector<HTMLElement>('[data-on]')!; f.classList.toggle('on', fourOn()); fs.textContent = fourOn() ? fs.dataset.on! : fs.dataset.off!;
-  for (const b of all('[data-song]')) b.classList.toggle('on', other && !!engine?.running && b.dataset.song === current);
+  const live = other && !!engine?.running;
+  for (const b of all('[data-song], [data-roll]')) b.classList.toggle('on', live && (b.dataset.song ?? `roll-${b.dataset.roll}`) === current);
+  for (const b of all('[data-way]')) b.classList.toggle('on', live && !!q(`#list-${b.dataset.way}`).querySelector('.on'));
 }
 q('#mine').addEventListener('click', () => { engine?.autoMix(0, 1); if (!engine?.running) setXf(0); });
 
 // ------------------------------------------------------------------ the road of songs
-let current = songB.id;
-for (const b of all<HTMLButtonElement>('[data-song]')) {
-  const p = PRESETS.find((x) => x.id === b.dataset.song), cv = b.querySelector('canvas');
-  let still = 0;
-  if (p && cv) { const r = addRing(cv, '#62b6ff', () => {
+let current = songB.id, way: Family = songB.family;
+/** the song each road plays when its sign is pressed: the last one heard there */
+const last = new Map<Family, { code: string; name: string; id: string }>();
+const songOf = (p: Preset) => ({ code: presetCode(p, !ko), name: titled(p), id: p.id });
+const signs = new Map<Family, ReturnType<typeof addRing>>();
+for (const b of all<HTMLButtonElement>('[data-way]')) {
+  const f = b.dataset.way as Family; let still = 0;
+  const r = addRing(b.querySelector('canvas')!, '#62b6ff', () => {
     const on = b.classList.contains('on'); r.ring.pos = on ? rB.ring.pos : -1;
-    // a dozen still rings need no redraw every frame; now and then is enough for late fonts and resizing
+    // still rings need no redraw every frame; now and then is enough for late fonts and resizing
     if (!on && performance.now() < still) return false;
     still = performance.now() + 400; return true;
-  }); r.ring.prog = parse(p.code).program ?? null; }
-  b.addEventListener('click', async () => {
-    endTrial();
-    if (p) { srcB = presetCode(p, !ko); nameB = ko ? p.name : p.en; current = p.id; }
-    else { const seed = Math.floor(Math.random() * 1e9); srcB = rollSong(MOODS[seed % MOODS.length], seed, ko ? `굴린 곡 ${seed % 10000}` : `Rolled song ${seed % 10000}`).code; nameB = ko ? `굴린 곡 ${seed % 10000}` : `Rolled song ${seed % 10000}`; current = 'roll'; }
-    progB = parse(srcB).program!;
-    const fresh = !engine?.running, e = await audio();
-    if (fresh) { e.replaceNow(1, progB); setXf(1); e.setTempo(progB.tempo ?? 120); await play(); }
-    else if (xf > 0.5) { e.setProgram(1, progB); e.onNextBar(() => e.setTempo(progB.tempo ?? 120)); }
-    else { e.replaceNow(1, progB); e.autoMix(1, 1); }
-    paintXf();
+  });
+  last.set(f, songOf(f === songB.family ? songB : BY_FAMILY[f][0]));
+  r.ring.prog = parse(last.get(f)!.code).program ?? null; signs.set(f, r);
+  b.addEventListener('click', () => { openWay(f); void drive(last.get(f)!, f); });
+  b.addEventListener('keydown', (e) => {
+    const list = all<HTMLButtonElement>('[data-way]'), at = list.indexOf(b), n = list.length, to = ({ ArrowLeft: (at - 1 + n) % n, ArrowRight: (at + 1) % n, Home: 0, End: n - 1 } as Record<string, number>)[e.key];
+    if (to === undefined || e.metaKey || e.ctrlKey || e.altKey) return;
+    // the arrow keys only look at another road; Enter drives there
+    e.preventDefault(); openWay(list[to].dataset.way as Family); list[to].focus();
   });
 }
+function openWay(f: Family) {
+  way = f;
+  for (const b of all<HTMLElement>('[data-way]')) { const on = b.dataset.way === f; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; q(`#list-${b.dataset.way}`).hidden = !on; }
+}
+async function drive(s: { code: string; name: string; id: string }, f: Family) {
+  endTrial();
+  srcB = s.code; nameB = s.name; current = s.id; progB = parse(srcB).program!;
+  last.set(f, s); signs.get(f)!.ring.prog = progB;
+  const fresh = !engine?.running, e = await audio();
+  if (fresh) { e.replaceNow(1, progB); setXf(1); e.setTempo(progB.tempo ?? 120); await play(); }
+  else if (xf > 0.5) { e.setProgram(1, progB); e.onNextBar(() => e.setTempo(progB.tempo ?? 120)); }
+  else { e.replaceNow(1, progB); e.autoMix(1, 1); }
+  paintXf();
+}
+for (const b of all<HTMLButtonElement>('[data-song]')) b.addEventListener('click', () => { const p = presetById(b.dataset.song!); void drive(songOf(p), p.family); });
+for (const b of all<HTMLButtonElement>('[data-roll]')) b.addEventListener('click', () => {
+  const f = b.dataset.roll as Family, seed = Math.floor(Math.random() * 1e9), p = pickGenre(seed, f); if (!p) return;
+  const name = ko ? `굴린 곡 ${seed % 10000} · ${p.name}` : `Rolled song ${seed % 10000} · ${p.en}`;
+  void drive({ code: rollSong(p.id, seed, name).code, name, id: `roll-${f}` }, f);
+});
+openWay(way);
 
 // ------------------------------------------------------------------ on to the studio
 for (const a of all<HTMLAnchorElement>('[data-studio]')) a.addEventListener('click', async (e) => {

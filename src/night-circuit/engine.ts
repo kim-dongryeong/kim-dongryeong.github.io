@@ -9,7 +9,7 @@
 //
 // Scheduling: a look-ahead scheduler walks a 16th-note grid on AudioContext time; every event is placed with
 // start(time) / setValueAtTime(time), so timing is sample accurate however late the timer callback fires.
-import { TRACKS, DRUMS, TEMPO_MIN, TEMPO_MAX, type TrackName, type Program, type Params, type Bar, type Ev, pitchToMidi, chordMidis, arpNotes } from './lang';
+import { TRACKS, DRUMS, TEMPO_MIN, TEMPO_MAX, type TrackName, type Program, type Params, type Bar, type Ev, pitchToMidi, chordMidis, arpNotes, trackBase, degToMidi } from './lang';
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -46,6 +46,10 @@ interface Voice {
   until: number;
   next(t: number, midi: number, vel: number, dur: number, hold: number): void;
   choke?(t: number): void;
+  /** bends the filter to the wobble between two times; the planner calls it for every 16th the note still sounds */
+  wob?(from: number, to: number, first?: boolean): void;
+  /** when it has died away */
+  end?: number;
   /** its own way out, when it was planned far ahead and may have to be taken back */
   tap?: GainNode;
 }
@@ -57,6 +61,8 @@ interface Snap {
   decks: { prog: Program | null; pending: Program | null; sinceKick: number; walk: number; openHat: GainNode | null; voices: [TrackName, Voice, number, number][]; dips: Channel['dip'][] }[];
 }
 interface Mix { start: number; steps: number; x0: number; x1: number; t0: number; t1: number }
+/** something a wobble moves: its value when closed and when fully open */
+interface Mover { p: AudioParam; lo: number; hi: number }
 /** the rolling low end after a kick: a tuned rumble that runs all the time behind a gate */
 interface Rumble { gate: GainNode; freq: (f0: number, t: number) => void }
 
@@ -783,9 +789,11 @@ export class Engine {
     const p = prog ?? d.prog;
     if (!p) return;
     const sw = p.swing * sd;
-    const at = (pos16: number) => {
+    const at = (pos16: number, n = 16) => {
       const st = Math.floor(pos16 + 1e-6);
       const frac = pos16 - st;
+      // triplet rolls written next to swung 16ths: squeeze them into the swung step, so that no hit overtakes the next one
+      if (n === 48 && sw > 0) return t + (st % 2 ? sw + frac * (sd - sw) : frac * (sd + sw));
       return t + frac * sd + (frac < 1e-6 && st % 2 === 1 ? sw : 0);
     };
     const each = (b: Bar, fn: (time: number, ev: Ev, dur: number) => void) => {
@@ -793,7 +801,7 @@ export class Engine {
         const pos = (ev.i * 16) / b.n;
         if (Math.floor(pos + 1e-6) !== s) continue;
         if (ev.prob < 1 && this.rnd() > ev.prob) continue;
-        fn(at(pos), ev, ((ev.len * 16) / b.n) * sd);
+        fn(at(pos, b.n), ev, ((ev.len * 16) / b.n) * sd);
       }
     };
     const chordAt = () => {
@@ -812,6 +820,8 @@ export class Engine {
       if (only && tr !== only) continue;
       // the kick is first in the list, so by now it is known whether one fell on this step
       if (tr === 'snare' && !only && d.rumble && p.params.kick.rumble > 0) this.rollRumble(d, t, sd, p.params.kick.rumble);
+      // a held bass note goes on wobbling, one 16th at a time, so it follows every change of tempo
+      if (tr === 'bass') { const v = d.voices.bass; if (v?.wob && v.t0 < t && v.end! > t) v.wob(t, t + sd); }
       const tp = p.tracks[tr];
       if (!tp) continue;
       if (tp.type === 'steps') {
@@ -915,10 +925,15 @@ export class Engine {
       else {
         if (last?.choke && t > last.t0 + 0.01) last.choke(t);
         const out = this.tap(entry, t);
-        const v = tr === 'bass' ? this.bass(out, t, midi, vel, dur, P, hold ?? 0)
+        const v = tr === 'bass' ? (NEW_BASS.has(wave) ? this.bass2(out, t, midi, vel, dur, P, hold ?? 0) : this.bass(out, t, midi, vel, dur, P, hold ?? 0))
+          : wave === 'keys' || wave === 'piano' ? this.keys(out, t, midi, vel, dur, P, hold ?? 0)
+          : wave === 'flute' ? this.flute(out, t, midi, vel, dur, P, hold ?? 0)
+          : wave === 'stab' ? this.stab(out, t, midi, vel, dur, P, hold ?? 0, triadOver(d.prog!, midi))
+          : wave === 'cowbell' ? this.cowbell(out, t, midi, vel, dur, P, hold ?? 0)
           : wave === 'bell' ? this.bell(out, t, midi, vel, dur, P, hold ?? 0)
           : wave === 'saw' ? this.lead(out, t, midi, vel, dur, P, hold ?? 0) : this.pluck(out, t, midi, vel, dur, P, hold ?? 0);
         if (out !== entry) v.tap = out as GainNode;
+        if (v.wob) { const p = this.stepAt(due); v.wob(due, hold === undefined ? v.end! : due + (Math.floor(p + 1e-6) + 1 - p) * this.sd, true); }
         if (hold !== undefined) d.voices[tr] = v;
       }
       this.hit(d, tr, due);
@@ -973,6 +988,7 @@ export class Engine {
   private kick(out: AudioNode, t: number, vel: number, P: Params) {
     const c = this.ctx;
     const f0 = kickTone(P);
+    if (P.wave !== 'round') { this.kick2(out, t, vel, P, f0); return; }
     const tau = 0.07 + P.decay * 0.2;
     const o = c.createOscillator();
     // a distorted kick starts higher, so there is something in the attack for the distortion to bite into
@@ -990,6 +1006,7 @@ export class Engine {
 
   private snare(out: AudioNode, t: number, vel: number, P: Params) {
     const c = this.ctx;
+    if (P.wave !== 'classic') { this.snare2(out, t, vel, P); return; }
     const tau = 0.045 + P.decay * 0.12;
     const n = this.noiseAt(t, tau * 7);
     const g = this.env(t, vel * 1.4, 0.001, tau);
@@ -1017,8 +1034,8 @@ export class Engine {
   }
 
   private hat(d: Deck, out: AudioNode, t: number, vel: number, P: Params, open: boolean) {
-    const c = this.ctx;
-    const tau = open ? 0.1 + P.decay * 0.35 : 0.014 + P.decay * 0.05;
+    const c = this.ctx, w = P.wave, tight = w === 'tight', dusty = w === 'dusty';
+    const tau = tight ? (open ? 0.05 + P.decay * 0.22 : 0.008 + P.decay * 0.03) : open ? 0.1 + P.decay * 0.35 : 0.014 + P.decay * 0.05;
     const later = d.openHat && d.openHatAt > t; // a pad hit must leave an open hat alone that is planned but not yet heard
     if (d.openHat && !later) { // closing hat chokes a ringing open hat
       holdParam(d.openHat.gain, t);
@@ -1027,14 +1044,16 @@ export class Engine {
     }
     const end = t + tau * 7 + 0.02;
     const mix = gain(c, 0.7);
-    for (const f of [205.3, 304.4, 369.6, 522.7, 540, 800]) { // 808-style metallic square cluster
+    for (const f of tight ? [522.7, 800] : dusty ? [304.4, 369.6, 540] : [205.3, 304.4, 369.6, 522.7, 540, 800]) { // 808-style metallic square cluster
       const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f * 1.02;
       o.connect(mix); o.start(t); o.stop(end);
     }
     const n = this.noiseAt(t, end - t);
     n.connect(gain(c, 0.9)).connect(mix);
-    const g = this.env(t, vel * 1.6, 0.001, tau);
-    mix.connect(biquad(c, 'bandpass', 8000 + P.cutoff * 4000, 0.8)).connect(biquad(c, 'highpass', 6500)).connect(g).connect(out);
+    const g = this.env(t, vel * 1.6 * trim('hat', w), dusty ? 0.002 : 0.001, tau);
+    if (tight) mix.connect(biquad(c, 'highpass', 7600 + P.cutoff * 3000, 1.1)).connect(g).connect(out);
+    else if (dusty) mix.connect(biquad(c, 'bandpass', 3600 + P.cutoff * 3000, 0.9)).connect(biquad(c, 'highpass', 2600)).connect(biquad(c, 'lowpass', 7000, 0)).connect(g).connect(out);
+    else mix.connect(biquad(c, 'bandpass', 8000 + P.cutoff * 4000, 0.8)).connect(biquad(c, 'highpass', 6500)).connect(g).connect(out);
     if (open && !later) { d.openHat = g; d.openHatAt = t; }
   }
 
@@ -1067,7 +1086,7 @@ export class Engine {
     p.type = 'square'; p.frequency.value = 2950; p.connect(biquad(c, 'highpass', 2600)).connect(pg).connect(out);
     p.start(t); p.stop(t + 0.4);
   }
-  /** perc.wave: rim (stick on the edge), tom (small tuned drum), cowbell, metal (a struck pipe). cutoff = how high it sounds */
+  /** perc.wave: rim (stick on the edge), tom (small tuned drum), cowbell, metal (a struck pipe), shaker, conga (an open hand on a skin), clave (two sticks). cutoff = how high it sounds */
   private perc(out: AudioNode, t: number, vel: number, P: Params) {
     const c = this.ctx, up = Math.pow(2, (P.cutoff - 0.5) * 2);
     const osc = (type: OscillatorType, f: number, end: number) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.start(t); o.stop(end); return o; };
@@ -1092,6 +1111,19 @@ export class Engine {
       const s = c.createBufferSource(); s.buffer = this.ringBuffer(); s.playbackRate.value = 0.55 * up;
       s.connect(this.env(t, vel * 0.9, 0.001, tau * 0.7)).connect(out);
       s.start(t); s.stop(t + Math.min(1.5, tau * 6));
+    } else if (P.wave === 'shaker') {
+      // beads arrive a moment after the hand turns, so the sound swells instead of starting hard
+      const tau = 0.012 + P.decay * 0.07, g = c.createGain(), v = vel * trim('perc', 'shaker');
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.45, t + 0.006); g.gain.linearRampToValueAtTime(v, t + 0.022); g.gain.setTargetAtTime(0, t + 0.022, tau);
+      this.noiseAt(t, 0.03 + tau * 7).connect(biquad(c, 'bandpass', Math.min(15000, 6800 * up), 1.3)).connect(biquad(c, 'highpass', 3500)).connect(g).connect(out);
+    } else if (P.wave === 'conga') {
+      const f = 205 * up, tau = 0.03 + P.decay * 0.2, o = osc('sine', f, t + tau * 7), o2 = osc('sine', f * 1.52, t + tau * 3), v = vel * trim('perc', 'conga');
+      o.frequency.setValueAtTime(f * 1.28, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.035);
+      o.connect(this.env(t, v, 0.0015, tau)).connect(out); o2.connect(this.env(t, v * 0.35, 0.001, tau * 0.35)).connect(out);
+      this.noiseAt(t, 0.06).connect(biquad(c, 'bandpass', 1500 * up, 1)).connect(this.env(t, v * 0.7, 0.0005, 0.007)).connect(out);
+    } else if (P.wave === 'clave') {
+      const f = 2350 * up, tau = 0.012 + P.decay * 0.04, end = t + tau * 8, g = this.env(t, vel * trim('perc', 'clave'), 0.0006, tau);
+      osc('sine', f, end).connect(g); osc('sine', f * 1.504, end).connect(gain(c, 0.25)).connect(g); g.connect(out);
     } else {
       const tau = 0.008 + P.decay * 0.03, end = t + tau * 9;
       const g = this.env(t, vel * 1.1, 0.0005, tau);
@@ -1137,7 +1169,8 @@ export class Engine {
       }
       if (acid) lp.Q.setValueAtTime(1 + Math.min(1.1, R * (acc ? 1.14 : 1)) * 20, at);
     };
-    open(t, vel, false);
+    const wob = wobbles(P) ? this.wobbler(lps.map((b) => ({ p: b.frequency, lo: base, hi: wobbleTop(base, P) })), P, t, 0.03 + P.decay * 0.22) : undefined;
+    if (!wob) open(t, vel, false); else if (acid) lp.Q.setValueAtTime(1 + R * 20, t);
     // a ringing filter is loud, so the level going into the saturator comes down as the resonance goes up
     const wg = gain(c, acid ? 0.3 / (1 + R * 1.1) : (w === 'square' ? 0.24 : w === 'reese' ? 0.3 : 0.2) / (1 + R * 2));
     const sh = c.createWaveShaper(); sh.curve = acid ? tanhCurve(4) : this.driveCurve;
@@ -1158,12 +1191,14 @@ export class Engine {
         cur = this.glide(all.map((o) => [o.frequency, 1]), at, cur, mtof(m), d2);
         g.cancelScheduledValues(at); // takes back the release that was planned in case no note followed
         g.setTargetAtTime(vl * 0.82, at, 0.02);
-        if (vl > 0.9) open(at, vl, true);
+        if (vl > 0.9 && !wob) open(at, vl, true);
         finish(at, d2, h);
       },
+      wob,
     };
     const finish = (at: number, d0: number, h: number) => {
       const d1 = Math.max(d0, 0.07), rel = at + d1 - 0.012 + h;
+      v.end = rel + 0.16;
       g.setTargetAtTime(0, rel, 0.018);
       for (const o of all) o.stop(rel + 0.162);
       this.sweep(lps, at, d1 + h, P.sweep);
@@ -1172,9 +1207,275 @@ export class Engine {
     finish(t, dur, hold);
     return v;
   }
+  /** moves filters in time with the beat. The position in the bar decides how far they are open, never the note,
+   *  so a held note, a repeated note and every loop meet the same movement. Returns a function that draws a stretch of time. */
+  private wobbler(ms: Mover[], P: Params, strike: number, tau: number): (from: number, to: number, first?: boolean) => void {
+    const W = P.wobble, n = W.length, lag = P.drive > 0 ? this.driveLag : 0;
+    return (from, to, first) => {
+      // stopped, there is no bar to follow: a note that is tried out starts at the front of one
+      const sd = this.sd, p0 = this.running ? Math.round(this.stepAt(from) * 1e6) / 1e6 : 0;
+      for (const m of ms) m.p.cancelScheduledValues(from - lag + 1e-5);
+      for (let T = from, fresh = !!first; T < to - 1e-5;) {
+        const pos = (((p0 + (T - from) / sd + 1e-7) % 16) + 16) % 16;
+        // neighbours with the same number are one stretch; each stretch begins closed
+        let a = Math.min(n - 1, Math.floor((pos * n) / 16 + 1e-6)), b = a + 1;
+        const rate = W[a];
+        while (a > 0 && W[a - 1] === rate) a--;
+        while (b < n && W[b] === rate) b++;
+        const end = Math.min(to, T + Math.max(1e-4, ((b * 16) / n - pos) * sd)), k = Math.max(1, Math.ceil((end - T) / (rate ? Math.min(sd / 2, (16 * sd) / rate / 12) : sd / 2)));
+        const open = (x: number) => (rate ? wobbleShape(((pos - (a * 16) / n + (x - T) / sd) * rate) / 16) : Math.exp(-Math.max(0, x - strike) / tau));
+        const set = (x: number, at: number, jump = false) => { const o = open(x); for (const m of ms) { const v = m.lo * Math.pow(m.hi / m.lo, o); if (jump) m.p.setValueAtTime(v, at - lag); else m.p.exponentialRampToValueAtTime(v, at - lag); } };
+        if (fresh) set(T, T, true); else { const x = T + Math.min(0.004, (end - T) / k / 2); set(x, x); }
+        for (let i = 1; i <= k; i++) { const x = T + ((end - T) * i) / k; set(x, x); }
+        fresh = false; T = end;
+      }
+    };
+  }
+
+  /** the basses that came with more genres.  808: a long tuned sine with a punch.  growl: a voice-like mouth that opens and closes.
+   *  saw: short and tight, for psytrance.  organ: hollow pipes.  log: the knocking, gliding log drum of amapiano. */
+  private bass2(out: AudioNode, t: number, midi: number, vel: number, dur: number, P: Params, hold: number): Voice {
+    const c = this.ctx, w = P.wave, f = mtof(midi), R = P.reso, D = P.decay, rings = w === '808' || w === 'log', lv = trim('bass', w);
+    const all: [OscillatorNode, number][] = [];
+    const osc = (type: 'sine' | 'square' | 'sawtooth' | PeriodicWave, ratio: number, to: AudioNode | AudioParam, level = 1, det = 0) => {
+      const o = c.createOscillator();
+      if (typeof type === 'string') o.type = type as OscillatorType; else o.setPeriodicWave(type);
+      o.frequency.value = f * ratio; o.detune.value = det;
+      const g = gain(c, level); o.connect(g); if (to instanceof AudioNode) g.connect(to); else g.connect(to);
+      o.start(t); all.push([o, ratio]); return o;
+    };
+    /** pitch falling onto the note: the punch at the front of a struck sound */
+    const fall = (list: [OscillatorNode, number][], from: number, mid: number, by: number) => { for (const [o, k] of list) { o.frequency.setValueAtTime(f * k * from, t); o.frequency.exponentialRampToValueAtTime(f * k * mid, t + by * 0.25); o.frequency.exponentialRampToValueAtTime(f * k, t + by); } };
+    const sum = gain(c, 1), amp = c.createGain(), g = amp.gain;
+    // these have few overtones, so a wobble has to start from lower down to be heard at all
+    const base = (wobbles(P) && w !== 'growl' && w !== 'saw' ? 32 : w === 'organ' ? 220 : w === 'saw' ? 95 : 90) * Math.pow(2, P.cutoff * 5.6);
+    const lp = biquad(c, 'lowpass', base, (w === 'saw' ? 1.5 : 0.7) + R * 15), lps = [lp];
+    const movers: Mover[] = [{ p: lp.frequency, lo: base, hi: wobbles(P) ? wobbleTop(base, P) : Math.min(14000, base * Math.pow(2, P.env * (w === 'saw' ? 4.6 : w === 'growl' ? 5.5 : 3.4))) }];
+    let tau = 0.1, ftau = 0.03 + D * 0.22, held = 0.78;
+    const shape = (k: number) => { const s = c.createWaveShaper(); s.curve = k ? tanhCurve(k) : this.driveCurve; return s; };
+    // while the filter wobbles the note itself goes round it, or the floor would drop away with every closing
+    if (wobbles(P) && (rings || w === 'organ')) { sum.gain.value = 0.65; osc('sine', 1, amp, w === 'organ' ? 0.3 : 0.4); }
+    if (w === '808') {
+      tau = 0.09 + D * 0.95;
+      osc('sine', 1, sum, 0.92); fall(all, 2.7, 1.25, 0.055);
+      sum.connect(shape(0)).connect(lp).connect(amp);
+    } else if (w === 'log') {
+      tau = 0.05 + D * 0.5; ftau = 0.02 + D * 0.1;
+      const car = osc('sine', 1, sum, 0.9); fall(all, 2.1, 1.3, 0.075);
+      // the knock: a second tone that bends the first one hard for a few hundredths of a second
+      const idx = gain(c, 0); idx.gain.setValueAtTime(f * 5, t); idx.gain.setTargetAtTime(f * 0.45, t, 0.018);
+      osc('sine', 2.41, idx); idx.connect(car.frequency);
+      this.noiseAt(t, 0.03).connect(biquad(c, 'bandpass', 720, 2)).connect(this.env(t, 0.5, 0.0006, 0.006)).connect(sum);
+      sum.connect(shape(0)).connect(lp).connect(amp);
+    } else if (w === 'organ') {
+      tau = 0.1 + D * 0.5; held = 0.62; ftau = 0.02 + D * 0.15;
+      osc(this.harmonics('organ', [1, 0.22, 0.62, 0.08, 0.3, 0.04, 0.16]), 1, sum, 0.55);
+      const tip = this.env(t, 0.35, 0.001, 0.022); osc('sine', 4, tip); tip.connect(sum);
+      sum.connect(lp).connect(amp);
+    } else if (w === 'saw') {
+      tau = 0.045 + D * 0.3; held = 0; ftau = 0.014 + D * 0.11;
+      const lp2 = biquad(c, 'lowpass', base, -2); lps.push(lp2); movers.push({ ...movers[0], p: lp2.frequency });
+      osc('sawtooth', 1, sum, 0.5); sum.connect(lp2).connect(lp).connect(shape(4)).connect(amp);
+    } else { // growl
+      const idx = gain(c, f * 0.4), mouth = Math.pow(2, (P.cutoff - 0.35) * 2), deep = Math.min(1, P.env * 1.6);
+      movers.push({ p: idx.gain, lo: f * 0.4, hi: f * (0.4 + 7 * deep) });
+      const car = osc('sine', 1, sum, 0.6); osc('sine', 2, idx); idx.connect(car.frequency);
+      osc('sawtooth', 1, sum, 0.28, 6); osc('square', 1, sum, 0.14, -7);
+      const mix = gain(c, 0.8); sum.connect(lp).connect(mix);
+      for (const [lo, hi, a] of [[330, 820, 1.1], [840, 2500, 0.9]]) {
+        const b = biquad(c, 'bandpass', lo * mouth, 5 + R * 6), lift = gain(c, a);
+        movers.push({ p: b.frequency, lo: lo * mouth, hi: Math.min(9000, lo * mouth * Math.pow(hi / lo, deep)) });
+        sum.connect(b).connect(lift).connect(mix);
+      }
+      mix.connect(gain(c, 0.55)).connect(shape(4)).connect(amp);
+      osc('sine', 1, amp, 0.42);
+    }
+    const wob = wobbles(P) ? this.wobbler(movers, P, t, ftau) : undefined;
+    const open = (at: number, v: number, soft: boolean) => {
+      for (const m of movers) {
+        const top = m.lo * Math.pow(m.hi / m.lo, 0.55 + 0.45 * v);
+        if (soft) m.p.setTargetAtTime(top, at, 0.01); else m.p.setValueAtTime(top, at);
+        m.p.setTargetAtTime(m.lo, soft ? at + 0.03 : at, ftau);
+      }
+    };
+    if (!wob) open(t, vel, false);
+    const k = (lv / (1 + R * (w === 'organ' ? 0.9 : 1.4)));
+    g.setValueAtTime(0, t); g.linearRampToValueAtTime(vel * k, t + 0.003);
+    amp.connect(out);
+    let cur = f;
+    const v: Voice = {
+      wave: w, t0: t, until: 0, wob,
+      next: (at, m, vl, d2, h) => {
+        cur = this.glide(all.map(([o, r]) => [o.frequency, r]), at, cur, mtof(m), d2, rings ? 0.13 : 0.075);
+        g.cancelScheduledValues(at); g.setTargetAtTime(vl * k * (rings || w === 'saw' ? 0.95 : held), at, 0.015);
+        if (vl > 0.9 && !wob) open(at, vl, true);
+        finish(at, at + 0.05, d2, h);
+      },
+      // the next strike on a ringing drum replaces the last one
+      ...(rings && { choke: (at: number) => { g.cancelScheduledValues(at); g.setTargetAtTime(0, at, 0.007); for (const [o] of all) o.stop(at + 0.07); } }),
+    };
+    const finish = (at: number, from: number, d0: number, h: number) => {
+      g.setTargetAtTime(rings ? 0 : vel * k * held, from, tau);
+      let end = from + tau * 7;
+      if (!rings) { const rel = Math.max(from + 0.01, at + Math.max(d0, 0.05) - 0.01 + h); g.setTargetAtTime(0, rel, 0.012); end = rel + 0.11; }
+      for (const [o] of all) o.stop(end);
+      this.sweep(lps, at, end - at, P.sweep);
+      v.end = end; v.t0 = at; v.until = h ? at + d0 + h : 0;
+    };
+    finish(t, t + 0.003, dur, hold);
+    return v;
+  }
+  private tables = new Map<string, PeriodicWave>();
+  /** a tone built from its overtones, loudest first number = the note itself */
+  private harmonics(name: string, amps: number[]): PeriodicWave {
+    let w = this.tables.get(name);
+    if (!w) { w = this.ctx.createPeriodicWave(new Float32Array(amps.length + 1), new Float32Array([0, ...amps]), { disableNormalization: true }); this.tables.set(name, w); }
+    return w;
+  }
+
+  /** kick.wave 808: a long soft boom.  punch: short with a click, leaves room for fast basses.  dusty: a muffled drum off an old record */
+  private kick2(out: AudioNode, t: number, vel: number, P: Params, f0: number) {
+    const c = this.ctx, w = P.wave, v = vel * trim('kick', w), o = c.createOscillator();
+    const f = w === 'punch' ? f0 * 1.14 : w === 'dusty' ? f0 * 1.3 : f0;
+    const tau = w === '808' ? 0.14 + P.decay * 0.62 : w === 'punch' ? 0.03 + P.decay * 0.1 : 0.045 + P.decay * 0.13;
+    const [top, mid, by] = w === '808' ? [2.6, 1.2, 0.07] : w === 'punch' ? [9, 1.7, 0.06] : [2.6, 1.25, 0.09];
+    o.frequency.setValueAtTime(f * (top + P.drive * 6), t);
+    o.frequency.exponentialRampToValueAtTime(f * mid, t + by * 0.33);
+    o.frequency.exponentialRampToValueAtTime(f, t + by);
+    const sh = c.createWaveShaper(); sh.curve = this.driveCurve;
+    const body = this.env(t, v, w === 'dusty' ? 0.003 : 0.0015, tau);
+    if (w === 'dusty') { const pre = gain(c, 1.5); o.type = 'triangle'; o.connect(pre).connect(sh).connect(biquad(c, 'lowpass', 620, 0.6)).connect(body).connect(out); } else o.connect(sh).connect(body).connect(out);
+    o.start(t); o.stop(t + tau * 7 + 0.05);
+    const n = this.noiseAt(t, 0.09);
+    if (w === 'punch') n.connect(biquad(c, 'bandpass', 4200, 0.6)).connect(this.env(t, v * 0.6, 0.0004, 0.0035)).connect(out);
+    else if (w === 'dusty') n.connect(biquad(c, 'bandpass', 380, 0.7)).connect(this.env(t, v * 0.5, 0.001, 0.014)).connect(out);
+    else n.connect(biquad(c, 'lowpass', 1400)).connect(this.env(t, v * 0.16, 0.0008, 0.006)).connect(out);
+  }
+  /** snare.wave crack: bright and short with a knock near 200 Hz.  fat: several layers, big.  808: small and snappy.  dusty: dull, off an old record */
+  private snare2(out: AudioNode, t: number, vel: number, P: Params) {
+    const c = this.ctx, w = P.wave, v = vel * trim('snare', w), D = P.decay;
+    const body = (type: OscillatorType, from: number, to: number, level: number, tau: number) => {
+      const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + 0.03);
+      o.connect(this.env(t, v * level, 0.0008, tau)).connect(out); o.start(t); o.stop(t + tau * 7);
+    };
+    const hiss = (at: number, type: BiquadFilterType, f: number, q: number, level: number, tau: number, top = 0) => {
+      const n = this.noiseAt(at, tau * 7).connect(biquad(c, type, f, q));
+      (top ? n.connect(biquad(c, 'lowpass', top)) : n).connect(this.env(at, v * level, 0.0008, tau)).connect(out);
+    };
+    if (w === 'crack') {
+      body('triangle', 330, 205, 1, 0.022 + D * 0.03);
+      hiss(t, 'highpass', 2400 + P.cutoff * 1600, 0.9, 1.1, 0.016 + D * 0.06);
+      hiss(t, 'bandpass', 950, 1, 0.9, 0.012);
+    } else if (w === 'fat') {
+      body('triangle', 300, 182, 1, 0.05 + D * 0.07); body('sine', 190, 118, 0.6, 0.06 + D * 0.05);
+      hiss(t, 'bandpass', 1500 + P.cutoff * 1400, 0.5, 1.2, 0.06 + D * 0.16);
+      hiss(t, 'highpass', 5200, 0.7, 0.6, 0.05 + D * 0.12);
+      hiss(t + 0.011, 'bandpass', 1900, 0.8, 0.9, 0.02); // a second hand, slightly late
+    } else if (w === '808') {
+      body('sine', 240, 182, 0.7, 0.03 + D * 0.03); body('sine', 420, 335, 0.4, 0.016 + D * 0.02);
+      hiss(t, 'highpass', 2600 + P.cutoff * 2600, 0.7, 0.9, 0.016 + D * 0.06);
+    } else {
+      body('triangle', 235, 168, 0.95, 0.03 + D * 0.05);
+      hiss(t, 'bandpass', 1300 + P.cutoff * 1200, 0.5, 1.3, 0.03 + D * 0.11, 3800);
+    }
+  }
+
+  /** a struck or blown melody voice: slides move its pitch, a slid-to note gets a small push so that it stays audible */
+  private melodic(wave: string, t: number, dur: number, hold: number, f: number, tuned: [AudioParam, number][], all: OscillatorNode[], push: (at: number, vel: number, d: number, h: number) => number): Voice {
+    let cur = f;
+    const v: Voice = {
+      wave, t0: t, until: hold ? t + dur + hold : 0,
+      next: (at, m, vl, d2, h) => {
+        cur = this.glide(tuned, at, cur, mtof(m), d2);
+        const end = push(at, vl, d2, h);
+        for (const o of all) o.stop(end);
+        v.t0 = at; v.until = h ? at + d2 + h : 0;
+      },
+    };
+    return v;
+  }
+  /** pluck.wave keys: an electric piano (a soft bell inside a round tone).  piano: struck strings that start bright and darken */
+  private keys(out: AudioNode, t: number, midi: number, vel: number, dur: number, P: Params, hold: number): Voice {
+    const c = this.ctx, f = mtof(midi), piano = P.wave === 'piano', v = vel * trim('pluck', P.wave);
+    const all: OscillatorNode[] = [], tuned: [AudioParam, number][] = [];
+    const osc = (ratio: number, det = 0, table?: PeriodicWave) => { const o = c.createOscillator(); if (table) o.setPeriodicWave(table); o.frequency.value = f * ratio; o.detune.value = det; o.start(t); all.push(o); tuned.push([o.frequency, ratio]); return o; };
+    const amp = c.createGain(), g = amp.gain, far = Math.min(1.6, Math.pow(64 / midi, 1.6)); // low strings ring longer
+    const tau = piano ? (0.25 + P.decay * 1.3) * far : 0.16 + P.decay * 1;
+    const lp = biquad(c, 'lowpass', 1000, 0.3);
+    g.setValueAtTime(0, t); g.linearRampToValueAtTime(v, t + 0.002);
+    if (piano) {
+      const top = Math.min(15000, (900 + f * 2) * Math.pow(2, P.cutoff * 2.6) * (0.55 + 0.45 * vel));
+      lp.frequency.setValueAtTime(top, t); lp.frequency.setTargetAtTime(Math.max(f * 1.6, top * 0.28), t, tau * 0.6);
+      // the hammer meets the string an eighth of the way along, which thins out every eighth overtone
+      const table = this.harmonics('piano', Array.from({ length: 16 }, (_, i) => (Math.abs(Math.sin(((i + 1) * Math.PI) / 8)) + 0.05) / Math.pow(i + 1, 0.85)));
+      for (const det of [-1.6, 1.4]) osc(1, det, table).connect(gain(c, 0.62)).connect(lp);
+      this.noiseAt(t, 0.06).connect(biquad(c, 'bandpass', 700 + f, 0.9)).connect(this.env(t, v * 0.22, 0.0006, 0.009)).connect(out);
+      g.setTargetAtTime(v * 0.42, t + 0.002, 0.09); g.setTargetAtTime(0, t + 0.16, tau);
+    } else {
+      lp.frequency.value = Math.min(16000, 1400 * Math.pow(2, P.cutoff * 3.4));
+      const car = osc(1), idx = c.createGain();
+      idx.gain.setValueAtTime(f * (0.5 + P.cutoff * 1.7) * vel, t); idx.gain.setTargetAtTime(f * 0.12, t, 0.09 + P.decay * 0.35);
+      osc(1).connect(idx).connect(car.frequency); car.connect(gain(c, 0.8)).connect(lp);
+      if (f * 7 < 15000) { const tine = this.env(t, 0.1 * vel, 0.001, 0.05); osc(7).connect(tine).connect(lp); }
+      g.setTargetAtTime(0, t + 0.002, tau);
+    }
+    lp.connect(amp).connect(out);
+    const end = t + tau * 5.5 + 0.2;
+    for (const o of all) o.stop(end);
+    this.sweep([lp], t, end - t, P.sweep);
+    return this.melodic(P.wave, t, dur, hold, f, tuned, all, (at, vl) => { g.cancelScheduledValues(at); g.setTargetAtTime(vl * trim('pluck', P.wave) * 0.7, at, 0.015); g.setTargetAtTime(0, at + 0.05, tau); return at + tau * 5.5 + 0.2; });
+  }
+  /** pluck.wave flute: a breath, then a plain round tone that lasts as long as the note and begins to tremble */
+  private flute(out: AudioNode, t: number, midi: number, vel: number, dur: number, P: Params, hold: number): Voice {
+    const c = this.ctx, f = mtof(midi), k = trim('pluck', 'flute'), rel = 0.03 + P.decay * 0.22;
+    const all: OscillatorNode[] = [], tuned: [AudioParam, number][] = [], amp = c.createGain(), g = amp.gain, lp = biquad(c, 'lowpass', Math.min(16000, 700 * Math.pow(2, P.cutoff * 4.4)), 0.3);
+    const vib = c.createOscillator(), depth = gain(c, 0); vib.frequency.value = 5.1;
+    depth.gain.setValueAtTime(0, t + 0.16); depth.gain.linearRampToValueAtTime(14, t + 0.5);
+    vib.connect(depth); vib.start(t); all.push(vib);
+    for (const [r, a] of [[1, 0.8], [2, 0.1 + P.cutoff * 0.2], [3, 0.03 + P.cutoff * 0.09]]) { const o = c.createOscillator(); o.frequency.value = f * r; depth.connect(o.detune); o.connect(gain(c, a)).connect(lp); o.start(t); all.push(o); tuned.push([o.frequency, r]); }
+    const br = this.env(t, 0.5, 0.012, 0.05); br.gain.setTargetAtTime(0.07, t + 0.03, 0.05);
+    const breath = this.noiseAt(t, Math.max(dur, 0.1) + hold + rel * 6), bp = biquad(c, 'bandpass', Math.min(12000, f * 2.2), 2.5); breath.connect(bp).connect(br).connect(lp); tuned.push([bp.frequency, 2.2]);
+    g.setValueAtTime(0, t);
+    lp.connect(amp).connect(out);
+    const play = (at: number, vl: number, d: number, h: number) => {
+      g.cancelScheduledValues(at); g.setTargetAtTime(vl * k, at, 0.016); g.setTargetAtTime(0, at + Math.max(d, 0.06) - 0.01 + h, rel);
+      return at + Math.max(d, 0.06) + h + rel * 7;
+    };
+    const end = play(t, vel, dur, hold);
+    for (const o of all) o.stop(end);
+    this.sweep([lp], t, end - t, P.sweep);
+    const v = this.melodic('flute', t, dur, hold, f, tuned, all, (at, vl, d, h) => { const e = play(at, vl, d, h); breath.stop(e); return e; });
+    v.choke = (at) => { g.cancelScheduledValues(at); g.setTargetAtTime(0, at, 0.015); for (const o of all) o.stop(at + 0.12); breath.stop(at + 0.12); };
+    return v;
+  }
+  /** pluck.wave stab: each note strikes the three-note chord of the key that starts on it */
+  private stab(out: AudioNode, t: number, midi: number, vel: number, dur: number, P: Params, hold: number, chord: number[]): Voice {
+    const c = this.ctx, f = mtof(midi), R = P.reso, k = trim('pluck', 'stab') / (1 + R * 1.2), tau = 0.035 + P.decay * 0.3, all: OscillatorNode[] = [], tuned: [AudioParam, number][] = [];
+    const base = 260 * Math.pow(2, P.cutoff * 4.6), lps = [biquad(c, 'lowpass', base, -3 + R * 4), biquad(c, 'lowpass', base, 1 + R * 15)];
+    for (const b of lps) { b.frequency.setValueAtTime(Math.min(15000, base * Math.pow(2, P.env * (2.2 + 1.6 * vel))), t); b.frequency.setTargetAtTime(base, t, 0.02 + P.decay * 0.16); }
+    for (const semi of chord) for (const det of [-8, 9]) { const o = c.createOscillator(), r = Math.pow(2, semi / 12); o.type = 'sawtooth'; o.frequency.value = f * r; o.detune.value = det; o.connect(lps[0]); o.start(t); all.push(o); tuned.push([o.frequency, r]); }
+    const amp = this.env(t, vel * k, 0.002, tau), end = t + tau * 6;
+    lps[0].connect(lps[1]).connect(gain(c, 0.22)).connect(amp).connect(out);
+    for (const o of all) o.stop(end);
+    this.sweep(lps, t, end - t, P.sweep);
+    return this.melodic('stab', t, dur, hold, f, tuned, all, (at, vl) => { amp.gain.cancelScheduledValues(at); amp.gain.setTargetAtTime(vl * k * 0.8, at, 0.012); amp.gain.setTargetAtTime(0, at + 0.04, tau); return at + tau * 7 + 0.05; });
+  }
+
+  /** pluck.wave cowbell: the drum machine's cowbell, tuned. Two square tones about a fifth apart through a narrow band, loud for an instant and then short */
+  private cowbell(out: AudioNode, t: number, midi: number, vel: number, dur: number, P: Params, hold: number): Voice {
+    const c = this.ctx, f = mtof(midi), k = trim('pluck', 'cowbell'), tau = 0.045 + P.decay * 0.3, all: OscillatorNode[] = [], tuned: [AudioParam, number][] = [];
+    const centre = 1.25 * Math.pow(2, (P.cutoff - 0.5) * 2.4), bp = biquad(c, 'bandpass', Math.min(12000, f * centre), 1), mix = gain(c, 0.5), end = t + tau * 7;
+    for (const r of [1, 1.49]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f * r; o.connect(mix); o.start(t); o.stop(end); all.push(o); tuned.push([o.frequency, r]); }
+    const amp = c.createGain(), g = amp.gain;
+    g.setValueAtTime(0, t); g.linearRampToValueAtTime(vel * k, t + 0.001); g.setTargetAtTime(vel * k * 0.45, t + 0.001, 0.012); g.setTargetAtTime(0, t + 0.04, tau);
+    mix.connect(bp).connect(amp).connect(out);
+    this.sweep([bp], t, end - t, P.sweep);
+    return this.melodic('cowbell', t, dur, hold, f, tuned, all, (at, vl) => { g.cancelScheduledValues(at); g.setTargetAtTime(vl * k * 0.5, at, 0.012); g.setTargetAtTime(0, at + 0.04, tau); return at + tau * 7 + 0.05; });
+  }
+
   /** slide pitches from one note to the next in equal steps of pitch, about as fast as the old bass machines did */
-  private glide(ps: [AudioParam, number][], t: number, from: number, to: number, dur: number): number {
-    for (const [p, k] of ps) { p.setValueAtTime(from * k, t); p.exponentialRampToValueAtTime(to * k, t + Math.min(0.075, dur * 0.6)); }
+  private glide(ps: [AudioParam, number][], t: number, from: number, to: number, dur: number, time = 0.075): number {
+    for (const [p, k] of ps) { p.setValueAtTime(from * k, t); p.exponentialRampToValueAtTime(to * k, t + Math.min(time, dur * 0.6)); }
     return to;
   }
 
@@ -1223,7 +1524,7 @@ export class Engine {
     const c = this.ctx, P = d.prog!.params.pad, out = this.tap(d.ch.pad.entry, t);
     const base = 260 * Math.pow(2, P.cutoff * 5);
     const lp = biquad(c, 'lowpass', base, (stab ? 2 : 0.9) + P.reso * 15);
-    const attack = stab ? 0.006 : Math.min(1.4, dur * 0.3);
+    const attack = P.wave === 'strings' ? (stab ? 0.045 : Math.min(2, dur * 0.4)) : P.wave === 'choir' ? (stab ? 0.03 : Math.min(1.6, dur * 0.35)) : stab ? 0.006 : Math.min(1.4, dur * 0.3);
     const rel = stab ? 0.07 + P.decay * 0.45 : 0.4 + P.decay * 2.4;
     const end = stab ? t + attack + rel * 7 : t + dur + rel * 5;
     const amp = c.createGain();
@@ -1244,7 +1545,8 @@ export class Engine {
     this.sweep([lp], t, end - t, P.sweep);
     lp.connect(amp).connect(out);
     const per = 1 / Math.sqrt(notes.length * 2.2);
-    notes.forEach((m, i) => {
+    if (P.wave !== 'saw' && P.wave !== 'fm') this.padTone(P.wave, lp, t, end, notes, per * trim('pad', P.wave));
+    else notes.forEach((m, i) => {
       const f = mtof(m);
       const pan = c.createStereoPanner();
       pan.pan.value = notes.length > 1 ? ((i / (notes.length - 1)) * 2 - 1) * 0.55 : 0;
@@ -1270,6 +1572,29 @@ export class Engine {
     const r = c.createOscillator(); r.type = 'triangle'; r.frequency.value = mtof(root);
     r.connect(gain(c, 0.3)).connect(lp);
     r.start(t); r.stop(end);
+  }
+
+  /** pad.wave organ: pipes with a little chorus.  strings: many bows, slow and wide.  choir: voices singing 'ah'.  super: a wall of saws */
+  private padTone(wave: string, lp: BiquadFilterNode, t: number, end: number, notes: number[], per: number) {
+    const c = this.ctx;
+    const side = (p: number) => { const n = c.createStereoPanner(); n.pan.value = p; n.connect(lp); return n; };
+    const spread = wave === 'organ' ? 0.3 : wave === 'choir' ? 0.6 : 0.85, L = side(-spread), C = side(0), Rr = side(spread);
+    let to: AudioNode[] = [L, C, Rr];
+    if (wave === 'choir') {
+      // three resonances of a mouth saying 'ah', on each side
+      to = [L, Rr].map((s, k) => { const m = gain(c, 1); for (const [f, q, a] of [[720, 6, 1], [1120, 8, 0.7], [2550, 9, 0.35]]) m.connect(biquad(c, 'bandpass', f * (k ? 1.05 : 0.97), q)).connect(gain(c, a)).connect(s); m.connect(gain(c, 0.1)).connect(s); return m; });
+    }
+    const dets = wave === 'organ' ? [-3, 4] : wave === 'strings' ? [-13, 2, 12] : wave === 'choir' ? [-8, 7] : [-21, -10, 1, 11, 22];
+    let vib: GainNode | null = null;
+    if (wave === 'strings' || wave === 'choir') { const o = c.createOscillator(); o.frequency.value = 4.9 + this.rnd() * 0.6; vib = gain(c, 0); vib.gain.setValueAtTime(0, t); vib.gain.linearRampToValueAtTime(wave === 'choir' ? 11 : 7, t + 0.9); o.connect(vib); o.start(t); o.stop(end); }
+    for (const [i, m] of notes.entries()) for (const [k, det] of dets.entries()) {
+      const o = c.createOscillator();
+      if (wave === 'organ') o.setPeriodicWave(this.harmonics('pipes', [1, 0.6, 0.42, 0.3, 0, 0.2, 0, 0.14])); else o.type = 'sawtooth';
+      o.frequency.value = mtof(m); o.detune.value = det + (this.rnd() - 0.5) * 4;
+      vib?.connect(o.detune);
+      o.connect(gain(c, per)).connect(to[(i + k) % to.length]);
+      o.start(t); o.stop(end);
+    }
   }
 
   private ksBuffer(midi: number, bright: number, decay: number) {
@@ -1411,6 +1736,26 @@ export class Engine {
     g.connect(out);
     g.connect(gain(c, 0.5)).connect(wet);
   }
+}
+
+const NEW_BASS = new Set(['808', 'growl', 'saw', 'organ', 'log']);
+/** brings each newer sound to the loudness of its track's first one (measured with an ear-weighted meter at default settings) */
+const TRIM: Record<string, number> = {
+  'kick.808': 0.8, 'kick.punch': 1.1, 'kick.dusty': 1.05, 'snare.crack': 1.5, 'snare.fat': 1.15, 'snare.808': 1.7, 'snare.dusty': 1.85,
+  'hat.tight': 1.1, 'hat.dusty': 1, 'perc.shaker': 1.2, 'perc.conga': 0.85, 'perc.clave': 0.8,
+  'bass.808': 1, 'bass.growl': 1, 'bass.saw': 1.45, 'bass.organ': 1.45, 'bass.log': 1.1,
+  'pad.organ': 0.5, 'pad.strings': 0.8, 'pad.choir': 2, 'pad.super': 0.6, 'pluck.keys': 0.7, 'pluck.piano': 0.76, 'pluck.flute': 0.72, 'pluck.stab': 2.3, 'pluck.cowbell': 2.3,
+};
+const trim = (tr: TrackName, wave: string) => TRIM[`${tr}.${wave}`] ?? 1;
+const wobbles = (P: Params) => P.wobble.some((v) => v > 0);
+/** where a wobbling filter opens to: cutoff is the floor, env how many octaves above it (up to 6.4) */
+const wobbleTop = (base: number, P: Params) => Math.max(base, Math.min(13000, base * Math.pow(2, P.env * 6.4)));
+/** one opening, 0–1: up in the first third, so it speaks early like a mouth, then slowly closed again */
+const wobbleShape = (x: number) => { const p = x - Math.floor(x); return p < 0.32 ? 0.5 - 0.5 * Math.cos((Math.PI * p) / 0.32) : 0.5 + 0.5 * Math.cos((Math.PI * (p - 0.32)) / 0.68); };
+/** semitones from a note to the chord of the key that is built on it; a note outside the key gets its fifth and octave */
+function triadOver(p: Program, midi: number): number[] {
+  const base = trackBase(p.root, 'pluck'), n = p.scale.length, oct = Math.floor((midi - base) / 12), i = p.scale.indexOf(midi - base - 12 * oct);
+  return i < 0 ? [0, 7, 12] : [0, 2, 4].map((k) => degToMidi(p.scale, base, i + oct * n + k) - midi);
 }
 
 const revCache = new WeakMap<Bar, Bar>();

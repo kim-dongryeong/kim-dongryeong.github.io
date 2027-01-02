@@ -1,7 +1,9 @@
 ---
 // Intro page. English at /night-circuit/, Korean at /night-circuit/ko/. Everything that sounds here is the real engine.
 import './landing.css';
-import { PRESETS } from './presets';
+import { PRESETS, FAMILIES, BY_FAMILY, type Family, type Preset } from './presets';
+import { ROLLABLE } from './dice';
+import { EN } from './en';
 interface Props { lang: 'en' | 'ko' }
 const { lang } = Astro.props;
 const ko = lang === 'ko';
@@ -27,12 +29,13 @@ const HEAR: Record<string, string> = {
   melodic: T('마음을 건드리는 선율', 'a tune that lingers'), industrial: T('거친 쇳소리', 'rough and metallic'), dub: T('멀어지는 메아리', 'echoes drifting off'),
   deep: T('따뜻하고 둥글게', 'warm and round'), lofi: T('느긋하게 흔들흔들', 'lazy and swaying'), dawn: T('고요히 번지는 소리', 'quiet, slowly spreading'), synth: T('밤의 고속도로', 'a night motorway'), break: T('잘게 부서진 드럼', 'broken-up drums'),
 };
-const pick = (ids: string[]) => ids.flatMap((id) => PRESETS.filter((p) => p.id === id));
-const TECHNO = ['techno', 'hardtechno', 'acid', 'minimal', 'melodic', 'industrial', 'dub'];
-const roads = [
-  [T('테크노', 'Techno'), [...pick(TECHNO), ...PRESETS.filter((p) => p.group === 'techno' && !TECHNO.includes(p.id))]],
-  [T('다른 길', 'Other roads'), PRESETS.filter((p) => p.group !== 'techno' && !TECHNO.includes(p.id))],
-] as const;
+// eight roads, each with its own songs; families without a song yet stay off the map
+const FAMILY: Record<Family, string> = { house: T('하우스', 'House'), techno: T('테크노', 'Techno'), psy: T('싸이·트랜스', 'Psy & trance'), hiphop: T('힙합', 'Hip-hop'), dubstep: T('덥스텝', 'Dubstep'), dnb: T('드럼앤드베이스', 'Drum & bass'), ambient: T('앰비언트', 'Ambient'), more: T('그 밖에', 'And more') };
+const roads = FAMILIES.filter((f) => BY_FAMILY[f].length).map((f) => ({ f, songs: BY_FAMILY[f], rolls: ROLLABLE.some((p) => p.family === f) }));
+const first = roads.find((r) => r.f === 'techno')?.f ?? roads[0].f;
+const count = (n: number) => T(`${n}곡`, n === 1 ? '1 song' : `${n} songs`);
+/** what a song is called, and a word on what to listen for where it has no title of its own */
+const under = (p: Preset) => (ko ? p.title : p.titleEn) ?? HEAR[p.id] ?? (ko ? p.desc : EN[p.desc] ?? '');
 const ld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: ko ? '밤의 회로' : 'Night Circuit', alternateName: ko ? 'Night Circuit' : '밤의 회로', url: new URL(home, Astro.site).href, applicationCategory: 'MultimediaApplication', operatingSystem: 'Any', browserRequirements: 'Web Audio API', description, image: og.href, author: { '@type': 'Person', name: 'Kim Dongryeong', url: 'https://kimdongryeong.kr' } };
 ---
 <!doctype html>
@@ -144,14 +147,15 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 
         <section class="songs" id="songs">
           <div class="head">
             <h2>{T('오늘 밤은 어느 길로 갈까요', 'Which road tonight?')}</h2>
-            <p>{T('누르면 지금 나오는 음악에서 자연스럽게 넘어가요. 모든 곡은 스튜디오에서 열어 마음대로 바꿀 수 있어요.', 'Press one and the music drives over to it. Every song opens in the studio, ready to change.')}</p>
+            <p>{T(`${roads.length}갈래 길에 ${PRESETS.length}곡이 있어요. 누르면 지금 나오는 음악에서 자연스럽게 넘어가고, 모든 곡은 스튜디오에서 열어 마음대로 바꿀 수 있어요.`, `${roads.length} roads, ${PRESETS.length} songs. Press one and the music drives over to it. Every song opens in the studio, ready to change.`)}</p>
           </div>
-          <div class="roads" id="road">
-            {roads.map(([name, songs], k) => <div class="way"><h3>{name}</h3><div class="road">
-              {songs.map((p) => <button type="button" data-song={p.id}><canvas aria-hidden="true"></canvas><b>{ko ? p.name : p.en}</b><span>{HEAR[p.id] && <>{HEAR[p.id]}<br /></>}{p.tempo} BPM</span></button>)}
-              {k === 1 && <button type="button" data-song="roll" class="roll"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke="currentColor" stroke-width="4" /><circle cx="22" cy="22" r="4.5" /><circle cx="42" cy="22" r="4.5" /><circle cx="32" cy="32" r="4.5" /><circle cx="22" cy="42" r="4.5" /><circle cx="42" cy="42" r="4.5" /></svg><b>{T('새 곡 굴리기', 'Roll a new one')}</b><span>{T('누를 때마다 다른 곡', 'different every time')}</span></button>}
-            </div></div>)}
+          <div class="stops" role="tablist" aria-label={T('음악 종류', 'Kinds of music')} style={`--n:${roads.length}`}>
+            {roads.map(({ f, songs }) => <button type="button" role="tab" id={`way-${f}`} data-way={f} aria-controls={`list-${f}`} aria-selected={f === first ? 'true' : 'false'} tabindex={f === first ? 0 : -1}><canvas aria-hidden="true"></canvas><b>{f === 'dnb' && ko ? <>드럼앤드<wbr />베이스</> : FAMILY[f]}</b><span>{count(songs.length)}</span></button>)}
           </div>
+          {roads.map(({ f, songs, rolls }) => <div class="list" role="tabpanel" id={`list-${f}`} aria-labelledby={`way-${f}`} hidden={f !== first}>
+            {songs.map((p) => <button type="button" data-song={p.id}><b>{ko ? p.name : p.en}</b><em>{p.tempo} BPM</em><span>{under(p)}</span></button>)}
+            {rolls && <button type="button" data-roll={f} class="roll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2" /><circle cx="8.5" cy="8.5" r="1.6" /><circle cx="15.5" cy="15.5" r="1.6" /><circle cx="12" cy="12" r="1.6" /></svg><b>{T('새 곡 굴리기', 'Roll a new one')}</b><span>{T('누를 때마다 다른 곡', 'different every time')}</span></button>}
+          </div>)}
         </section>
 
         <section class="next" id="next">

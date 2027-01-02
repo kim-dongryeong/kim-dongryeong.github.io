@@ -225,7 +225,7 @@ export function usedTracks(programs: (Program | null)[]): TrackName[] {
 
 // ---------------------------------------------------------------- MIDI file
 const DRUM_NOTE: Partial<Record<TrackName, number>> = { kick: 36, snare: 38, clap: 39, hat: 42, ride: 51, perc: 37 };
-const PERC_NOTE: Record<string, number> = { rim: 37, tom: 45, cowbell: 56, metal: 53 };
+const PERC_NOTE: Record<string, number> = { rim: 37, tom: 45, cowbell: 56, metal: 53, shaker: 70, conga: 63, clave: 75 };
 const PPQ = 480, T16 = PPQ / 4; // ticks per quarter note and per 16th: fine enough for swing
 
 interface MNote { tick: number; len: number; note: number; vel: number; slide?: boolean }

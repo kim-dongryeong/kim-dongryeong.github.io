@@ -91,9 +91,10 @@ const description = 'Press lights to make beats, pick chords by ear, and mix two
 
       <section class="songs" aria-labelledby="ph">
         <h2 id="ph">곡 고르기</h2>
-        <div class="pgrid" id="pgrid"></div>
+        <div class="fams" id="fams" role="tablist" aria-label="음악 종류"></div>
+        <div class="pgrid" id="pgrid" role="tabpanel"></div>
         <div class="dice">
-          <select id="dice-mood" aria-label="새 곡의 분위기"></select>
+          <select id="dice-mood" aria-label="굴릴 음악 종류"></select>
           <button type="button" id="dice" class="dicebtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6"/><circle cx="15.5" cy="15.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/></svg>새 곡 굴리기</button>
           <button type="button" id="today" class="tbtn">오늘의 곡</button>
         </div>
@@ -111,7 +112,7 @@ const description = 'Press lights to make beats, pick chords by ear, and mix two
               <span class="dstatus" aria-live="polite"></span>
               <button type="button" class="undo" aria-label="되돌리기" title="되돌리기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <button type="button" class="redo" aria-label="다시 하기" title="다시 하기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11m3-3.5H8.500a4.500 4.500 0 0 0 0 9H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <select class="dpre" aria-label="이 덱에 곡 불러오기"></select>
+              <span class="dprew"><span class="dpn" aria-hidden="true"></span><select class="dpre" aria-label="이 덱에 곡 불러오기"></select></span>
               <button type="button" class="apply">적용 <kbd class="kbd-apply">⌘↵</kbd></button>
             </header>
             <div class="grid" data-grid={d}></div>

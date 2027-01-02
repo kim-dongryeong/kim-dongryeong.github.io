@@ -1,7 +1,7 @@
 import { t as $t } from './i18n';
 import { parse, TRACKS, TRACK_KO, TEMPO_MIN, TEMPO_MAX, activeIds, type TrackName, type Program, type ParseResult } from './lang';
 import { Engine, type VisEvent } from './engine';
-import { PRESETS, presetCode, type Preset } from './presets';
+import { PRESETS, BY_FAMILY, FAMILIES, presetCode, presetById, songAt, headsOf, type Preset, type Family } from './presets';
 import { PianoRoll } from './roll';
 import { TexturePanel } from './texture';
 import { saveAuto, loadAuto, clearAuto, listSlots, putSlot, deleteSlot, toLink, fromHash, toFile, fromFile, download, type SetState } from './save';
@@ -14,7 +14,7 @@ import { LightGrid } from './grid';
 import { Palette } from './palette';
 import { LOOK, Ring, mountRing } from './ring';
 import { Coach, coachSeen } from './coach';
-import { rollSong, todaySeed, MOODS, type Mood } from './dice';
+import { rollSong, todaySeed, ROLLABLE, pickGenre } from './dice';
 import { makeVideo, videoType, type Shape } from './video';
 import { readLine } from './model';
 import { closePop } from './pop';
@@ -266,7 +266,7 @@ export function init() {
     },
     prog: () => editors[d].last?.partial ?? EMPTY,
     playing: () => !!engine?.running,
-    hearDrum: (k, acc, open) => { void ensureAudio().then((e) => e.playLive(d, k, acc ? 1 : 0.75, 60, 0.25, open)); },
+    hearDrum: (k, acc, open, ghost) => { void ensureAudio().then((e) => e.playLive(d, k, ghost ? 0.3 : acc ? 1 : 0.75, 60, 0.25, open)); },
     hearNote: (k, midi) => { void ensureAudio().then((e) => e.previewNote(d, k, midi)); },
     hearChord: (deg, seventh) => { void ensureAudio().then((e) => e.previewChord(d, deg, seventh)); },
   }));
@@ -306,16 +306,35 @@ export function init() {
   /** the decks exactly as they are now, also in the middle of a try or a play-through; the helper picks those up again after a reload */
   function rawSet(): SetState { return { v: 1, a: editors[0].text, b: editors[1].text, tempo: tempoUI, xf: xfUI, scenes: live?.scenes }; }
   const nameOf = (p: Preset) => (lang === 'en' ? p.en : p.name);
+  /** the song's own title; empty while it has none besides its genre */
+  const titleOf = (p: Preset) => (lang === 'en' ? p.titleEn : p.title) ?? '';
   const codeOf = (p: Preset) => presetCode(p, lang === 'en');
+  /** is this the untouched song, in either language? Work saved before the language was changed keeps its name */
+  const isSong = (p: Preset, text: string) => headsOf(p).some((h) => text === p.code.replace(/^\/\/.*/, () => h));
+  const FAM: Record<Family, string> = { house: $t`하우스`, techno: $t`테크노`, psy: $t`싸이·트랜스`, hiphop: $t`힙합`, dubstep: $t`덥스텝`, dnb: $t`드럼앤드베이스`, ambient: $t`앰비언트`, more: $t`그 밖에` };
+  /** songs in a drop-down, under the name of their family */
+  const famGroups = (list: Preset[], label: (p: Preset) => string, first?: (f: Family) => string) => FAMILIES.map((f) => {
+    const own = list.filter((p) => p.family === f);
+    return own.length ? `<optgroup label="${esc(FAM[f])}">${first?.(f) ?? ''}${own.map((p) => `<option value="${p.id}">${esc(label(p))}</option>`).join('')}</optgroup>` : '';
+  }).join('');
   /** the decks to save, share or write to a file: the songs themselves, not something that is only being tried out */
   function currentSet(): SetState { const s = rawSet(); return { ...s, a: helper?.real(0) ?? s.a, b: helper?.real(1) ?? s.b }; }
   const trying = () => (helper && (helper.real(0) ?? helper.real(1)) !== null ? ' ' + $t`지금 잠깐 들어 보던 소리 대신 원래 곡을 담았어요.` : '');
   const selects = decks.map((el) => el.querySelector('select')!);
   const statusEls = decks.map((el) => el.querySelector<HTMLElement>('.dstatus')!);
+  /** the closed menu has room for the genre only; the list and the tooltip also give the song's title */
+  const setPre = (d: number, id: string) => {
+    const p = PRESETS.find((x) => x.id === id), sel = selects[d];
+    sel.value = p?.id ?? '';
+    sel.parentElement!.querySelector('.dpn')!.textContent = p ? nameOf(p) : $t`곡 불러오기`;
+    sel.title = p ? [nameOf(p), titleOf(p)].filter(Boolean).join(' · ') : '';
+  };
   selects.forEach((sel, d) => {
-    sel.innerHTML = `<option value="">${$t`곡 불러오기`}</option>` + PRESETS.map((p) => `<option value="${p.id}">${esc(nameOf(p))}</option>`).join('');
+    sel.innerHTML = `<option value="">${$t`곡 불러오기`}</option>` + famGroups(PRESETS, (p) => nameOf(p) + (titleOf(p) ? ` · ${titleOf(p)}` : ''));
+    setPre(d, '');
     sel.addEventListener('change', () => {
       const p = PRESETS.find((x) => x.id === sel.value);
+      if (!p) setPre(d, '');
       if (p) loadPreset(d, p);
     });
   });
@@ -380,7 +399,7 @@ export function init() {
   function loadPreset(d: number, p: Preset) {
     editors[d].text = codeOf(p);
     deckPreset[d] = p.id || null;
-    selects[d].value = p.id;
+    setPre(d, p.id);
     apply(d);
   }
 
@@ -502,8 +521,8 @@ export function init() {
   });
   q('#sreset').addEventListener('click', () => {
     clearAuto();
-    loadPreset(0, PRESETS[0]); loadPreset(1, PRESETS[1]);
-    setXf(0); setTempo(PRESETS[0].tempo);
+    loadPreset(0, presetById('deep')); loadPreset(1, presetById('dawn'));
+    setXf(0); setTempo(presetById('deep').tempo);
     roll?.sync(true); texture?.sync();
     say($t`자동 저장을 지우고 처음 상태로 돌렸어요. 이름 붙여 저장한 세트는 남아 있어요.`);
   });
@@ -747,8 +766,8 @@ export function init() {
   // the menu keeps the name of the song a change was made to, and goes blank for a song that is not in it, as after a dice roll
   const whichPreset = (d: number) => {
     const text = editors[d].text;
-    deckPreset[d] = PRESETS.find((p) => codeOf(p) === text)?.id ?? null;
-    selects[d].value = PRESETS.find((p) => title(codeOf(p)) === title(text))?.id ?? '';
+    deckPreset[d] = PRESETS.find((p) => isSong(p, text))?.id ?? null;
+    setPre(d, songAt(title(text))?.id ?? '');
     markPresets();
   };
   // applying code sets the tempo written in it; a tempo chosen by hand should survive the helper's changes
@@ -859,25 +878,63 @@ export function init() {
   });
 
   // ---------- presets grid ----------
-  const pgrid = q('#pgrid');
-  // the techno songs sit under one label, so their buttons can leave the word out
-  const shortName = (p: Preset) => (p.group ? nameOf(p).replace(/\s?(테크노|Techno)$/, '') || $t`기본` : nameOf(p));
-  const card = (p: Preset) => `<button type="button" class="pcard" data-id="${p.id}" aria-label="${esc(nameOf(p))}" title="${esc(nameOf(p))} · ${esc(T(p.desc))}"><b>${esc(shortName(p))}</b><small>${p.tempo}</small><span class="pdeck" aria-hidden="true"></span></button>`;
-  pgrid.innerHTML = `<div class="prow1">${PRESETS.filter((p) => !p.group).map(card).join('')}</div><h3 id="ph-techno">${$t`테크노`}</h3><div class="prow1" role="group" aria-labelledby="ph-techno">${PRESETS.filter((p) => p.group === 'techno').map(card).join('')}</div>`;
+  const pgrid = q('#pgrid'), fams = q('#fams'), prow = document.createElement('div');
+  const card = (p: Preset) => {
+    const own = titleOf(p), full = [nameOf(p), own, `${p.tempo} BPM`].filter(Boolean).join(', ');
+    return `<button type="button" class="pcard" data-id="${p.id}" aria-label="${esc(full)}" title="${esc([nameOf(p), own, T(p.desc)].filter(Boolean).join(' · '))}"><b>${esc(nameOf(p))}</b><small>${own ? `<span>${esc(own)}</span>` : ''}<i>${p.tempo}</i></small><span class="pdeck" aria-hidden="true"></span></button>`;
+  };
+  const shelves = FAMILIES.filter((f) => BY_FAMILY[f].length);
+  fams.innerHTML = shelves.map((f) => `<button type="button" role="tab" id="fam-${f}" data-fam="${f}" aria-controls="pgrid" aria-selected="false" tabindex="-1">${esc(FAM[f])}<span class="fmark" aria-hidden="true"></span></button>`).join('');
+  prow.className = 'prow1';
+  const pageBtn = (k: number, label: string) => { const b = document.createElement('button'); b.type = 'button'; b.className = `pmore ${k < 0 ? 'pl' : 'pr'}`; b.tabIndex = -1; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.500 4.500 5.500 5.500-5.500 5.500"/></svg>'; b.addEventListener('click', () => prow.scrollBy({ left: k * prow.clientWidth * 0.8, behavior: reduceMotion ? 'auto' : 'smooth' })); return b; };
+  pgrid.append(prow, pageBtn(-1, $t`앞쪽 곡 보기`), pageBtn(1, $t`뒤쪽 곡 더 보기`));
+  const edges = () => { pgrid.classList.toggle('before', prow.scrollLeft > 4); pgrid.classList.toggle('after', prow.scrollLeft + prow.clientWidth < prow.scrollWidth - 4); };
+  prow.addEventListener('scroll', edges, { passive: true });
+  new ResizeObserver(edges).observe(prow);
+  /** move a sideways list so that one of its buttons is in view; never moves the page */
+  const reveal = (box: HTMLElement, el: HTMLElement) => { const a = box.getBoundingClientRect(), r = el.getBoundingClientRect(); if (r.left < a.left + 30 || r.right > a.right - 30) box.scrollLeft += r.left - a.left - (a.width - r.width) / 2; };
+  let fam: Family | null = null, famChosen = false;
+  function showFam(f: Family) {
+    if (f === fam || !shelves.includes(f)) return;
+    fam = f;
+    for (const b of fams.querySelectorAll<HTMLElement>('[data-fam]')) { const on = b.dataset.fam === f; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on) reveal(fams, b); }
+    pgrid.setAttribute('aria-labelledby', `fam-${f}`);
+    prow.innerHTML = BY_FAMILY[f].map(card).join('');
+    prow.scrollLeft = 0;
+    markPresets();
+    const lit = prow.querySelector<HTMLElement>('.pcard:not([data-deck=""])'); if (lit) reveal(prow, lit);
+    edges();
+  }
+  /** until the visitor opens a family, show the one of the deck that is heard */
+  let followed = -1;
+  function followFam() { const p = PRESETS.find((x) => x.id === selects[dominant(0) ? 0 : 1].value); if (!famChosen && p) showFam(p.family); }
+  fams.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fam]'); if (b) { famChosen = true; showFam(b.dataset.fam as Family); } });
+  fams.addEventListener('keydown', (e) => {
+    const n = shelves.length, at = shelves.indexOf(fam!), to = ({ ArrowLeft: (at - 1 + n) % n, ArrowRight: (at + 1) % n, Home: 0, End: n - 1 } as Record<string, number>)[e.key];
+    if (to === undefined || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault(); famChosen = true; showFam(shelves[to]);
+    fams.querySelector<HTMLElement>(`[data-fam="${shelves[to]}"]`)!.focus({ preventScroll: true });
+  });
   pgrid.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('.pcard') as HTMLElement | null;
     if (!b) return;
     const p = PRESETS.find((x) => x.id === b.dataset.id)!;
+    famChosen = true;
     void mixIn(p);
   });
   function markPresets() {
+    const on = [0, 1].map((d) => { const p = PRESETS.find((x) => x.id === deckPreset[d]); return p && isSong(p, appliedSrc[d]) ? p : null; });
+    const decksOf = (hit: (p: Preset) => boolean) => [0, 1].filter((d) => on[d] && hit(on[d]!)).map((d) => 'AB'[d]).join('');
     for (const b of pgrid.querySelectorAll<HTMLElement>('.pcard')) {
-      const id = b.dataset.id;
-      const onA = deckPreset[0] === id && appliedSrc[0] === codeOf(PRESETS.find((p) => p.id === id)!);
-      const onB = deckPreset[1] === id && appliedSrc[1] === codeOf(PRESETS.find((p) => p.id === id)!);
-      b.dataset.deck = onA && onB ? 'AB' : onA ? 'A' : onB ? 'B' : '';
-      b.querySelector('.pdeck')!.textContent = b.dataset.deck ?? '';
+      b.dataset.deck = decksOf((p) => p.id === b.dataset.id);
+      b.querySelector('.pdeck')!.textContent = b.dataset.deck;
     }
+    for (const b of fams.querySelectorAll<HTMLElement>('[data-fam]')) {
+      const held = decksOf((p) => p.family === b.dataset.fam);
+      b.querySelector('.fmark')!.innerHTML = [...held].map((x) => `<i class="f${x.toLowerCase()}">${x}</i>`).join('');
+      b.title = held.length > 1 ? $t`덱 A와 B에 이 종류의 곡이 있어요` : held ? $t`덱 ${held}에 이 종류의 곡이 있어요` : '';
+    }
+    followFam();
   }
   async function mixIn(p: Preset) {
     const e = await ensureAudio();
@@ -896,19 +953,22 @@ export function init() {
   }
 
   // ---------- a new song: dice and the song of the day ----------
-  const MOOD_NAME: Record<Mood, string> = { house: $t`하우스`, techno: $t`테크노`, lofi: $t`로파이`, ambient: $t`앰비언트`, synth: $t`신스웨이브`, break: $t`브레이크비트`, acid: $t`애시드 테크노`, minimal: $t`미니멀 테크노`, melodic: $t`멜로딕 테크노`, hardtechno: $t`하드 테크노`, industrial: $t`인더스트리얼 테크노` };
   const moodSel = q<HTMLSelectElement>('#dice-mood');
-  moodSel.innerHTML = `<option value="">${$t`아무거나`}</option>` + MOODS.map((m) => `<option value="${m}">${MOOD_NAME[m]}</option>`).join('');
-  const playSong = (code: string, tempo: number) => mixIn({ id: '', name: '', en: '', desc: '', tempo, code });
+  const ANY: Record<Family, string> = { house: $t`아무 하우스나`, techno: $t`아무 테크노나`, psy: $t`아무 싸이·트랜스나`, hiphop: $t`아무 힙합이나`, dubstep: $t`아무 덥스텝이나`, dnb: $t`아무 드럼앤드베이스나`, ambient: $t`아무 앰비언트나`, more: $t`그 밖의 아무거나` };
+  moodSel.innerHTML = `<option value="">${$t`아무거나`}</option>` + famGroups(ROLLABLE, nameOf, (f) => `<option value="any:${f}">${esc(ANY[f])}</option>`);
+  const playSong = (code: string, tempo: number) => mixIn({ family: 'more', id: '', name: '', en: '', desc: '', tempo, code });
   q('#dice').addEventListener('click', () => {
-    const seed = Math.floor(Math.random() * 1e9), mood = (moodSel.value as Mood) || MOODS[seed % MOODS.length];
-    const s = rollSong(mood, seed, $t`굴린 곡 ${seed % 10000} · ${MOOD_NAME[mood]}`);
+    const seed = Math.floor(Math.random() * 1e9), v = moodSel.value;
+    const p = ROLLABLE.find((x) => x.id === v) ?? pickGenre(seed, v.startsWith('any:') ? (v.slice(4) as Family) : undefined);
+    if (!p) return;
+    const s = rollSong(p.id, seed, $t`굴린 곡 ${seed % 10000} · ${nameOf(p)}`);
     void playSong(s.code, s.tempo);
   });
   q('#today').addEventListener('click', () => {
-    const day = new Date(), seed = todaySeed(day), mood = MOODS[seed % MOODS.length];
+    const day = new Date(), seed = todaySeed(day), p = pickGenre(seed);
+    if (!p) return;
     const date = day.toLocaleDateString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric' });
-    const s = rollSong(mood, seed, $t`${date} 오늘의 곡 · ${MOOD_NAME[mood]}`);
+    const s = rollSong(p.id, seed, $t`${date} 오늘의 곡 · ${nameOf(p)}`);
     void playSong(s.code, s.tempo);
     toast($t`오늘 여기 온 모두에게 똑같은 곡이에요. 바꿔서 공유해 보세요.`);
   });
@@ -1370,6 +1430,7 @@ export function init() {
     }
     draw();
     const heard = dominant(0) ? 0 : 1;
+    if (heard !== followed) { followed = heard; followFam(); }
     const heardNow = (ctx?.currentTime ?? 0) - ((ctx as (AudioContext & { outputLatency?: number }) | null)?.outputLatency || 0);
     circuit.prog = engine?.running ? engine.heard(heard, heardNow) : editors[heard].last?.partial ?? null;
     circuit.accent = LOOK.accent[heard];
@@ -1381,10 +1442,10 @@ export function init() {
   void lastStep;
 
   // ---------- initial content: shared link, then last autosave, then the first two presets ----------
-  loadPreset(0, PRESETS[0]);
-  loadPreset(1, PRESETS[1]);
+  loadPreset(0, presetById('deep'));
+  loadPreset(1, presetById('dawn'));
   setXf(0);
-  setTempo(PRESETS[0].tempo);
+  setTempo(presetById('deep').tempo);
   roll.sync(true);
   texture.sync();
   void (async () => {

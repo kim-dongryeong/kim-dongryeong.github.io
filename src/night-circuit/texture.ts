@@ -3,8 +3,8 @@
 // `track.param value` line (for example `pad.cutoff 0.62`) and applied, so the code stays the single score.
 
 import { t as $t } from './i18n';
-import { parse, TRACKS, TRACK_KO, takes, type TrackName, type Params } from './lang';
-import { readLine, writeLine, toBars, fromBars, splitMark, nextNote, setSlides } from './model';
+import { parse, TRACKS, TRACK_KO, WAVES as KINDS, takes, type TrackName, type Params } from './lang';
+import { readLine, writeLine, toBars, fromBars, splitMark, nextNote, setSlides, WAVE_INFO } from './model';
 
 export interface TextureHost {
   getText(deck: number): string;
@@ -26,12 +26,7 @@ const SLIDERS: { key: NumParam; label: string; hint: string; min: number; max: n
   { key: 'env', label: $t`칠 때마다 열리기`, hint: $t`음을 칠 때마다 밝아졌다가 닫히는 폭. 가운데가 기본이에요`, min: 0, max: 1 },
   { key: 'sweep', label: $t`천천히 열리고 닫히기`, hint: $t`정한 마디 수에 걸쳐 밝아졌다가 다시 어두워져요. 0은 끔이에요`, min: 0, max: 32, step: 1 },
 ];
-const WAVES: Partial<Record<TrackName, { id: string; label: string }[]>> = {
-  bass: [{ id: 'round', label: $t`둥근 베이스: 깊고 부드러운 소리` }, { id: 'acid', label: $t`애시드: 꿈틀거리며 삐용거리는 소리` }, { id: 'square', label: $t`네모파: 속이 빈 나무 같은 소리` }, { id: 'reese', label: $t`리스: 여러 겹이 서로 어긋나 으르렁거리는 소리` }],
-  perc: [{ id: 'rim', label: $t`림: 북 테두리를 때리는 딱 소리` }, { id: 'tom', label: $t`톰: 둥둥 울리는 작은북` }, { id: 'cowbell', label: $t`카우벨: 땡땡거리는 종` }, { id: 'metal', label: $t`쇠: 쇠파이프를 때리는 소리` }],
-  pad: [{ id: 'saw', label: $t`톱니파 — 따뜻하고 두꺼운 신스` }, { id: 'fm', label: $t`FM — 유리처럼 맑은 전자 피아노` }],
-  pluck: [{ id: 'string', label: $t`현 — 기타처럼 튕기는 소리` }, { id: 'bell', label: $t`종 — 맑게 울리는 금속 소리` }, { id: 'saw', label: $t`톱니파: 멜로딕 테크노의 밝은 신스` }],
-};
+const WAVES = Object.fromEntries(Object.entries(KINDS).map(([tr, ids]) => [tr, ids.map((id) => ({ id, label: `${WAVE_INFO[tr as TrackName]![id].name()}: ${WAVE_INFO[tr as TrackName]![id].like()}` }))])) as Partial<Record<TrackName, { id: string; label: string }[]>>;
 // quick looks: several parameters at once
 const LOOKS: { id: string; label: string; set: Partial<Record<NumParam, number>> }[] = [
   { id: 'warm', label: $t`따뜻하게`, set: { cutoff: 0.3, decay: 0.55, reverb: 0.35 } },
@@ -151,7 +146,7 @@ export class TexturePanel {
 
   private reset() {
     let src = this.host.getText(this.deck);
-    const re = new RegExp(`^\\s*${this.track}\\.(${[...SLIDERS.map((s) => s.key), 'wave'].join('|')})\\b.*\\n?`, 'gm');
+    const re = new RegExp(`^\\s*${this.track}\\.(${[...SLIDERS.map((s) => s.key), 'wave', 'wobble'].join('|')})\\b.*\\n?`, 'gm');
     src = src.replace(re, '');
     this.host.setText(this.deck, src);
     this.sync();

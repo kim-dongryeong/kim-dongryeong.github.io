@@ -1,9 +1,9 @@
 // The light grid: one deck's code drawn as rows of lamps.
 // Press a lamp and the instrument plays there. Every edit is written back into the deck's code.
 
-import { type Program, type TrackName, TRACKS, TRACK_KO, euclid } from './lang';
+import { type Program, type TrackName, TRACKS, TRACK_KO, WAVES, euclid } from './lang';
 import {
-  LAMP, STARTER, SCALE_INFO, ROOTS, rootLabel, isDrum, isSample, asNotes, sampleNotes, readLine, writeLine, setSetting, toBars, fromBars, splitMark, joinMark,
+  LAMP, STARTER, SCALE_INFO, WAVE_INFO, WOBBLES, ROOTS, rootLabel, isDrum, isSample, asNotes, sampleNotes, readLine, writeLine, setSetting, toBars, fromBars, splitMark, joinMark,
   noteLen, putNote, fixTies, regrid, nextNote, readPad, writePad, chordChoices, chordInfo, parseChord, noteChoices, pitchHeight, degName, type PadLine,
 } from './model';
 import { openPop, closePop, reanchorPop, popOpen } from './pop';
@@ -16,7 +16,7 @@ export interface GridHost {
   /** the program built from every line that can be read, even while another line has an error */
   prog(): Program;
   playing(): boolean;
-  hearDrum(tr: TrackName, accent: boolean, open: boolean): void;
+  hearDrum(tr: TrackName, accent: boolean, open: boolean, ghost?: boolean): void;
   hearNote(tr: TrackName, midi: number): void;
   hearChord(deg: number, seventh: boolean): void;
 }
@@ -33,7 +33,7 @@ const ICON = {
 const MINOR_PROGS = ['i VI III VII', 'i iv v i', 'i7 VI7 iv7 v7', 'i VII VI VII', 'i iv VII III', 'i v VI iv'];
 const MAJOR_PROGS = ['I V vi IV', 'vi IV I V', 'ii7 V7 I7 vi7', 'I vi IV V', 'IV V iii vi', 'I7 iii7 IV7 V7'];
 
-type Brush = 'x' | 'X' | 'o';
+type Brush = 'x' | 'X' | 'o' | ',';
 
 export class LightGrid {
   view = 0;
@@ -60,6 +60,7 @@ export class LightGrid {
         <button type="button" role="radio" data-brush="x"><i class="lamp"></i>${t`보통`}</button>
         <button type="button" role="radio" data-brush="X"><i class="lamp acc"></i>${t`세게`}</button>
         <button type="button" role="radio" data-brush="o"><i class="lamp open"></i>${t`길게`}</button>
+        <button type="button" role="radio" data-brush="," title="${t`들릴 듯 말 듯 아주 여리게 쳐요. 큰 소리 사이에 넣으면 사람이 치는 것 같아져요`}"><i class="lamp" style="width:7px;height:7px;opacity:.6"></i>${t`여리게`}</button>
         <button type="button" class="chance" aria-pressed="false" title="${t`켜 두면 누른 칸이 두 번에 한 번꼴로만 울려서, 반복해도 조금씩 달라져요`}"><i class="lamp half"></i>${t`가끔만`}</button>
       </div><div class="gbars" aria-label="${t`보이는 마디`}"></div>`;
     this.barBtns = tools.querySelector('.gbars')!;
@@ -195,7 +196,7 @@ export class LightGrid {
         const inf = c ? chordInfo(p, c.deg, c.seventh) : null;
         return `<button type="button" class="chip ${inf ? inf.role : 'rest'}" data-c="${i}"><b>${inf ? inf.name : t`쉼`}</b><small>${inf ? inf.roman : '.'}</small></button>`;
       }).join('');
-      const hits = pad.hits ? `<div class="cells hits" style="--n:${this.pick(pad.hits).length}">${this.pick(pad.hits).map((tok, i) => this.drumCell(tok, i, k)).join('')}</div>` : '';
+      const hits = pad.hits ? `<div class="cells hits" data-beat="${this.pick(pad.hits).length / 4}" style="--n:${this.pick(pad.hits).length}">${this.pick(pad.hits).map((tok, i) => this.drumCell(tok, i, k)).join('')}</div>` : '';
       return `${label}<div class="gpad"><div class="chips">${chips}<button type="button" class="addchip" data-c="new" aria-label="${t`화음 더하기`}">${ICON.plus}</button></div>${hits}
         <div class="popts"><label>${t`화음 하나를`} <select data-every>${[1, 2, 3, 4, 8, 16].concat([1, 2, 3, 4, 8, 16].includes(pad.every) ? [] : [pad.every]).map((n) => `<option value="${n}"${n === pad.every ? ' selected' : ''}>${t`${n}마디씩`}</option>`).join('')}</select></label>
         <label><select data-hits><option value="0"${pad.hits ? '' : ' selected'}>${t`길게 깔기`}</option><option value="1"${pad.hits ? ' selected' : ''}>${t`리듬으로 치기`}</option></select></label></div></div>${more}`;
@@ -212,16 +213,16 @@ export class LightGrid {
     const bars = toBars(body), bar = this.pick(bars);
     const rep = bars.length < this.bars ? `<small class="rep" title="${t`이 줄은 ${bars.length}마디짜리라서 계속 반복돼요`}">×${Math.round((this.bars / bars.length) * 10) / 10}</small>` : '';
     const cells = !asNotes(k, body) ? bar.map((tok, i) => this.drumCell(tok, i, k)).join('') : this.noteCells(bars, k, p);
-    return `<span class="gname"><i class="gled"></i>${name}${rep}</span><div class="cells" style="--n:${bar.length}">${cells}</div>${more}`;
+    return `<span class="gname"><i class="gled"></i>${name}${rep}</span><div class="cells" data-beat="${bar.length / 4}" style="--n:${bar.length}">${cells}</div>${more}`;
   }
   private pick<X>(bars: X[]): X { return bars[this.view % bars.length]; }
 
   private drumCell(tok: string, i: number, k: TrackName): string {
     const m = splitMark(tok);
-    const on = /^[xo]$/i.test(m.core);
+    const ghost = m.core === ',', on = ghost || /^[xo]$/i.test(m.core);
     const acc = m.accent || m.core === 'X' || m.core === 'O', open = m.core.toLowerCase() === 'o';
-    const what = on ? [acc ? t`세게` : t`보통`, open ? t`길게` : '', m.chance ? t`가끔만` : ''].filter(Boolean).join(', ') : t`꺼짐`;
-    return `<button type="button" data-i="${i}" tabindex="${i ? -1 : 0}" class="cell${on ? ' on' : ''}${acc ? ' acc' : ''}${open ? ' open' : ''}${m.chance ? ' half' : ''}" aria-label="${t`${T(TRACK_KO[k])} ${i + 1}번째 칸: ${what}`}"><i></i></button>`;
+    const what = on ? [acc ? t`세게` : ghost ? t`여리게` : t`보통`, open ? t`길게` : '', m.chance ? t`가끔만` : ''].filter(Boolean).join(', ') : t`꺼짐`;
+    return `<button type="button" data-i="${i}" tabindex="${i ? -1 : 0}" class="cell${on ? ' on' : ''}${acc ? ' acc' : ''}${open ? ' open' : ''}${m.chance ? ' half' : ''}" aria-label="${t`${T(TRACK_KO[k])} ${i + 1}번째 칸: ${what}`}"><i${ghost ? ' style="width:min(10px,60%);opacity:.6"' : ''}></i></button>`;
   }
   private noteCells(bars: string[][], k: TrackName, p: Program): string {
     const bar = this.pick(bars), at = this.view % bars.length;
@@ -233,7 +234,7 @@ export class LightGrid {
       const m = splitMark(tie ? cur : tok);
       const h = cur ? pitchHeight(p, k, cur) : 0;
       const dn = /^(\d{1,2})/.exec(m.core);
-      const name = cur ? isSample(k) ? (m.core.toLowerCase() === 'x' ? '1' : m.core) : (m.core.toLowerCase() === 'x' ? degName(p, 0) : dn ? degName(p, Number(dn[1]) - 1) : m.core) : '';
+      const name = cur ? isSample(k) ? (m.core.toLowerCase() === 'x' ? '1' : m.core === ',' ? '·' : m.core) : (m.core.toLowerCase() === 'x' ? degName(p, 0) : dn ? degName(p, Number(dn[1]) - 1) : m.core) : '';
       // the glide mark sits where the note ends, pointing at the note it runs into
       const slide = end && m.slide && i >= from && !!nextNote(bars, at, i);
       const cls = rest ? 'cell note' : `cell note on${tie ? ' tie' : ''}${end ? ' end' : ''}${slide ? ' slide' : ''}${m.accent ? ' acc' : ''}${m.chance ? ' half' : ''}`;
@@ -289,7 +290,7 @@ export class LightGrid {
     }
     if (tok !== '.' && !this.host.playing()) {
       if (k === 'pad') { const c = parseChord(readPad(l.body).chords[0] ?? ''); if (c) this.host.hearChord(c.deg, c.seventh); }
-      else this.host.hearDrum(k, tok[0] === 'X' || tok[0] === 'O' || tok.includes('!'), tok[0].toLowerCase() === 'o');
+      else this.host.hearDrum(k, tok[0] === 'X' || tok[0] === 'O' || tok.includes('!'), tok[0].toLowerCase() === 'o', tok[0] === ',');
     }
   }
   private brushTok(k: TrackName): string {
@@ -514,8 +515,12 @@ export class LightGrid {
     const opts = (name: string, list: [number | string, string][], cur: number) => `<div class="seg2" data-set="${name}">${list.map(([v, lab]) => `<button type="button" data-v="${v}" aria-pressed="${Number(v) === cur}">${lab}</button>`).join('')}</div>`;
     const every: [number, string][] = [[0, t`안 함`], [2, t`2마디마다`], [4, t`4마디마다`], [8, t`8마디마다`]];
     const amount: [number, string][] = [[0, t`안 함`], [0.15, t`조금`], [0.35, t`보통`], [0.6, t`많이`]];
+    const waves = WAVES[k], wob = P.wobble.join(' '), now = wob.replace(/^0( 0)*$/, '');
+    const pickWave = waves ? `<div class="mrow"><span>${t`소리 종류`}</span><select data-wave aria-label="${t`소리 종류`}">${waves.map((w) => `<option value="${w}"${w === P.wave ? ' selected' : ''}>${WAVE_INFO[k]![w].name()}: ${WAVE_INFO[k]![w].like()}</option>`).join('')}</select></div>` : '';
+    const pickWob = k === 'bass' ? `<div class="mrow"><span title="${t`박자에 딱 맞춰 소리가 와우와우 열리고 닫혀요`}">${t`와우와우 (워블)`}</span><select data-wobble aria-label="${t`와우와우 (워블)`}"><option value="">${t`안 함`}</option>${WOBBLES.map(([v, l]) => `<option value="${v}"${v === now ? ' selected' : ''}>${l()} · ${v}</option>`).join('')}${now && !WOBBLES.some(([v]) => v === now) ? `<option value="${now}" selected>${t`직접 쓴 값`} · ${now}</option>` : ''}</select></div>` : '';
     const html = `<header><b>${T(TRACK_KO[k])}</b></header>
-      ${steps ? `<div class="mrow"><span>${t`한 마디를 나누는 칸`}</span><div class="seg2" data-cells>${[8, 16, 32].map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === n}"${regrid(bars, v, notes) ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>
+      ${pickWave}${pickWob}
+      ${steps ? `<div class="mrow"><span>${t`한 마디를 나누는 칸`}</span><div class="seg2" data-cells>${[...new Set([8, 16, 24, 32, 48, n])].sort((a, b) => a - b).map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === n}"${regrid(bars, v, notes) ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>
       <div class="mrow"><span>${t`길이: 지금 ${bars.length}마디`}</span><div class="seg2"><button type="button" data-half${bars.length > 1 ? '' : ' disabled'}>${t`절반으로`}</button><button type="button" data-double${bars.length < 16 ? '' : ' disabled'}>${t`두 배로 (복사)`}</button></div></div>` : ''}
       ${steps && isSample(k) ? `<div class="mrow"><span>${t`이 소리를 치는 방법`}</span><div class="seg2" data-pitch><button type="button" data-v="0" aria-pressed="${!notes}">${t`그대로 치기`}</button><button type="button" data-v="1" aria-pressed="${notes}">${t`음 높이 바꾸며 치기`}</button></div></div>` : ''}
       ${steps && drum ? `<div class="mrow"><span>${t`이 마디에 고르게 뿌리기`}</span><div class="seg2" data-even>${[2, 3, 4, 5, 6, 7, 9, 11].map((v) => `<button type="button" data-v="${v}"${v > n ? ' disabled' : ''}>${v}</button>`).join('')}</div></div>` : ''}
@@ -528,6 +533,17 @@ export class LightGrid {
       <div class="prow2">${steps ? `<button type="button" data-clear>${t`모두 끄기`}</button>` : ''}${k === 'pluck' && steps ? `<button type="button" data-toarp>${t`자동 아르페지오로`}</button>` : ''}<button type="button" data-remove>${t`악기 빼기`}</button></div>`;
     const box = openPop(this.app, anchor, t`${T(TRACK_KO[k])} 설정`, html);
     box.style.setProperty('--lamp', LAMP[k]);
+    box.addEventListener('change', (e) => {
+      const el = e.target as HTMLSelectElement, name = el.dataset.wave !== undefined ? 'wave' : el.dataset.wobble !== undefined ? 'wobble' : null;
+      if (!name) return;
+      this.host.edit(setSetting(this.host.text(), `${k}.${name}`, name === 'wave' && el.value === waves![0] || !el.value ? null : el.value));
+      if (name === 'wave' && !this.host.playing()) {
+        // let the new sound be heard: the first note of the line, a plain hit, or the first chord
+        if (drum) this.host.hearDrum(k, false, false);
+        else if (k === 'pad') { const c = readPad(readLine(this.host.text(), k)!.body).chords.map(parseChord).find(Boolean); if (c) this.host.hearChord(c.deg, c.seventh); }
+        else this.host.hearNote(k, noteChoices(this.host.prog(), k, this.view)[1][0].midi);
+      }
+    });
     box.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('button');
       if (!b) return;

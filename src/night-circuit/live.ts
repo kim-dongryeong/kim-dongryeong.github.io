@@ -37,7 +37,7 @@ export interface Scene { name: string; a: string; b: string }
 
 type Target = 'drums' | 'bass' | 'pluck';
 interface Hit { tr: TrackName; pos: number; end?: number; vel: number; pitch?: Pitch; open: boolean; key: string }
-interface Cell { vel: number; pitch?: Pitch; len: number; open: boolean; prob: number; slide?: boolean }
+interface Cell { vel: number; pitch?: Pitch; len: number; open: boolean; prob: number; slide?: boolean; ghost?: boolean }
 
 const DRUM_PADS: { tr: TrackName; key: string; label: string; open?: boolean }[] = [
   { tr: 'kick', key: 'a', label: $t`킥` },
@@ -67,7 +67,7 @@ function pitchTok(p: Pitch | undefined): string {
 }
 function cellTok(c: Cell, melodic: boolean): string {
   const acc = c.vel > 0.9;
-  let t = melodic || c.pitch ? pitchTok(c.pitch) + (c.slide ? '>' : '') + (acc ? '!' : '') : c.open ? (acc ? 'O' : 'o') : acc ? 'X' : 'x';
+  let t = melodic || c.pitch ? pitchTok(c.pitch) + (c.slide ? '>' : '') + (acc ? '!' : '') : c.ghost ? ',' : c.open ? (acc ? 'O' : 'o') : acc ? 'X' : 'x';
   if (c.prob < 1) t += '?';
   return t;
 }
@@ -110,7 +110,7 @@ function cellsOf(tp: TrackProg | undefined, bars: number): (Cell | null)[] | nul
     for (const ev of b.events) {
       const k = Math.round((ev.i * 16) / b.n);
       if (k > 15) continue;
-      cells[j * 16 + k] = { vel: ev.vel, pitch: ev.pitch, len: Math.max(1, Math.round((ev.len * 16) / b.n)), open: ev.open, prob: ev.prob, slide: ev.slide };
+      cells[j * 16 + k] = { vel: ev.vel, pitch: ev.pitch, len: Math.max(1, Math.round((ev.len * 16) / b.n)), open: ev.open, prob: ev.prob, slide: ev.slide, ghost: ev.ghost };
     }
   }
   return cells;
@@ -347,7 +347,7 @@ export class Live {
         if (k < 0) k = 0;
         const len = melodic && h.end !== undefined ? Math.max(1, Math.min(16 - (k % 16), Math.round(h.end) - Math.round(h.pos))) : 1;
         const prev = fresh[k];
-        if (!prev || prev.vel < h.vel) fresh[k] = { vel: h.vel, pitch: h.pitch, len, open: h.open, prob: 1 };
+        if (!prev || prev.vel < h.vel) fresh[k] = { vel: h.vel, pitch: h.pitch, len, open: h.open, prob: 1, ghost: !melodic && !h.open && h.vel < 0.4 };
       }
       const old = r.mode === 'add' ? existing?.tracks[tr] : undefined;
       const oldBars = old && old.type === 'steps' ? old.bars.length : 0;

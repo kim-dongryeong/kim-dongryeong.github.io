@@ -23,7 +23,7 @@ export type Look = typeof LOOK;
 /** the theme's heading font at a given size, for canvas text */
 export const lookFont = (px: number) => LOOK.font.replace('1px', `${px}px`);
 
-interface Dot { i: number; len: number; acc: boolean; half: boolean; h: number; /** glides into the next note */ slide?: boolean }
+interface Dot { i: number; len: number; acc: boolean; half: boolean; h: number; /** a very quiet hit */ ghost?: boolean; /** glides into the next note */ slide?: boolean }
 interface Lane { tr: TrackName; n: number; dots: Dot[]; melodic: boolean }
 
 const hex = (c: string, a: number) => `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})`;
@@ -63,13 +63,13 @@ export class Ring {
       if (!tp) continue;
       if (tp.type === 'steps') {
         const b = tp.bars[bar % tp.bars.length], melodic = tr === 'bass' || tr === 'pluck' || b.events.some((e) => e.pitch);
-        out.push({ tr, n: b.n, melodic, dots: b.events.map((e) => ({ i: e.i, len: e.len, acc: e.vel > 0.9, half: e.prob < 1, slide: e.slide, h: melodic && e.pitch ? pitchHeight(p, tr, e.pitch.midi !== undefined ? midiTok(e.pitch.midi) : `${(e.pitch.deg ?? 0) + 1}${(e.pitch.oct ?? 0) > 0 ? '+' : (e.pitch.oct ?? 0) < 0 ? '-' : ''}`) : 0.5 })) });
+        out.push({ tr, n: b.n, melodic, dots: b.events.map((e) => ({ i: e.i, len: e.len, acc: e.vel > 0.9, half: e.prob < 1, slide: e.slide, ghost: e.ghost, h: melodic && e.pitch ? pitchHeight(p, tr, e.pitch.midi !== undefined ? midiTok(e.pitch.midi) : `${(e.pitch.deg ?? 0) + 1}${(e.pitch.oct ?? 0) > 0 ? '+' : (e.pitch.oct ?? 0) < 0 ? '-' : ''}`) : 0.5 })) });
       } else if (tp.type === 'arp') {
         const n = Math.min(32, tp.rate);
         out.push({ tr, n, melodic: true, dots: Array.from({ length: n }, (_, i) => ({ i, len: 1, acc: false, half: false, h: tp.mode === 'up' ? (i % 6) / 6 : tp.mode === 'down' ? 1 - (i % 6) / 6 : Math.abs(((i % 8) / 4) - 1) })) });
       } else if (tp.type === 'chords' && tp.hits) {
         const b = tp.hits[bar % tp.hits.length];
-        out.push({ tr, n: b.n, melodic: false, dots: b.events.map((e) => ({ i: e.i, len: 1, acc: e.vel > 0.9, half: e.prob < 1, h: 0.5 })) });
+        out.push({ tr, n: b.n, melodic: false, dots: b.events.map((e) => ({ i: e.i, len: 1, acc: e.vel > 0.9, half: e.prob < 1, ghost: e.ghost, h: 0.5 })) });
       }
     }
     return out;
@@ -150,15 +150,15 @@ export class Ring {
         const rr = r + (l.melodic ? (d.h - 0.5) * geo.w * 0.62 : 0);
         const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
         const key = `${l.tr}:${Math.floor(d.i + 0.001)}`, f = this.flashes.get(key) ?? 0;
-        const base = (l.melodic ? 5.2 : l.tr === 'kick' ? 8.6 : 7) * (d.acc ? 1.25 : 1) * u;
+        const base = (l.melodic ? 5.2 : l.tr === 'kick' ? 8.6 : 7) * (d.acc ? 1.25 : d.ghost ? 0.56 : 1) * u, soft = d.ghost ? 0.62 : 1;
         const size = base * (1 + f * 0.5);
         g.globalAlpha = (d.half ? 0.55 : 1) * dim;
         g.globalCompositeOperation = 'lighter';
         const s = size * (5 + f * 7);
-        g.globalAlpha *= 0.55 + f * 0.45;
+        g.globalAlpha *= (0.55 + f * 0.45) * soft;
         g.drawImage(glow(LAMP[l.tr]), x - s / 2, y - s / 2, s, s);
         g.globalCompositeOperation = 'source-over';
-        g.globalAlpha = (d.half ? 0.6 : 1) * dim;
+        g.globalAlpha = (d.half ? 0.6 : 1) * dim * soft;
         if (l.melodic && d.len > 1) {
           g.strokeStyle = LAMP[l.tr]; g.lineWidth = size * 1.25;
           g.beginPath(); g.arc(cx, cy, rr, a, a + ((d.len - 0.7) / l.n) * TAU); g.stroke();

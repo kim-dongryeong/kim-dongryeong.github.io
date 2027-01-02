@@ -11,7 +11,7 @@ export const DRUM_TRACKS = DRUMS;
 export const isDrum = (tr: TrackName) => DRUM_TRACKS.includes(tr);
 export const isSample = (tr: TrackName) => SAMPLES.includes(tr);
 /** is this line drawn and edited as notes? A sound file can be struck like a drum or played as a melody, so its line decides. */
-export const asNotes = (tr: TrackName, body: string) => !isDrum(tr) || (isSample(tr) && toBars(body).flat().some((tok) => { const { core } = splitMark(tok); return core.toLowerCase() !== 'x' && !!parsePitch(core); }));
+export const asNotes = (tr: TrackName, body: string) => !isDrum(tr) || (isSample(tr) && toBars(body).flat().some((tok) => { const { core } = splitMark(tok); return core.toLowerCase() !== 'x' && core !== ',' && !!parsePitch(core); }));
 /** a sample line between plain hits (x) and notes: x and 1 are the same sound, so nothing audible changes until a note is moved */
 export function sampleNotes(bars: string[][], on: boolean): string[][] {
   // an empty line has nothing that says it is for notes, so it gets its first one
@@ -20,7 +20,7 @@ export function sampleNotes(bars: string[][], on: boolean): string[][] {
     if (tok === '.' || tok === '~' || tok === '_') return tok;
     const m = splitMark(tok), loud = m.accent || m.core === 'X' || m.core === 'O';
     if (on) return /^[xo]$/i.test(m.core) ? joinMark({ core: '1', accent: loud, chance: m.chance }) : tok;
-    return (loud ? 'X' : 'x') + (m.chance ? '?' : '');
+    return (m.core === ',' ? ',' : loud ? 'X' : 'x') + (m.chance ? '?' : '');
   }));
 }
 
@@ -104,7 +104,8 @@ export function splitMark(tok: string): Mark {
   while (core.length > 1 && /[?!>]$/.test(core)) { if (core.endsWith('?')) chance = true; else if (core.endsWith('!')) accent = true; else slide = true; core = core.slice(0, -1); }
   return { core, accent, chance, slide };
 }
-export const joinMark = (m: Mark) => m.core + (m.slide ? '>' : '') + (m.accent ? '!' : '') + (m.chance ? '?' : '');
+/** a quiet hit (,) that is made loud becomes an ordinary loud one */
+export const joinMark = (m: Mark) => (m.core === ',' && m.accent ? 'x' : m.core) + (m.slide ? '>' : '') + (m.accent ? '!' : '') + (m.chance ? '?' : '');
 
 /** how many cells a note fills, counting the ties that follow it inside the same bar */
 export function noteLen(bar: string[], i: number): number {
@@ -161,7 +162,19 @@ export function regrid(bars: string[][], n: number, melodic: boolean): string[][
       const k = b.length / n;
       if (b.some((tok, i) => i % k !== 0 && tok !== '.' && tok !== '~' && tok !== '_')) return null;
       out.push(b.filter((_, i) => i % k === 0));
-    } else return null;
+    } else {
+      // 16 ↔ 24 and the like: possible when every sound starts (and every held one ends) on a line both grids share
+      const to = (i: number) => (i * n) / b.length, fine = (i: number) => Number.isInteger(to(i)), bar: string[] = new Array(n).fill('.');
+      for (let i = 0; i < b.length; i++) {
+        if (b[i] === '.') continue;
+        const len = b[i] === '~' || b[i] === '_' || melodic || b[i + 1] === '~' || b[i + 1] === '_' ? noteLen(b, i) : 1;
+        if (!fine(i) || (len > 1 || melodic) && !fine(i + len)) return null;
+        bar[to(i)] = b[i];
+        if (len > 1 || melodic) for (let k = to(i) + 1; k < to(i + len); k++) bar[k] = '~';
+        i += len - 1;
+      }
+      out.push(bar);
+    }
   }
   return out;
 }
@@ -271,6 +284,41 @@ export function pitchHeight(p: Program, tr: TrackName, tok: string): number {
   else if (n) midi = 12 * (Number(n[3]) + 1) + LETTER_PC[LETTERS.indexOf(n[1].toUpperCase())] + (n[2] === '#' ? 1 : n[2] === 'b' ? -1 : 0);
   return Math.max(0, Math.min(1, (midi - base + 12) / 36));
 }
+
+// ------------------------------------------------------------------ sound kinds
+/** every wave of every track: a short name and what it sounds like */
+export const WAVE_INFO: Partial<Record<TrackName, Record<string, { name: () => string; like: () => string }>>> = {
+  kick: {
+    round: { name: () => t`둥근 킥`, like: () => t`묵직하고 둥근 기본 소리` }, 808: { name: () => t`긴 붐`, like: () => t`붐— 하고 길게 남는 힙합 킥` },
+    punch: { name: () => t`짧은 펀치`, like: () => t`딱 끊기는 킥. 싸이트랜스와 드럼앤베이스` }, dusty: { name: () => t`먼지 낀 킥`, like: () => t`낡은 레코드처럼 먹먹한 킥` },
+  },
+  snare: {
+    classic: { name: () => t`기본 스네어`, like: () => t`짝 하는 기본 소리` }, crack: { name: () => t`쨍한 스네어`, like: () => t`밝고 짧게 탁! 드럼앤베이스와 정글` },
+    fat: { name: () => t`큰 스네어`, like: () => t`여러 겹으로 크게 쾅. 덥스텝` }, 808: { name: () => t`가벼운 스네어`, like: () => t`작고 또랑또랑한 소리. 트랩` }, dusty: { name: () => t`먼지 낀 스네어`, like: () => t`낡은 레코드처럼 둔한 소리. 붐뱁` },
+  },
+  hat: {
+    metal: { name: () => t`쇳소리 햇`, like: () => t`찰랑거리는 기본 소리` }, tight: { name: () => t`짧은 햇`, like: () => t`틱 하고 아주 짧게. 빠른 트랩 롤` }, dusty: { name: () => t`먼지 낀 햇`, like: () => t`높은 소리가 깎여 부드러운 소리` },
+  },
+  perc: {
+    rim: { name: () => t`림`, like: () => t`북 테두리를 딱` }, tom: { name: () => t`톰`, like: () => t`둥둥 울리는 작은북` }, cowbell: { name: () => t`카우벨`, like: () => t`땡땡거리는 종` }, metal: { name: () => t`쇠파이프`, like: () => t`쇠파이프를 때리는 소리` },
+    shaker: { name: () => t`셰이커`, like: () => t`모래알이 찰찰` }, conga: { name: () => t`콩가`, like: () => t`손바닥으로 치는 통통한 북` }, clave: { name: () => t`클라베`, like: () => t`나무 막대 두 개를 똑` },
+  },
+  bass: {
+    round: { name: () => t`둥근 베이스`, like: () => t`깊고 부드러운 기본 소리` }, acid: { name: () => t`애시드`, like: () => t`꿈틀거리며 삐용거림` }, square: { name: () => t`네모파`, like: () => t`속이 빈 나무 같음` }, reese: { name: () => t`리스`, like: () => t`여러 겹이 어긋나 으르렁` },
+    808: { name: () => t`808 베이스`, like: () => t`바닥을 길게 울리는 저음. 다음 음이 나올 때까지 남아요` }, growl: { name: () => t`그라울`, like: () => t`입을 벌렸다 닫으며 으르렁. 덥스텝` }, saw: { name: () => t`짧은 톱니파`, like: () => t`다다다 달리는 싸이트랜스 베이스` },
+    organ: { name: () => t`오르간 베이스`, like: () => t`속이 빈 파이프 소리. 하우스와 개러지` }, log: { name: () => t`로그 드럼`, like: () => t`통나무를 두드리듯 퉁. 아마피아노` },
+  },
+  pad: {
+    saw: { name: () => t`톱니파`, like: () => t`따뜻하고 두꺼운 신스` }, fm: { name: () => t`유리 건반`, like: () => t`유리처럼 맑은 전자 피아노` }, organ: { name: () => t`오르간`, like: () => t`파이프처럼 고르게 이어짐` },
+    strings: { name: () => t`현악`, like: () => t`천천히 차오르는 넓은 현악기` }, choir: { name: () => t`합창`, like: () => t`아— 하고 부르는 목소리` }, super: { name: () => t`슈퍼 톱니파`, like: () => t`양옆을 가득 채우는 트랜스 화음` },
+  },
+  pluck: {
+    string: { name: () => t`현`, like: () => t`기타처럼 튕김` }, bell: { name: () => t`종`, like: () => t`맑게 울리는 금속` }, saw: { name: () => t`톱니파`, like: () => t`밝게 뻗는 신스` }, keys: { name: () => t`전자 피아노`, like: () => t`둥글고 따뜻한 건반` },
+    piano: { name: () => t`피아노`, like: () => t`망치로 친 현이 밝았다가 어두워짐` }, flute: { name: () => t`피리`, like: () => t`숨소리가 섞인 길고 둥근 소리` }, stab: { name: () => t`화음 스탭`, like: () => t`한 음만 써도 화음이 짧게 쾅` }, cowbell: { name: () => t`카우벨`, like: () => t`가락을 치는 땡땡 소리. 퐁크` },
+  },
+};
+/** ready-made wobbles: value of bass.wobble and what it does */
+export const WOBBLES: [string, () => string][] = [['2', () => t`느리게`], ['4', () => t`박자마다`], ['8', () => t`빠르게`], ['6', () => t`셋잇단`], ['4 4 8 12', () => t`점점 빠르게`], ['2 8 4 16', () => t`섞어서`]];
 
 // ------------------------------------------------------------------ scales
 export const SCALE_INFO: { id: string; name: () => string; mood: () => string }[] = [

@@ -6,10 +6,15 @@
 import { parse, parsePitch, pitchToMidi, chordMidis, trackBase, TRACK_KO, type Program, type TrackName, type Params } from './lang';
 import { readLine, writeLine, setSetting, toBars, fromBars, splitMark, joinMark, noteLen, fixTies, regrid, readPad, writePad, chordInfo, degName, setSlides, isUneasy, halfAbove, DRUM_TRACKS, type PadLine, type Role } from './model';
 import { generate, rollToBody, midiToToken, type Note } from './melody';
+import { PRESETS, songAt, type Preset } from './presets';
 import { t, tr as say } from './i18n';
 
 export type Group = 'rhythm' | 'bass' | 'harmony' | 'melody' | 'sound' | 'song';
-export type Style = 'house' | 'techno' | 'lofi' | 'ambient' | 'synth' | 'break' | 'free';
+export type Style = 'house' | 'techno' | 'lofi' | 'ambient' | 'synth' | 'break' | 'psy' | 'trance' | 'hiphop' | 'trap' | 'dubstep' | 'dnb' | 'garage' | 'free';
+/** kicks that step around the beat: an even kick would turn these into something else */
+const BROKEN: Style[] = ['hiphop', 'trap', 'dubstep', 'dnb', 'garage'];
+/** one bass note and one chord held for a long time is the point here, not something to repair */
+const STILL: Style[] = ['techno', 'ambient', 'psy', 'dubstep', 'dnb', 'trap'];
 export interface Idea { id: string; group: Group; score: number; title: string; why: string; code: string; tracks: TrackName[]; special?: 'arrange' }
 type Offer = { score: number; title: string; why: string; code: string; tracks: TrackName[]; special?: 'arrange' } | null;
 interface Rule { id: string; group: Group; run(s: Song): Offer }
@@ -26,15 +31,32 @@ const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; 
 interface Hit { i: number; pos: number; len: number; cells: number; tok: string; midi: number }
 interface ChordAt { deg: number; seventh: boolean }
 
+/** the styles of the songs in the list; the first twelve songs are read from their sound alone, like anything written by hand */
+const STYLE_OF: Record<string, Style> = { deep: 'free', dawn: 'free', lofi: 'free', techno: 'free', dub: 'free', acid: 'free', minimal: 'free', melodic: 'free', hardtechno: 'free', industrial: 'free', garage: 'garage', futuregarage: 'garage', amapiano: 'garage', uplifting: 'trance', boombap: 'hiphop', gfunk: 'hiphop', triphop: 'hiphop' };
+const styleOf = (p: Preset): Style => STYLE_OF[p.id] ?? ({ house: 'house', techno: 'techno', psy: 'psy', hiphop: 'trap', dubstep: 'dubstep', dnb: 'dnb', ambient: 'ambient', more: 'free' } as const)[p.family];
+/** the listed song this one grew from: its first line is still that song's, or it was rolled from that genre. A very different tempo means it has become something else. */
+function rootOf(src: string, tempo: number): Preset | null {
+  const line = src.split('\n', 1)[0].trim(); if (!line.startsWith('//')) return null;
+  const p = songAt(line) ?? PRESETS.find((x) => line.endsWith(` · ${x.name}`) || line.endsWith(` · ${x.en}`));
+  return p && Math.abs(tempo / p.tempo - 1) <= 0.2 ? p : null;
+}
+
+const OWN = new Map<string, Song>();
 export class Song {
   src: string; p: Program; ok: boolean; style: Style; tempo: number;
+  /** instruments the genre's own song does without: never the first thing to add */
+  spare: (tr: TrackName) => boolean = () => false;
+  /** the genre's own song, when this one is known to come from it: what it does on purpose is not a fault */
+  own: Song | null = null;
   private cache = new Map<string, string[][] | null>();
-  constructor(src: string) {
+  constructor(src: string, alone = false) {
     this.src = src;
     const r = parse(src);
     this.p = r.partial; this.ok = !!r.program;
     this.tempo = this.p.tempo ?? 120;
-    this.style = this.guess();
+    const root = rootOf(src, this.tempo), known = root && styleOf(root);
+    this.style = known && known !== 'free' ? known : this.guess();
+    if (root && known !== 'free') { const own = parse(root.code).partial.tracks; this.spare = (tr) => !own[tr]; if (!alone) { if (!OWN.has(root.id)) OWN.set(root.id, new Song(root.code, true)); this.own = OWN.get(root.id)!; } }
   }
   /** written bars of a step track; null when it is missing or plays by itself (an arpeggio) */
   bars(tr: TrackName): string[][] | null {
@@ -78,8 +100,33 @@ export class Song {
   get drums() { return (['kick', 'snare', 'clap'] as TrackName[]).some((x) => this.has(x)); }
   get minorish() { return mod(this.p.scale[2 % this.p.scale.length] - this.p.scale[0], 12) === 3 || this.p.scale[1] === 3; }
   get four() { const k = this.all('kick')[0]; return !!k && this.fixed('kick') && [0, 4, 8, 12].every((x) => k.some((h) => h.pos === x)); }
+  /** the clap or snare answers once, in the middle of the bar: everything feels half as fast */
+  get half() {
+    const b = (['snare', 'clap', 's2'] as TrackName[]).filter((x) => this.has(x) && this.fixed(x)).flatMap((x) => this.all(x)).flat().filter((h) => !/[,?]/.test(h.tok));
+    return b.some((h) => h.pos === 8) && !b.some((h) => h.pos === 4 || h.pos === 12);
+  }
+  /** a snare or clap on the second and the fourth beat */
+  get backbeat() { return (['snare', 'clap', 's2'] as TrackName[]).some((x) => this.has(x) && this.fixed(x) && this.all(x).some((b) => [4, 12].every((at) => b.some((h) => h.pos === at)))); }
+  /** a bass that fills nearly every 16th (or every 12th) around the kick */
+  get running() { const a = this.all('bass'); return a.length > 0 && this.has('bass') && this.fixed('bass') && a.reduce((n, b) => n + b.filter((h) => h.len <= 1.5).length / (this.bars('bass')![a.indexOf(b)].length % 3 ? 1 : 0.75), 0) / a.length >= 10; }
   private guess(): Style {
-    const bpm = this.tempo, phr = this.p.scaleName.endsWith('phrygian');
+    const bpm = this.tempo, phr = this.p.scaleName.endsWith('phrygian'), pad0 = this.p.tracks.pad, slow = pad0?.type === 'chords' && pad0.every >= 4, held = this.has('pad') && slow && this.par('pad').reverb >= 0.7;
+    const bw = this.has('bass') ? this.par('bass').wave : '', wob = bw === 'growl' || (this.has('bass') && this.par('bass').wobble.some((x) => x > 0));
+    // a line of steady notes without drums, under a chord that hardly moves: a sequencer piece, not a dance tune waiting for its kick
+    if (!this.drums && bpm < 132 && slow && ((this.has('bass') && count(this, 'bass') >= 8) || (this.has('pluck') && this.bars('pluck') && count(this, 'pluck') >= 8)) && !this.has('hat')) return 'ambient';
+    if (this.drums && bpm <= 110 && this.has('air') && !this.four && (held || (this.running && this.has('pad') && this.par('pad').reverb >= 0.8))) return 'ambient';
+    if (bw === 'log' && !this.four) return 'garage';
+    if (this.drums && !this.four && bpm >= 155 && bpm <= 190) return bw === '808' && !this.backbeat ? 'trap' : 'dnb';
+    if (this.drums && !this.four && (bw === '808' || this.half)) {
+      if (wob || (bw === 'reese' && this.half)) return 'dubstep';
+      if (bw === '808' && this.half) return 'trap';
+      if (bw === '808') return bpm <= 110 || bpm >= 125 ? (bpm <= 84 || bpm >= 125 ? 'trap' : 'hiphop') : 'free';
+      // half-time without a tell-tale bass: busy hats mean trap, open space means dubstep
+      if (bpm >= 125) return count(this, 'hat') >= 7.5 && !wob ? 'trap' : 'dubstep';
+    }
+    if (this.four && this.running && bpm >= 138 && this.par('kick').drive < 0.3 && this.par('kick').rumble === 0 && bw !== 'reese' && bw !== 'acid') return 'psy';
+    if (this.four && bpm >= 130 && bpm <= 145 && this.par('kick').drive < 0.3 && this.par('kick').rumble === 0 && new Set(this.chordBars().map((c) => c?.deg)).size >= 3 && ((this.p.tracks.pluck?.type === 'arp' && this.p.tracks.pluck.rate >= 12) || (!!this.bars('pluck') && count(this, 'pluck') >= 8))) return 'trance';
+    if (this.four && bw === 'saw' && this.par('kick').rumble === 0 && bpm >= 134) return new Set(this.chordBars().map((c) => c?.deg)).size >= 4 ? 'trance' : 'psy';
     if (!this.drums) return bpm < 96 && (this.has('pad') || this.has('air')) ? 'ambient' : bpm < 96 ? 'lofi' : bpm < 112 ? 'synth' : bpm <= 126 ? 'house' : 'techno';
     const k = this.par('kick'), w = this.par('bass').wave, hard = k.rumble > 0 || k.drive > 0.1 || ((w === 'acid' || w === 'reese') && this.has('bass')) || (this.has('perc') && this.par('perc').poly > 0);
     if (hard && bpm >= 118) return 'techno';
@@ -87,6 +134,9 @@ export class Song {
     if (this.four && bpm >= 112 && this.p.tracks.pad?.type === 'chords' && this.p.tracks.pad.hits && this.has('pad') && this.par('pad').delay >= 0.6) return 'techno';
     if (this.four) return bpm >= 127 || (phr && bpm >= 112) ? 'techno' : bpm >= 112 ? 'house' : bpm >= 92 ? 'synth' : 'free';
     if (!this.has('kick')) return bpm < 96 ? 'lofi' : bpm < 112 ? 'synth' : bpm <= 126 ? 'house' : 'techno';
+    // chopped chords or none at all, and no crackle: hip-hop rather than lo-fi
+    const chopped = !this.has('pad') || (pad0?.type === 'chords' && !!pad0.hits), beat = this.has('snare') || this.has('clap');
+    if (beat && bpm >= 78 && (bpm <= 95 ? chopped && this.p.vinyl === 0 && this.has('bass') : bpm <= 104 && this.all('kick').some((b) => b.some((h) => h.pos % 4 !== 0)))) return 'hiphop';
     return bpm <= 95 ? 'lofi' : bpm >= 120 && (this.has('snare') || this.has('clap')) ? 'break' : 'free';
   }
 }
@@ -116,7 +166,7 @@ const tracksHeard = (p: Program) => { const pad = p.tracks.pad; return pad?.type
 const sig = (p: Program) => JSON.stringify([p.tempo, p.swing, p.root, p.scale, p.vinyl, p.params, tracksHeard(p)], (k, v) => (k === 'line' || k === 'id' || k === 'ids' ? undefined : v));
 
 /** name of the most common feel, used inside sentences */
-export const styleName = (s: Style) => ({ house: t`하우스`, techno: t`테크노`, lofi: t`로파이`, ambient: t`앰비언트`, synth: t`신스웨이브`, break: t`브레이크비트`, free: '' })[s];
+export const styleName = (s: Style) => ({ house: t`하우스`, techno: t`테크노`, lofi: t`로파이`, ambient: t`앰비언트`, synth: t`신스웨이브`, break: t`브레이크비트`, psy: t`싸이트랜스`, trance: t`트랜스`, hiphop: t`힙합`, trap: t`트랩`, dubstep: t`덥스텝`, dnb: t`드럼앤드베이스`, garage: t`개러지`, free: '' })[s];
 
 // ------------------------------------------------------------------ writing
 const put = (s: Song, tr: TrackName, bars: string[][]) => writeLine(s.src, tr, fromBars(shortest(fixTies(bars), same)));
@@ -155,10 +205,14 @@ export function rechord(src: string, next: PadLine): string {
   if (oldPad?.type !== 'chords' || newPad?.type !== 'chords') return out;
   const oldLen = oldPad.chords.length * oldPad.every, newLen = newPad.chords.length * newPad.every;
   let res = out;
+  // a lead that plays the bass line in another octave is part of the bass: it has to go where the bass goes
+  const doubles = (b: number) => { const x = s.all('bass'), y = s.all('pluck'); if (!x.length || !y.length) return false; const u = x[b % x.length], v = y[b % y.length]; return u.length > 0 && u.length === v.length && u.every((h, i) => h.pos === v[i].pos && mod(h.midi - v[i].midi, 12) === 0); };
   for (const tr of ['bass', 'pluck'] as const) {
     const bars = s.bars(tr);
     if (!bars || !s.fixed(tr)) continue;
-    const loops = Math.max(1, Math.ceil(bars.length / oldLen)), total = newLen * loops;
+    // over a single chord every bar of a riff keeps its place: only its pitch goes along with the new chords
+    const inPlace = oldPad.chords.every((c) => !c.rest && c.deg === oldPad.chords[0].deg) && (bars.length % newLen === 0 || newLen % bars.length === 0);
+    const loops = Math.max(1, Math.ceil(bars.length / (inPlace ? newLen : oldLen))), total = newLen * loops;
     if (total > 16) continue;
     const made: string[][] = [];
     for (let b = 0; b < total; b++) {
@@ -166,14 +220,14 @@ export function rechord(src: string, next: PadLine): string {
       const from = Math.floor(b / newLen) * oldLen + was * oldPad.every + Math.min(o, oldPad.every - 1);
       // a bar that already sounded over this chord stays where it is, so a long melody keeps its variety
       const here = b % (oldLen * loops), stays = Math.floor((here % oldLen) / oldPad.every) === was || (oldPad.chords[Math.floor((here % oldLen) / oldPad.every)].deg === oldPad.chords[was].deg);
-      const bar = bars[(stays && newLen === oldLen ? here : from) % bars.length], a = oldPad.chords[was], c = newPad.chords[k];
+      const src0 = inPlace ? b : stays && newLen === oldLen ? here : from, bar = bars[src0 % bars.length], a = oldPad.chords[was], c = newPad.chords[k];
       if (a.rest || c.rest || (a.deg === c.deg && a.seventh === c.seventh)) { made.push([...bar]); continue; }
       const hits = s.hits(tr, bar), pcs = pcsOf(q, c), copy = [...bar];
-      const follows = tr === 'bass' && hits.length > 0 && mod(hits[0].midi, 12) === rootPc(p, a);
+      const follows = (tr === 'bass' || doubles(src0)) && hits.length > 0 && mod(hits[0].midi, 12) === rootPc(p, a);
       if (follows) {
         const n = p.scale.length, step = mod(c.deg - a.deg + Math.floor(n / 2), n) - Math.floor(n / 2), all = ladder(p, tr, 0, 110);
         const moved = hits.map((h) => { const at = all.indexOf(h.midi); return at < 0 ? h.midi : all[at + step]; });
-        const lift = Math.min(...moved) < 26 ? 12 : 0;
+        const lift = tr === 'bass' && Math.min(...moved) < 26 ? 12 : 0;
         hits.forEach((h, j) => { copy[h.i] = repitch(p, tr, h.tok, moved[j] + lift); });
       } else for (const h of hits) if ((h.pos % 4 === 0 || h.len >= 2) && rubs(pcs, h.midi, tr === 'bass')) copy[h.i] = repitch(p, tr, h.tok, nearest(h.midi, pcs, tr === 'bass'));
       made.push(copy);
@@ -201,7 +255,8 @@ export function bassBody(src: string, pattern: string): string {
 }
 const BASS: Record<Style, string> = {
   house: 'R ~ . R . . O . . R . . F . R .', techno: '. . R . . . R . . . R . . . R R', lofi: 'R ~ ~ . . . . R . . R ~ . . . .', ambient: 'R ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
-  synth: 'R . R . R . R . R . R . R . O .', break: 'R ~ ~ ~ ~ ~ . . . . R ~ ~ . . .', free: 'R . . R . . R . . . R . F . . .',
+  synth: 'R . R . R . R . R . R . R . O .', break: 'R ~ ~ ~ ~ ~ . . . . R ~ ~ . . .',
+  psy: '. R R R . R R R . R R R . R R R', trance: '. . R . . . R . . . R . . . R .', hiphop: 'R ~ . . . . . R . . F ~ . . . .', trap: 'R ~ ~ ~ ~ ~ . . . . R ~ ~ . . .', dubstep: 'R ~ ~ ~ . . R ~ . . R ~ ~ . . .', dnb: 'R ~ ~ ~ . . . . . . R ~ ~ . . .', garage: 'R . . R . . . . R . . F . . . .', free: 'R . . R . . R . . . R . F . . .',
 };
 
 // ------------------------------------------------------------------ chords: which one next
@@ -242,14 +297,23 @@ const progOf = (p: Program) => PROG[scaleId(p)] ?? PROG.minor;
 const KICK: Record<Style, string> = {
   house: 'x . . . x . . . x . . . x . . .', techno: 'X . . . x . . . x . . . x . . .', lofi: 'x . . . . . . x . . x . . . . .', ambient: 'x . . . . . . . . . . . . . . .',
   synth: 'x . . . x . . . x . . . x . . .', break: 'x . . . . . . . . . x . . . . .', free: 'x . . . . . . . x . x . . . . .',
+  psy: 'x . . . x . . . x . . . x . . .', trance: 'x . . . x . . . x . . . x . . .', hiphop: 'x . . . . . . x . . x . . . . .', trap: 'x . . . . . x . . . x . . . . .', dubstep: 'x . . . . . x . . . . . . . . .', dnb: 'x . . . . . . . . . x . . . . .', garage: 'x . . . . . . . . . x . . . . .',
 };
 const HAT: Record<Style, string> = {
   house: '. . o . . . o . . . o . . . o .', techno: '. . o . . . o . . . o . . . o .', lofi: 'x . x? . x . x . x . x? . x . x x?', ambient: '. . . . . . x? . . . . . . . x? .',
   synth: 'x . X . x . X . x . X . x . X .', break: 'x . X . x . o . x . X . x . o .', free: 'x . x . x . x . x . x . x . o .',
+  psy: '. . o . . . o . . . o . . . o .', trance: '. . o . . . o . . . o . . . o .', hiphop: 'x . x . x . x . x . x . x . x .', trap: 'x . x . x . x . x . x . x . x .', dubstep: 'x . . x . . x . . . x . . . x .', dnb: 'x . x . x . o . x . x . x . o .', garage: '. . x . . . x . . . x . . . x x?',
 };
 const ACCENT = { X: 'X', O: 'O' } as Record<string, string>;
 const count = (s: Song, tr: TrackName) => { const a = s.all(tr); return a.length ? a.reduce((n, b) => n + b.length, 0) / a.length : 0; };
+/** drum hits in a bar; a very quiet one (,) fills a third as much room */
+const busy = (s: Song) => DRUM_TRACKS.reduce((n, x) => n + (s.has(x) ? count(s, x) - (s.bars(x) ? s.all(x).flat().filter((h) => h.tok.startsWith(',')).length / s.all(x).length : 0) * (2 / 3) : 0), 0);
 const fastGrid = (s: Song) => s.style === 'house' || s.style === 'techno';
+const trancy = (s: Song) => s.style === 'psy' || s.style === 'trance';
+const broken = (s: Song) => BROKEN.includes(s.style);
+const still = (s: Song) => STILL.includes(s.style);
+/** still styles that were not read as techno or ambient before */
+const held = (s: Song) => still(s) && s.style !== 'techno' && s.style !== 'ambient';
 const beatTrack = (s: Song): TrackName | null => (['snare', 'clap', 'hat'] as TrackName[]).find((x) => s.bars(x) && s.has(x)) ?? null;
 /** is there anything on the in-between 16ths? Swing only moves those */
 const offSixteenths = (s: Song) => [...DRUM_TRACKS, 'bass' as const, 'pluck' as const].some((x) => s.has(x) && s.all(x).some((b) => b.some((h) => Math.floor(h.pos) % 2 === 1)))
@@ -262,8 +326,8 @@ const RULES: Rule[] = [
   { id: 'r.kick', group: 'rhythm', run: (s) => {
     if (s.has('kick') || s.par('kick').gain <= 0.01) return null;
     const calm = s.style === 'ambient';
-    return offer(calm ? 24 : 96, ['kick'], t`킥으로 걸음 만들기`, calm ? t`마디가 시작될 때마다 낮은 쿵 소리가 한 번 나서, 떠다니던 소리에 천천히 숨 쉬는 박자가 생겨요.`
-      : s.style === 'lofi' || s.style === 'break' || s.style === 'free' ? t`쿵 소리가 조금 비껴 떨어져서, 어깨가 먼저 움직이는 박자가 생겨요.` : t`쿵 소리가 네 박을 고르게 짚어서, 발이 저절로 따라가는 바닥이 생겨요.`, writeLine(s.src, 'kick', KICK[s.style]));
+    return offer(calm ? 24 : s.spare('kick') ? 22 : 96, ['kick'], t`킥으로 걸음 만들기`, calm ? t`마디가 시작될 때마다 낮은 쿵 소리가 한 번 나서, 떠다니던 소리에 천천히 숨 쉬는 박자가 생겨요.`
+      : s.style === 'lofi' || s.style === 'break' || s.style === 'free' || broken(s) ? t`쿵 소리가 조금 비껴 떨어져서, 어깨가 먼저 움직이는 박자가 생겨요.` : t`쿵 소리가 네 박을 고르게 짚어서, 발이 저절로 따라가는 바닥이 생겨요.`, writeLine(s.src, 'kick', KICK[s.style]));
   } },
   { id: 'r.down', group: 'rhythm', run: (s) => {
     const b = s.bars('kick');
@@ -274,65 +338,74 @@ const RULES: Rule[] = [
   { id: 'r.back', group: 'rhythm', run: (s) => {
     if (!s.has('kick') || s.style === 'ambient') return null;
     const back = (['snare', 'clap', 's2'] as TrackName[]).some((x) => s.has(x) && (!s.fixed(x) || s.all(x).some((b) => b.some((h) => h.pos === 4 || h.pos === 12))));
-    if (back) return null;
-    const order: TrackName[] = fastGrid(s) ? ['clap', 'snare'] : ['snare', 'clap'];
+    if (back || s.half) return null;
+    // this genre answers the kick somewhere else, or not with a clap at all
+    if (s.own && !s.own.backbeat && !s.own.half && (['snare', 'clap', 's2'] as TrackName[]).some((x) => s.own!.has(x))) return null;
+    const spare = s.spare('snare') && s.spare('clap');
+    if (s.style === 'trap' || s.style === 'dubstep') {
+      const tr: TrackName = s.style === 'trap' ? 'clap' : 'snare', b = s.bars(tr), c = b && fine(b, [8]); if (b && !c) return null;
+      for (const x of c ?? []) x[cell(x, 8)] = 'x';
+      return offer(92, [tr], tr === 'clap' ? t`마디 한가운데에 클랩 넣기` : t`마디 한가운데에 스네어 넣기`, t`한 마디에 한 번만 짝 하고 울려요. 드럼은 빠른데 몸은 절반 빠르기로 천천히 흔들려요.`, c ? put(s, tr, c) : writeLine(s.src, tr, '. . . . . . . . x . . . . . . .'));
+    }
+    const order: TrackName[] = fastGrid(s) || trancy(s) || s.style === 'garage' ? ['clap', 'snare'] : ['snare', 'clap'];
     const tr = order.find((x) => !s.bars(x)) ?? order[0], b = s.bars(tr);
     let code: string;
     if (!b) code = writeLine(s.src, tr, '. . . . x . . . . . . . x . . .');
     else { const c = fine(b, [4, 12]); if (!c) return null; for (const x of c) for (const at of [4, 12]) x[cell(x, at)] = 'x'; code = put(s, tr, c); }
-    return offer(s.has('hat') && s.has('bass') && s.has('pad') ? 58 : 92, [tr], tr === 'clap' ? t`2박과 4박에 클랩 넣기` : t`2박과 4박에 스네어 넣기`, t`쿵 다음에 짝 소리가 대답해서, 손뼉을 치고 싶은 자리가 생겨요.`, code);
+    return offer(spare ? 21 : s.style === 'psy' ? 45 : s.has('hat') && s.has('bass') && s.has('pad') ? 58 : 92, [tr], tr === 'clap' ? t`2박과 4박에 클랩 넣기` : t`2박과 4박에 스네어 넣기`, t`쿵 다음에 짝 소리가 대답해서, 손뼉을 치고 싶은 자리가 생겨요.`, code);
   } },
   { id: 'r.hat', group: 'rhythm', run: (s) => (s.has('hat') || s.has('ride') || s.par('hat').gain <= 0.01 ? null
-    : offer(s.style === 'ambient' ? 26 : 86, ['hat'], t`하이햇으로 사이 채우기`, t`쿵과 쿵 사이에 작은 칙 소리가 들어가서, 같은 빠르기인데도 앞으로 나아가는 느낌이 나요.`, writeLine(s.src, 'hat', HAT[s.style]))) },
+    : offer(s.style === 'ambient' ? 26 : s.spare('hat') ? 23 : 86, ['hat'], t`하이햇으로 사이 채우기`, t`쿵과 쿵 사이에 작은 칙 소리가 들어가서, 같은 빠르기인데도 앞으로 나아가는 느낌이 나요.`, writeLine(s.src, 'hat', HAT[s.style]))) },
   { id: 'r.hatoff', group: 'rhythm', run: (s) => {
     const b = s.bars('hat');
-    if (!fastGrid(s) || !s.four || !b || !s.has('hat') || !s.fixed('hat') || (['hat', 'ride'] as TrackName[]).some((k) => s.all(k).some((x) => x.some((h) => h.pos % 4 === 2)))) return null;
+    if (!(fastGrid(s) || trancy(s)) || !s.four || !b || !s.has('hat') || !s.fixed('hat') || (['hat', 'ride'] as TrackName[]).some((k) => s.all(k).some((x) => x.some((h) => h.pos % 4 === 2)))) return null;
     const c = fine(b, [2, 6, 10, 14]); if (!c) return null;
     for (const x of c) for (const at of [2, 6, 10, 14]) if (x[cell(x, at)] === '.') x[cell(x, at)] = 'o';
     return offer(63, ['hat'], t`박과 박 사이에 긴 하이햇 열기`, t`쿵 치이 쿵 치이 하고 번갈아 들려요. ${styleName(s.style)}가 몸을 튕기게 만드는 소리가 바로 이거예요.`, put(s, 'hat', c));
   } },
   { id: 'r.crowd', group: 'rhythm', run: (s) => {
     const b = s.bars('hat'), total = DRUM_TRACKS.reduce((n, x) => n + (s.has(x) ? count(s, x) : 0), 0);
-    if (!b || !s.fixed('hat') || total < (s.style === 'techno' ? 30 : 26) || count(s, 'hat') < 11) return null;
+    if (!b || trancy(s) || broken(s) || !s.fixed('hat') || (s.own && busy(s) <= busy(s.own) * 1.1) || busy(s) < (s.style === 'techno' ? 30 : 26) || count(s, 'hat') < 11) return null;
     const c = b.map((x) => x.map((tok, i) => (((i * 16) / x.length) % 2 === 1 ? '.' : tok)));
     return offer(61, ['hat'], t`하이햇 절반 비우기`, t`한 마디에 드럼이 ${Math.round(total)}번이나 울려요. 사이사이를 비우면 남은 소리가 더 또렷하고 세게 들려요.`, put(s, 'hat', c));
   } },
   { id: 'r.kickcrowd', group: 'rhythm', run: (s) => {
     const b = s.bars('kick');
-    if (!b || !s.fixed('kick') || !s.all('kick').some((x) => x.length > 8)) return null;
+    if (!b || broken(s) || s.style === 'psy' || !s.fixed('kick') || !s.all('kick').some((x) => x.length > 8)) return null;
     const c = b.map((x) => x.map((tok, i) => (((i * 16) / x.length) % 4 === 0 ? tok : '.')));
     return offer(67, ['kick'], t`킥을 네 박만 남기기`, t`쿵 소리가 너무 촘촘하면 한 덩어리로 웅웅거려요. 네 번만 남기면 한 방 한 방이 묵직해져요.`, put(s, 'kick', c));
   } },
   { id: 'r.hatflat', group: 'rhythm', run: (s) => {
     const b = s.bars('hat'), a = s.all('hat');
-    if (!b || !s.fixed('hat') || count(s, 'hat') < 8 || a.some((x) => x.some((h) => /[XOo?!]/.test(h.tok)))) return null;
+    if (!b || !s.fixed('hat') || count(s, 'hat') < 8 || a.some((x) => x.some((h) => /[XOo?!,]/.test(h.tok)))) return null;
     if (!a.every((x) => x.some((h) => h.pos % 4 === 2))) return null;
     const c = b.map((x) => x.map((tok, i) => (!isRest(tok) && ((i * 16) / x.length) % 4 === 2 ? ACCENT[tok.toUpperCase()] ?? tok : tok)));
     return offer(44, ['hat'], t`하이햇에 세고 여림 주기`, t`지금은 모두 같은 세기라 기계처럼 들려요. 하나 걸러 하나를 세게 치면 사람이 흔드는 것 같은 물결이 생겨요.`, put(s, 'hat', c));
   } },
   { id: 'r.ghost', group: 'rhythm', run: (s) => {
-    if (s.style === 'ambient') return null;
+    // the empty space of a half-time beat is the beat; a psytrance drum is a machine on purpose
+    if (s.style === 'ambient' || s.style === 'psy' || s.half || s.style === 'trap' || s.style === 'dubstep') return null;
     const tr = (['snare', 'clap'] as TrackName[]).find((x) => s.has(x) && s.bars(x));
-    if (!tr || !s.fixed(tr) || count(s, tr) > 3 || s.all(tr).some((x) => x.some((h) => h.tok.includes('?')))) return null;
-    const at = s.style === 'lofi' || s.style === 'break' ? [7] : [15], c = fine(s.bars(tr)!, at);
+    if (!tr || !s.fixed(tr) || count(s, tr) > 3 || s.all(tr).some((x) => x.some((h) => /[?,]/.test(h.tok)))) return null;
+    const at = s.style === 'lofi' || s.style === 'break' || broken(s) ? [7] : [15], c = fine(s.bars(tr)!, at);
     if (!c || c[c.length - 1][cell(c[c.length - 1], at[0])] !== '.') return null;
     c[c.length - 1][cell(c[c.length - 1], at[0])] = 'x?';
     return offer(36, [tr], tr === 'clap' ? t`클랩 하나를 가끔만 넣기` : t`스네어 하나를 가끔만 넣기`, t`두 번에 한 번꼴로 작은 대답이 끼어들어서, 같은 마디가 반복돼도 매번 조금 다르게 들려요.`, put(s, tr, c));
   } },
   { id: 'r.fill', group: 'rhythm', run: (s) => {
     const tr = beatTrack(s);
-    if (!tr || !s.has('kick') || s.style === 'ambient' || DRUM_TRACKS.some((x) => s.par(x).fill > 0)) return null;
+    if (!tr || !s.has('kick') || s.style === 'ambient' || s.half || DRUM_TRACKS.some((x) => s.par(x).fill > 0)) return null;
     return offer(39, [tr], t`8마디마다 드럼으로 채우기`, t`여덟 마디가 끝날 때 마지막 한 박이 두르르 굴러서, 곧 새 단락이 시작된다고 귀띔해 줘요.`, level(s, tr, 'fill', 8));
   } },
   { id: 'r.swing', group: 'rhythm', run: (s) => {
-    if ((s.style !== 'lofi' && s.style !== 'house') || s.p.swing > 0 || !offSixteenths(s)) return null;
-    return offer(s.style === 'lofi' ? 64 : 45, [], t`박자를 살짝 출렁이게 하기`, s.style === 'lofi' ? t`사이 소리들이 조금 늦게 나와서, 힘을 빼고 걷는 듯한 로파이 특유의 느긋함이 생겨요.` : t`사이 소리들이 아주 조금 늦게 나와서, 딱딱하던 박자가 둥글게 출렁여요.`, setSetting(s.src, 'swing', s.style === 'lofi' ? '0.24' : '0.12'));
+    if (!['lofi', 'house', 'hiphop', 'garage'].includes(s.style) || s.p.swing > 0 || !offSixteenths(s)) return null;
+    return offer(s.style === 'lofi' ? 64 : 45, [], t`박자를 살짝 출렁이게 하기`, s.style === 'lofi' ? t`사이 소리들이 조금 늦게 나와서, 힘을 빼고 걷는 듯한 로파이 특유의 느긋함이 생겨요.` : t`사이 소리들이 아주 조금 늦게 나와서, 딱딱하던 박자가 둥글게 출렁여요.`, setSetting(s.src, 'swing', s.style === 'lofi' ? '0.24' : s.style === 'hiphop' ? '0.16' : s.style === 'garage' ? '0.18' : '0.12'));
   } },
-  { id: 'r.overswing', group: 'rhythm', run: (s) => (s.p.swing > 0.25 && s.tempo >= 118 && offSixteenths(s)
+  { id: 'r.overswing', group: 'rhythm', run: (s) => (s.p.swing > (s.style === 'garage' ? 0.4 : 0.25) && s.tempo >= 118 && (s.four || !s.has('kick')) && offSixteenths(s)
     ? offer(53, [], t`출렁임 줄이기`, t`이 빠르기에서는 늦게 나오는 소리가 다음 박에 걸려 넘어지듯 들려요. 줄이면 다시 매끄럽게 달려요.`, setSetting(s.src, 'swing', '0.1')) : null) },
   { id: 'r.sync', group: 'rhythm', run: (s) => {
     const b = s.bars('kick'), a = s.all('kick');
-    if (!b || !s.fixed('kick') || s.style === 'ambient' || s.style === 'techno' || s.style === 'house' || !a.every((x) => x.length > 0 && x.length <= 3 && x.every((h) => h.pos % 8 === 0))) return null;
+    if (!b || !s.fixed('kick') || s.style === 'ambient' || s.style === 'techno' || s.style === 'house' || trancy(s) || s.half || s.style === 'trap' || s.style === 'dubstep' || !a.every((x) => x.length > 0 && x.length <= 3 && x.every((h) => h.pos % 8 === 0))) return null;
     const c = fine(b, [10]); if (!c) return null;
     for (const x of c) x[cell(x, 10)] = 'x';
     return offer(43, ['kick'], t`킥 하나를 박자 사이에 더하기`, t`예상보다 조금 늦은 자리에서 쿵이 한 번 더 나서, 똑바로 걷던 박자가 춤추듯 걸어요.`, put(s, 'kick', c));
@@ -355,12 +428,11 @@ const RULES: Rule[] = [
       hs.forEach((h, j) => { bar[h.i] = repitch(s.p, 'bass', h.tok, to[j] + lift); });
       return bar;
     });
-    const pedal = s.style === 'techno' || s.style === 'ambient';
-    return offer(pedal ? 30 : 76, ['bass'], t`베이스가 화음을 따라가게 하기`, t`지금 베이스는 화음이 바뀌어도 제자리예요. 리듬은 그대로 두고 음만 화음을 따라 옮기면, 한 걸음씩 걸어가는 이야기가 들려요.`, put(s, 'bass', c));
+    return offer(still(s) ? 30 : 76, ['bass'], t`베이스가 화음을 따라가게 하기`, t`지금 베이스는 화음이 바뀌어도 제자리예요. 리듬은 그대로 두고 음만 화음을 따라 옮기면, 한 걸음씩 걸어가는 이야기가 들려요.`, put(s, 'bass', c));
   } },
   { id: 'b.clash', group: 'bass', run: (s) => {
     const fix = pedal(s) ? null : clashBass(s);
-    return fix && offer(s.style === 'techno' ? 35 : 81, ['bass'], t`부딪히는 베이스 음 옮기기`, t`${fix.bar}번째 마디의 베이스 ${fix.from}, 화음 ${fix.chord} 안의 음과 바로 옆이라 탁하게 울려요. 그 마디의 베이스를 화음에 맞춰 옮기면 맑아져요.`, put(s, 'bass', fix.bars));
+    return fix && offer(s.style === 'techno' || held(s) ? 35 : 81, ['bass'], t`부딪히는 베이스 음 옮기기`, t`${fix.bar}번째 마디의 베이스 ${fix.from}, 화음 ${fix.chord} 안의 음과 바로 옆이라 탁하게 울려요. 그 마디의 베이스를 화음에 맞춰 옮기면 맑아져요.`, put(s, 'bass', fix.bars));
   } },
   { id: 'b.root', group: 'bass', run: (s) => {
     const b = s.bars('bass'), loop = s.chordBars(), a = s.all('bass');
@@ -374,7 +446,7 @@ const RULES: Rule[] = [
       bad++; if (!pcsOf(s.p, ch).has(mod(h.midi, 12))) far++;
       return shiftBar(s, bar, a[i % b.length], h.midi, rootPc(s.p, ch));
     });
-    return bad ? offer(far && s.style !== 'techno' ? 58 : 33, ['bass'], t`화음이 바뀌는 순간에 베이스도 도착하기`, t`화음이 바뀌는 첫 순간에 베이스가 그 화음의 이름이 되는 음을 짚으면, 바뀌는 느낌이 훨씬 분명하게 들려요.`, put(s, 'bass', c)) : null;
+    return bad ? offer(far && !(s.style === 'techno' || held(s)) ? 58 : 33, ['bass'], t`화음이 바뀌는 순간에 베이스도 도착하기`, t`화음이 바뀌는 첫 순간에 베이스가 그 화음의 이름이 되는 음을 짚으면, 바뀌는 느낌이 훨씬 분명하게 들려요.`, put(s, 'bass', c)) : null;
   } },
   { id: 'b.kick', group: 'bass', run: (s) => {
     const b = s.bars('bass'), a = s.all('bass');
@@ -400,7 +472,8 @@ const RULES: Rule[] = [
   } },
   { id: 'b.space', group: 'bass', run: (s) => {
     const b = s.bars('bass');
-    if (!b || !s.fixed('bass') || s.par('bass').wave === 'acid' || b.some((x) => x.some((tok) => tok.includes('>'))) || !s.all('bass').some((x) => x.length >= 14)) return null;
+    // a bass that never rests is what psytrance, trance and sequencer music are made of
+    if (!b || trancy(s) || s.style === 'ambient' || !s.fixed('bass') || s.par('bass').wave === 'acid' || b.some((x) => x.some((tok) => tok.includes('>'))) || !s.all('bass').some((x) => x.length >= 14)) return null;
     const gap = s.four ? 0 : 3, c = b.map((x) => x.map((tok, i) => (((i * 16) / x.length) % 4 === gap ? '.' : tok)));
     return offer(51, ['bass'], t`베이스에 숨 쉴 틈 주기`, s.four ? t`쿵이 울리는 자리의 베이스 음을 빼면, 남은 음들이 말이 달리는 것처럼 굴러가요.` : t`쉬지 않고 이어지는 베이스에 작은 빈칸을 두면, 그 빈칸이 리듬으로 들려요.`, put(s, 'bass', c));
   } },
@@ -418,7 +491,7 @@ const RULES: Rule[] = [
   { id: 'h.none', group: 'harmony', run: (s) => {
     if (s.has('pad') || s.par('pad').gain <= 0.01) return null;
     const a = s.all('bass'), bass = s.has('bass') && s.fixed('bass') && a.length <= 8, p = s.p, n = p.scale.length;
-    let degs = s.style === 'techno' ? [0] : progOf(p), every = s.style === 'techno' ? 4 : s.style === 'ambient' ? 2 : 1;
+    let degs = s.style === 'techno' || s.style === 'psy' || s.style === 'dubstep' ? [0] : progOf(p), every = s.style === 'techno' || s.style === 'psy' || s.style === 'dubstep' ? 4 : s.style === 'ambient' || held(s) || s.style === 'trance' ? 2 : 1;
     if (bass) {
       // the bass is already telling us where the song goes: put the chord that belongs to its first note on top
       every = 1;
@@ -427,13 +500,13 @@ const RULES: Rule[] = [
       const short = shortest(degs, (x, y) => x === y);
       if (short.length === 1) { degs = short; every = 4; } else degs = short;
     }
-    const line: PadLine = { chords: degs.map((d) => token(p, d, s.style === 'house' || s.style === 'lofi')), every, hits: null };
-    return offer(s.style === 'techno' && s.has('bass') ? 38 : s.has('kick') || s.has('bass') ? 85 : 90, ['pad'], t`화음 깔기`, bass ? t`베이스가 짚는 음마다 어울리는 소리를 겹쳐 쌓아요. 낮은 선 하나가 색이 있는 배경으로 바뀌어요.` : t`여러 음이 함께 울리면서, 곡이 밝은지 어두운지 기분이 정해져요.`, writeLine(s.src, 'pad', writePad(line)));
+    const line: PadLine = { chords: degs.map((d) => token(p, d, ['house', 'lofi', 'hiphop', 'garage'].includes(s.style))), every, hits: null };
+    return offer(s.spare('pad') ? 30 : (s.style === 'techno' || s.style === 'psy' || s.style === 'dubstep') && s.has('bass') ? 38 : s.has('kick') || s.has('bass') ? 85 : 90, ['pad'], t`화음 깔기`, bass ? t`베이스가 짚는 음마다 어울리는 소리를 겹쳐 쌓아요. 낮은 선 하나가 색이 있는 배경으로 바뀌어요.` : t`여러 음이 함께 울리면서, 곡이 밝은지 어두운지 기분이 정해져요.`, writeLine(s.src, 'pad', writePad(line)));
   } },
   { id: 'h.one', group: 'harmony', run: (s) => {
     const pad = s.pad(), loop = s.chordBars();
     if (!pad || loop.length !== 1 || !loop[0] || !s.has('pad')) return null;
-    const c = loop[0], drone = s.style === 'techno' || s.style === 'ambient', n = s.p.scale.length;
+    const c = loop[0], drone = still(s) || s.own?.chordBars().length === 1, n = s.p.scale.length;
     const a = nextChords(s.p, c.deg)[0].deg, back = closers(s.p).find((d) => d !== a && d !== mod(c.deg, n)) ?? nextChords(s.p, a, c.deg)[0].deg;
     const degs = drone ? [c.deg, c.deg, c.deg, a] : [c.deg, a, c.deg, back];
     const code = rechord(s.src, { ...pad, chords: degs.map((d) => token(s.p, d, c.seventh)), every: Math.min(pad.every, drone ? 2 : 1) });
@@ -447,7 +520,7 @@ const RULES: Rule[] = [
     const d = cl.find((x) => x !== prev.deg); if (d === undefined) return null;
     const chords = [...pad.chords]; chords[chords.length - 1] = token(s.p, d, last.seventh);
     const code = rechord(s.src, { ...pad, chords });
-    return offer(s.style === 'techno' ? 32 : 57, touched(s, ['pad', 'bass', 'pluck'], code), t`마지막 화음을 처음으로 끌어당기게 바꾸기`, t`${s.chordName({ deg: d, seventh: last.seventh })}, 이 화음은 끝나지 않은 말처럼 들려요. 그래서 처음의 ${s.chordName(list[0]!)}에 돌아올 때 시원하게 풀려요.`, code);
+    return offer(s.style === 'techno' || held(s) ? 32 : 57, touched(s, ['pad', 'bass', 'pluck'], code), t`마지막 화음을 처음으로 끌어당기게 바꾸기`, t`${s.chordName({ deg: d, seventh: last.seventh })}, 이 화음은 끝나지 않은 말처럼 들려요. 그래서 처음의 ${s.chordName(list[0]!)}에 돌아올 때 시원하게 풀려요.`, code);
   } },
   { id: 'h.repeat', group: 'harmony', run: (s) => {
     const pad = s.pad(), list = chordsOf(s), n = s.p.scale.length;
@@ -461,7 +534,7 @@ const RULES: Rule[] = [
     if (hit < 0) return null;
     const a = { deg: was, seventh: list[hit]!.seventh }, b = { deg: degs[hit], seventh: a.seventh }, shared = [...pcsOf(s.p, b)].filter((x) => pcsOf(s.p, a).has(x)).length;
     const code = rechord(s.src, { ...pad, chords });
-    return offer(s.style === 'techno' || s.style === 'ambient' ? 25 : 41, touched(s, ['pad', 'bass', 'pluck'], code), t`두 번 이어지는 화음 하나 바꾸기`,
+    return offer(still(s) ? 25 : 41, touched(s, ['pad', 'bass', 'pluck'], code), t`두 번 이어지는 화음 하나 바꾸기`,
       shared >= 2 ? t`${s.chordName(a)}, 이 화음이 두 칸 이어져요. 뒤쪽을 ${s.chordName(b)}로 바꾸면 음이 ${shared}개 겹쳐서, 갑작스럽지 않게 색만 달라져요.` : t`${s.chordName(a)}, 이 화음이 두 칸 이어져요. 뒤쪽을 ${s.chordName(b)}로 바꾸면 발을 한 걸음 내딛는 느낌이 나요.`, code);
   } },
   { id: 'h.more', group: 'harmony', run: (s) => {
@@ -474,26 +547,27 @@ const RULES: Rule[] = [
       degs.push(lastOne && cl !== undefined ? cl : (fresh[0] ?? rank[0]).deg);
     }
     const added = degs.slice(list.length), code = rechord(s.src, { ...pad, chords: [...pad.chords, ...added.map((d) => token(s.p, d, sev))] });
-    return offer(46, touched(s, ['pad', 'bass', 'pluck'], code), t`화음 칸을 네 개로 늘리기`, t`뒤에 ${added.map((d) => s.chordName({ deg: d, seventh: sev })).join(', ')} 화음을 붙여요. 네 칸이 되면 떠났다가 돌아오는 한 문장처럼 들려요.`, code);
+    return offer(held(s) ? 27 : 46, touched(s, ['pad', 'bass', 'pluck'], code), t`화음 칸을 네 개로 늘리기`, t`뒤에 ${added.map((d) => s.chordName({ deg: d, seventh: sev })).join(', ')} 화음을 붙여요. 네 칸이 되면 떠났다가 돌아오는 한 문장처럼 들려요.`, code);
   } },
   { id: 'h.seventh', group: 'harmony', run: (s) => {
     const pad = s.pad(), list = chordsOf(s);
-    if (!pad || !list || !s.has('pad') || list.some((c) => c?.seventh) || s.style === 'techno') return null;
+    if (!pad || !list || !s.has('pad') || list.some((c) => c?.seventh) || s.style === 'techno' || s.style === 'psy') return null;
     const chords = list.map((c) => (c ? token(s.p, c.deg, true) : '.')), first = list.find((c) => c)!;
     const code = rechord(s.src, { ...pad, chords });
-    return offer(s.style === 'lofi' ? 60 : s.style === 'house' ? 52 : 27, touched(s, ['pad', 'bass', 'pluck'], code), t`화음마다 음 하나씩 더 얹기`, t`${s.chordName(first)} 대신 ${s.chordName({ ...first, seventh: true })}처럼 네 음을 쌓아요. 또렷하던 색에 살짝 물이 번져서 더 부드럽고 깊게 들려요.`, code);
+    return offer(s.style === 'lofi' ? 60 : s.style === 'house' || s.style === 'garage' || s.style === 'hiphop' ? 52 : 27, touched(s, ['pad', 'bass', 'pluck'], code), t`화음마다 음 하나씩 더 얹기`, t`${s.chordName(first)} 대신 ${s.chordName({ ...first, seventh: true })}처럼 네 음을 쌓아요. 또렷하던 색에 살짝 물이 번져서 더 부드럽고 깊게 들려요.`, code);
   } },
   { id: 'h.fast', group: 'harmony', run: (s) => {
     const pad = s.pad(), list = chordsOf(s);
     if (!pad || !list || pad.every !== 1 || list.length < 4 || list.length > 8 || s.tempo < 126 || s.chordBars().length < 3) return null;
     // a chord written several times in a row, or across the loop point, is one long chord
+    if (s.own && (s.own.pad()?.every ?? 2) === 1) return null; // this genre's chords are meant to step once a bar
     const runs = stays(s); if (runs.filter((x) => x === 1).length * 2 <= runs.length) return null;
     const code = rechord(s.src, { ...pad, every: 2 });
     return offer(s.style === 'techno' ? 34 : 40, touched(s, ['pad', 'bass', 'pluck'], code), t`화음을 두 마디씩 머물게 하기`, t`이 빠르기에서는 화음이 2초도 안 돼서 바뀌어요. 두 배로 머물면 급하지 않고 넓게 들려요.`, code);
   } },
   { id: 'h.slow', group: 'harmony', run: (s) => {
     const pad = s.pad(), secs = pad ? (pad.every * 240) / s.tempo : 0;
-    if (!pad || pad.every % 2 || secs < 11 || s.chordBars().length < 2 || s.style === 'ambient' || s.style === 'techno') return null;
+    if (!pad || pad.every % 2 || secs < 11 || s.chordBars().length < 2 || still(s)) return null;
     const code = rechord(s.src, { ...pad, every: pad.every / 2 });
     return offer(41, touched(s, ['pad', 'bass', 'pluck'], code), t`화음을 두 배 빨리 바꾸기`, t`화음 하나가 ${Math.round(secs)}초나 머물러서 멈춰 있는 것처럼 들려요. 절반으로 줄이면 곡이 다시 걸어가요.`, code);
   } },
@@ -508,18 +582,18 @@ const RULES: Rule[] = [
   // ---- melody
   { id: 'm.none', group: 'melody', run: (s) => {
     if (s.has('pluck') || s.par('pluck').gain <= 0.01) return null;
-    const body = melodyBody(s.src, s.style === 'ambient' || s.style === 'techno' ? 0 : 1); if (!body) return null;
-    return offer(s.style === 'synth' ? 62 : s.style === 'techno' ? 42 : 72, ['pluck'], t`멜로디 한 줄 얹기`, s.has('pad') ? t`화음에 들어 있는 음에서 출발하는 짧은 가락이에요. 따라 흥얼거릴 것이 생겨요.` : t`조에 맞는 음으로만 만든 짧은 가락이에요. 따라 흥얼거릴 것이 생겨요.`, writeLine(s.src, 'pluck', body));
+    const body = melodyBody(s.src, still(s) && s.style !== 'psy' ? 0 : 1); if (!body) return null;
+    return offer(s.spare('pluck') ? 29 : s.style === 'synth' ? 62 : s.style === 'techno' || held(s) ? 42 : 72, ['pluck'], t`멜로디 한 줄 얹기`, s.has('pad') ? t`화음에 들어 있는 음에서 출발하는 짧은 가락이에요. 따라 흥얼거릴 것이 생겨요.` : t`조에 맞는 음으로만 만든 짧은 가락이에요. 따라 흥얼거릴 것이 생겨요.`, writeLine(s.src, 'pluck', body));
   } },
   { id: 'm.arp', group: 'melody', run: (s) => (s.has('pluck') || s.par('pluck').gain <= 0.01 || !s.has('pad') ? null
-    : offer(s.style === 'synth' ? 74 : 34, ['pluck'], t`화음을 한 음씩 굴리기`, t`한꺼번에 울리던 화음을 구슬처럼 하나씩 풀어서 쳐요. 화음이 바뀌면 저절로 따라가요.`, writeLine(s.src, 'pluck', s.style === 'ambient' ? 'arp random 6 x2' : s.style === 'lofi' ? 'arp up 8 x2' : 'arp updown 16 x2'))) },
+    : offer(s.style === 'synth' || s.style === 'trance' ? 74 : 34, ['pluck'], t`화음을 한 음씩 굴리기`, t`한꺼번에 울리던 화음을 구슬처럼 하나씩 풀어서 쳐요. 화음이 바뀌면 저절로 따라가요.`, writeLine(s.src, 'pluck', s.style === 'ambient' ? 'arp random 6 x2' : s.style === 'lofi' ? 'arp up 8 x2' : 'arp updown 16 x2'))) },
   { id: 'm.clash', group: 'melody', run: (s) => {
     const fix = unclash(s, 'pluck');
-    return fix && offer(59, ['pluck'], t`화음과 부딪히는 멜로디 음 옮기기`, t`${fix.bar}번째 마디의 ${fix.from}, 길게 남는 자리인데 화음 ${fix.chord} 안의 음과 바로 옆이라 불편하게 들려요. ${fix.to}로 옮기면 편해져요.`, put(s, 'pluck', fix.bars));
+    return fix && offer(s.style === 'psy' ? 31 : 59, ['pluck'], t`화음과 부딪히는 멜로디 음 옮기기`, t`${fix.bar}번째 마디의 ${fix.from}, 길게 남는 자리인데 화음 ${fix.chord} 안의 음과 바로 옆이라 불편하게 들려요. ${fix.to}로 옮기면 편해져요.`, put(s, 'pluck', fix.bars));
   } },
   { id: 'm.leap', group: 'melody', run: (s) => {
     // a line this busy is a rolling figure, not a tune to sing
-    const b = s.bars('pluck'), a = s.all('pluck'); if (!b || !s.has('pluck') || count(s, 'pluck') >= 12) return null;
+    const b = s.bars('pluck'), a = s.all('pluck'); if (!b || !s.has('pluck') || s.style === 'psy' || count(s, 'pluck') >= 12) return null;
     const flat = a.flatMap((x, i) => x.map((h) => ({ bar: i, h, midi: h.midi }))), lad = ladder(s.p, 'pluck', 36, 96), loop = s.chordBars();
     let bad = 0;
     for (let i = 2; i < flat.length; i++) {
@@ -544,7 +618,7 @@ const RULES: Rule[] = [
   } },
   { id: 'm.rest', group: 'melody', run: (s) => {
     const b = s.bars('pluck'), a = s.all('pluck');
-    if (!b || !s.fixed('pluck') || !a.every((x) => x.length >= 6 && Math.max(x[0].pos, ...x.map((h, i) => (x[i + 1]?.pos ?? 16) - h.pos - h.len)) < 3)) return null;
+    if (!b || trancy(s) || (s.style === 'ambient' && count(s, 'pluck') >= 8) || !s.fixed('pluck') || !a.every((x) => x.length >= 6 && Math.max(x[0].pos, ...x.map((h, i) => (x[i + 1]?.pos ?? 16) - h.pos - h.len)) < 3)) return null;
     const c = b.map((x, i) => (i % 2 === 1 || b.length === 1 ? x.map((tok, k) => ((k * 16) / x.length >= 12 ? '.' : tok)) : [...x]));
     return offer(40, ['pluck'], t`멜로디에 숨 쉴 자리 만들기`, t`쉬지 않고 이어지면 귀가 지쳐요. 마디 끝의 한 박을 비우면, 방금 들은 가락이 머릿속에 남아요.`, put(s, 'pluck', c));
   } },
@@ -578,9 +652,9 @@ const RULES: Rule[] = [
     const v = ({ kick: 0.9, bass: 0.55, snare: 0.45, clap: 0.4, pad: 0.38, pluck: 0.3, hat: 0.22 } as Record<string, number>)[q];
     return offer(47, [q], t`${say(TRACK_KO[q])} 소리 키우기`, t`켜져 있지만 거의 들리지 않아요. 조금 키우면 이미 만들어 둔 부분이 제 몫을 해요.`, level(s, q, 'gain', v));
   } },
-  { id: 's.bassrev', group: 'sound', run: (s) => (s.has('bass') && (s.par('bass').reverb > 0.15 || s.par('bass').delay > 0.2)
+  { id: 's.bassrev', group: 'sound', run: (s) => (s.has('bass') && s.style !== 'ambient' && (s.par('bass').reverb > 0.15 || s.par('bass').delay > 0.2)
     ? offer(60, ['bass'], t`베이스의 울림 걷어내기`, t`낮은 소리가 방 안에서 번지면 전체가 웅웅거려요. 울림을 걷으면 베이스가 한 음씩 또렷해져요.`, setSetting(level(s, 'bass', 'reverb', 0), 'bass.delay', '0')) : null) },
-  { id: 's.mud', group: 'sound', run: (s) => (s.has('kick') && s.has('bass') && s.par('kick').decay >= 0.7 && s.par('bass').decay >= 0.5 && count(s, 'kick') >= 4
+  { id: 's.mud', group: 'sound', run: (s) => (s.has('kick') && s.has('bass') && s.par('kick').decay >= 0.7 && s.par('bass').decay >= 0.5 && count(s, 'kick') >= 4 && s.style !== 'trap' && s.style !== 'dubstep'
     ? offer(49, ['bass'], t`베이스를 조금 짧게 끊기`, t`킥도 길고 베이스도 길어서 낮은 소리가 한데 뭉쳐요. 베이스를 짧게 끊으면 바닥이 단단해져요.`, level(s, 'bass', 'decay', 0.3)) : null) },
   { id: 's.bright', group: 'sound', run: (s) => (s.has('pad') && s.has('pluck') && s.par('pad').cutoff >= 0.6 && s.par('pluck').cutoff >= 0.55
     ? offer(36, ['pad'], t`화음을 한 겹 어둡게 하기`, t`화음과 멜로디가 둘 다 밝아서 서로 앞에 서려고 해요. 화음을 어둡게 하면 멜로디가 또렷이 떠올라요.`, level(s, 'pad', 'cutoff', 0.4)) : null) },
@@ -591,23 +665,23 @@ const RULES: Rule[] = [
   { id: 's.air', group: 'sound', run: (s) => ((s.style === 'ambient' || s.style === 'lofi' || s.style === 'house') && !s.has('air') && s.par('air').gain > 0.01 && s.has('pad')
     ? offer(s.style === 'ambient' ? 58 : 30, ['air'], t`멀리서 반짝이는 소리 깔기`, t`높은 곳에서 작은 소리가 저절로 피어났다 사라져요. 배경에 공기가 도는 것 같아요.`, writeLine(s.src, 'air', s.style === 'ambient' ? '0.6' : '0.2')) : null) },
   // ---- what makes a style sound like itself
-  { id: 'g.vinyl', group: 'sound', run: (s) => (s.style === 'lofi' && s.p.vinyl === 0 && s.has('snare')
-    ? offer(50, [], t`낡은 레코드 소리 깔기`, t`지직거리는 작은 잡음이 깔려요. 깨끗하던 소리가 오래된 방에서 나오는 것처럼 포근해져요.`, setSetting(s.src, 'vinyl', '0.4')) : null) },
+  { id: 'g.vinyl', group: 'sound', run: (s) => ((s.style === 'lofi' || s.style === 'hiphop') && s.p.vinyl === 0 && s.has('snare')
+    ? offer(s.style === 'lofi' ? 50 : 36, [], t`낡은 레코드 소리 깔기`, t`지직거리는 작은 잡음이 깔려요. 깨끗하던 소리가 오래된 방에서 나오는 것처럼 포근해져요.`, setSetting(s.src, 'vinyl', '0.4')) : null) },
   { id: 'g.piano', group: 'sound', run: (s) => (s.style === 'lofi' && s.has('pad') && s.par('pad').wave === 'saw'
     ? offer(48, ['pad'], t`화음을 전자 피아노 소리로 바꾸기`, t`날카롭게 뻗던 소리가 동그란 종 같은 건반 소리로 바뀌어요. 느린 박자와 잘 어울려요.`, level(s, 'pad', 'wave', 'fm')) : null) },
   { id: 'g.short', group: 'sound', run: (s) => (s.style === 'techno' && s.has('bass') && count(s, 'bass') >= 4 && s.par('bass').decay > 0.3
     ? offer(44, ['bass'], t`베이스를 짧고 단단하게 만들기`, t`테크노의 베이스는 음악보다 기계에 가까워요. 짧게 끊으면 바닥 아래에서 엔진이 도는 것처럼 들려요.`, level(s, 'bass', 'decay', 0.14)) : null) },
   { id: 'g.bigsnare', group: 'sound', run: (s) => (s.style === 'synth' && s.has('snare') && s.par('snare').reverb < 0.4
     ? offer(33, ['snare'], t`스네어를 큰 홀에서 울리기`, t`짝 소리 뒤로 긴 꼬리가 남아요. 80년대 노래와 신스웨이브에서 듣던 커다란 드럼이에요.`, level(s, 'snare', 'reverb', 0.55)) : null) },
-  { id: 'n.pump', group: 'sound', run: (s) => (fastGrid(s) && s.four && s.has('pad') && s.par('pad').pump < 0.05
+  { id: 'n.pump', group: 'sound', run: (s) => ((fastGrid(s) || trancy(s)) && s.four && s.has('pad') && s.par('pad').pump < 0.05
     ? offer(46, ['pad'], t`쿵 할 때마다 화음이 비켜서게 하기`, t`킥이 울리는 순간 화음이 살짝 작아졌다 돌아와요. 곡 전체가 숨을 쉬듯 들썩이고, 쿵 소리는 더 세게 들려요.`, level(s, 'pad', 'pump', 0.6)) : null) },
   // where the bass cannot move out of the way of the kick (b.kick), it can still dip
-  { id: 'b.pump', group: 'bass', run: (s) => (s.four && s.has('bass') && s.par('bass').pump < 0.05 && (s.par('bass').wave === 'acid' || fastGrid(s)) && s.all('bass').some((x) => x.some((h) => h.pos % 4 === 0 && (s.par('bass').wave === 'acid' || x.some((k) => k.pos === h.pos + 2))))
+  { id: 'b.pump', group: 'bass', run: (s) => (s.four && s.has('bass') && s.par('bass').pump < 0.05 && (s.par('bass').wave === 'acid' || fastGrid(s) || trancy(s)) && s.all('bass').some((x) => x.some((h) => h.pos % 4 === 0 && (s.par('bass').wave === 'acid' || x.some((k) => k.pos === h.pos + 2))))
     ? offer(54, ['bass'], t`쿵 할 때마다 베이스가 비켜서게 하기`, t`음은 하나도 빼지 않아요. 킥이 울리는 순간에만 베이스가 살짝 작아져서, 베이스와 쿵 소리가 둘 다 또렷하게 들려요.`, level(s, 'bass', 'pump', 0.35)) : null) },
   { id: 'n.slide', group: 'bass', run: (s) => {
     const b = s.bars('bass');
-    if (!b || s.par('bass').wave !== 'acid' || count(s, 'bass') < 4 || b.some((x) => x.some((tok) => tok.includes('>')))) return null;
-    return offer(62, ['bass'], t`베이스 음을 미끄러지게 잇기`, t`음과 음 사이를 끊지 않고 쭉 밀어 올리거나 내려요. 애시드 테크노의 꿈틀거리는 느낌이 여기서 나와요.`, put(s, 'bass', setSlides(b, 1)));
+    if (!b || trancy(s) || s.style === 'ambient' || s.par('bass').wave !== 'acid' || count(s, 'bass') < 4 || b.some((x) => x.some((tok) => tok.includes('>')))) return null;
+    return offer(62, ['bass'], t`베이스 음을 미끄러지게 잇기`, t`음과 음 사이를 끊지 않고 쭉 밀어 올리거나 내려요. 애시드 특유의 꿈틀거리는 느낌이 여기서 나와요.`, put(s, 'bass', setSlides(b, 1)));
   } },
   { id: 'n.acid', group: 'bass', run: (s) => {
     if (s.style !== 'techno' || !s.has('bass') || s.par('bass').wave !== 'round' || count(s, 'bass') < 7) return null;
@@ -615,7 +689,7 @@ const RULES: Rule[] = [
   } },
   { id: 'n.sweep', group: 'sound', run: (s) => {
     const tr = (['bass', 'pluck', 'pad'] as TrackName[]).find((x) => s.has(x) && (x === 'bass' ? s.par(x).wave === 'acid' : x === 'pluck' ? s.par(x).wave === 'saw' : true));
-    if (s.style !== 'techno' || !tr || (['bass', 'pluck', 'pad'] as TrackName[]).some((x) => s.par(x).sweep > 0)) return null;
+    if ((s.style !== 'techno' && !trancy(s)) || !tr || (['bass', 'pluck', 'pad'] as TrackName[]).some((x) => s.par(x).sweep > 0)) return null;
     return offer(tr === 'bass' ? 49 : 37, [tr], t`16마디에 걸쳐 소리를 천천히 열고 닫기`, t`먹먹하던 소리가 조금씩 밝아졌다가 다시 어두워져요. 음은 그대로인데도 무언가 다가오는 것처럼 들려요.`, level(s, tr, 'sweep', 16));
   } },
   { id: 'n.drive', group: 'sound', run: (s) => (s.style === 'techno' && s.tempo >= 138 && s.has('kick') && s.par('kick').drive < 0.05
@@ -626,7 +700,7 @@ const RULES: Rule[] = [
     ? offer(33, ['ride'], t`뒤쪽 두 마디에만 라이드 얹기`, t`쟁 하고 퍼지는 심벌이 두 마디 쉬고 두 마디 나와요. 나올 때마다 방이 한 번 더 밝아지는 느낌이에요.`, writeLine(s.src, 'ride', '. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . x . . . x . . . x . . . x . | . . x . . . x . . . x . . . x .')) : null) },
   { id: 'n.cross', group: 'rhythm', run: (s) => (fastGrid(s) && s.four && s.has('hat') && !s.has('perc') && s.par('perc').gain > 0.01 && DRUM_TRACKS.reduce((n, x) => n + (s.has(x) ? count(s, x) : 0), 0) < 20
     ? offer(34, ['perc'], t`일곱 칸마다 도는 작은 소리 더하기`, t`마디는 열여섯 칸인데 이 소리는 일곱 칸마다 돌아요. 매번 다른 자리에 떨어져서 오래 들어도 질리지 않아요.`, setSetting(writeLine(s.src, 'perc', 'x . . x . . .'), 'perc.poly', 'on')) : null) },
-  { id: 'g.break', group: 'rhythm', run: (s) => (s.style === 'break' && s.has('snare') && s.par('snare').vary === 0
+  { id: 'g.break', group: 'rhythm', run: (s) => ((s.style === 'break' || (s.style === 'dnb' && !s.half)) && s.has('snare') && s.par('snare').vary === 0
     ? offer(37, ['snare'], t`스네어가 가끔 저절로 달라지게 하기`, t`빈칸에서 작은 소리가 가끔 튀어나와서, 잘라 붙인 드럼처럼 살아 움직여요.`, level(s, 'snare', 'vary', 0.15)) : null) },
 ];
 
@@ -644,7 +718,7 @@ function stays(s: Song): number[] {
 }
 /** techno often holds one bass note under moving chords on purpose; that is a style, not a mistake */
 function pedal(s: Song): boolean {
-  if (s.style !== 'techno') return false;
+  if (s.style !== 'techno' && !held(s) && !(s.style === 'ambient' && s.drums)) return false;
   const n = new Map<number, number>(), f = s.all('bass').flat();
   for (const h of f) n.set(mod(h.midi, 12), (n.get(mod(h.midi, 12)) ?? 0) + 1);
   return Math.max(0, ...n.values()) >= f.length * 0.7;
@@ -731,7 +805,9 @@ export function ideas(src: string, o: { skip?: Set<string>; hasScenes?: boolean 
   if (!o.hasScenes && !o.skip?.has('a.song') && complete(s) && arrange(src).length) {
     out.push({ id: 'a.song', group: 'song', score: 50, tracks: [], code: src, special: 'arrange', title: t`곡으로 펼치기`, why: t`지금은 같은 부분이 계속 돌아요. 악기를 빼고 더해 시작, 고조, 절정, 쉼, 마무리를 만들면 처음과 끝이 있는 곡이 돼요.` });
   }
-  return mix(out.map((x, i) => ({ x, i })).sort((a, b) => b.x.score - a.x.score || a.i - b.i).map((a) => a.x));
+  // what a genre does without on purpose (drums in music without drums) comes after everything else, whatever its group
+  const drum = ['r.kick', 'r.back', 'r.hat'], late = (x: Idea) => drum.includes(x.id) && x.score < 30, sorted = out.map((x, i) => ({ x, i })).sort((a, b) => b.x.score - a.x.score || a.i - b.i).map((a) => a.x);
+  return [...mix(sorted.filter((x) => !late(x))), ...sorted.filter(late)];
 }
 /** a hand of three should not be three ideas about the same thing, unless something basic is missing */
 function mix(list: Idea[]): Idea[] {
@@ -808,7 +884,7 @@ export function explain(src: string): Fact[] {
   }
   if (s.drums) {
     const back = (['snare', 'clap'] as TrackName[]).find((x) => s.has(x) && s.all(x).some((b) => b.some((h) => h.pos === 4 || h.pos === 12)));
-    const k = s.has('kick') ? (s.four ? t`킥이 네 박을 모두 짚어요. 그래서 멈추지 않고 걷는 것처럼 들려요.` : t`킥이 네 박을 다 짚지 않고 비껴가요. 그래서 걷기보다 흔들거리는 느낌이 나요.`) : t`킥이 없어서 바닥에 닿지 않고 떠 있는 느낌이 나요.`;
+    const k = s.has('kick') ? (s.half ? t`드럼은 빠른데 짝 소리는 마디 한가운데에서 한 번만 나요. 그래서 절반 빠르기로 묵직하게 흔들려요.` : s.four ? t`킥이 네 박을 모두 짚어요. 그래서 멈추지 않고 걷는 것처럼 들려요.` : t`킥이 네 박을 다 짚지 않고 비껴가요. 그래서 걷기보다 흔들거리는 느낌이 나요.`) : t`킥이 없어서 바닥에 닿지 않고 떠 있는 느낌이 나요.`;
     out.push({ id: 'beat', title: t`박자`, text: k + (back ? ' ' + (back === 'clap' ? t`2박과 4박의 클랩이 손뼉 치는 자리를 알려 줘요.` : t`2박과 4박의 스네어가 손뼉 치는 자리를 알려 줘요.`) : ''), tracks: ['kick', ...(back ? [back] : [])] });
   } else if (src.trim() && Object.keys(s.p.tracks).length) out.push({ id: 'beat', title: t`박자`, text: t`드럼이 없어서 시간이 느리게 흐르는 것처럼 들려요.`, tracks: [] });
   if (s.has('bass') && s.bars('bass')) {

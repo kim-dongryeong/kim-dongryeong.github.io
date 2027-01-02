@@ -91,15 +91,23 @@ body { margin: 0; }
 .nc .menu > * { text-align: left; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); text-decoration: none; font-size: 14px; } .nc .menu > *:not(.keys):hover { background: var(--key); } .nc .menu .keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: center; margin: 6px 0 0; padding: 12px; border-top: 1px solid var(--pop-line); border-radius: 0; font-size: 12.5px; color: var(--dim); } .nc .keys dd { margin: 0; } .nc .keys kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px solid var(--pop-line); border-radius: 6px; background: var(--key2); color: var(--text); font: 600 12px var(--mono); text-align: center; box-sizing: border-box; }
 
 /* ---------- songs ---------- */
-.nc .songs { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 7px 14px; margin: 10px 0 12px; }
-.nc .songs :is(h2, h3) { margin: 0; font-size: 13px; font-weight: 600; color: var(--dim); white-space: nowrap; }
-.nc .pgrid { display: contents; } .nc .prow1 { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; } .nc .pgrid h3 { grid-row: 2; grid-column: 1; } .nc .pgrid h3 + .prow1 { grid-column: 2 / -1; grid-row: 2; }
-.nc .pcard { display: inline-flex; align-items: baseline; gap: 7px; padding: 7px 13px; border-radius: 99px; border: 1px solid var(--line2); background: transparent; transition: background .15s; white-space: nowrap; }
-.nc .pcard:hover { background: var(--panel2); } .nc .pcard b { font-size: 13.5px; font-weight: 600; } .nc .pcard small { color: var(--dim2); font: 600 11.5px var(--mono); }
-.nc .pdeck:empty { display: none; } .nc .pdeck { font: 800 11px var(--mono); }
+.nc .songs { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; margin: 8px 0 12px; }
+.nc .songs h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.nc .fams { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .nc .fams::-webkit-scrollbar, .nc .prow1::-webkit-scrollbar { display: none; }
+.nc .fams button { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--dim); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s; } .nc .fams button:hover { color: var(--text); background: var(--panel2); } .nc .fams button[aria-selected='true'] { background: var(--sel); color: #fff; } .nc .fams :focus-visible, .nc .prow1 :focus-visible { outline-offset: -2px; }
+.nc .fmark { display: inline-flex; gap: 2px; } .nc .fmark:empty { display: none; } .nc .fmark i { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font: 800 10px var(--mono); color: var(--ink); background: var(--a); } .nc .fmark .fb { background: var(--b); }
+/* one shelf of songs; its height never changes, so the decks below stay where they are */
+.nc .pgrid { position: relative; grid-column: 1 / -1; min-width: 0; } .nc .prow1 { display: flex; gap: 6px; min-height: 42px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.nc .pcard { flex: none; position: relative; display: grid; grid-template-columns: auto auto; align-content: center; justify-content: start; column-gap: 8px; height: 42px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--line2); background: transparent; text-align: left; line-height: 1.25; transition: background .15s; white-space: nowrap; }
+.nc .pcard:hover { background: var(--panel2); } .nc .pcard b { grid-column: 1; font-size: 13.5px; font-weight: 600; } .nc .pcard small { grid-column: 1; display: flex; gap: 7px; align-items: baseline; color: var(--dim2); font-size: 12px; } .nc .pcard small i { font: 600 11.5px var(--mono); }
+.nc .pdeck:empty { display: none; } .nc .pdeck { grid-column: 2; grid-row: 1 / 3; align-self: center; font: 800 12px var(--mono); }
 .nc .pcard[data-deck='A'] { background: var(--a); border-color: var(--a); color: var(--ink); } .nc .pcard[data-deck='B'] { background: var(--b); border-color: var(--b); color: var(--ink); }
 .nc .pcard[data-deck='AB'] { background: var(--paper); color: var(--ink); } .nc .pcard:not([data-deck='']) small { color: inherit; }
-.nc .dice { display: flex; gap: 6px; align-items: center; }
+/* more songs that way: the row fades out under an arrow */
+.nc .pmore { position: absolute; top: 0; bottom: 0; z-index: 1; display: none; align-items: center; width: 44px; padding: 0 4px; border: 0; background: none; color: var(--text); } .nc .pmore svg { width: 24px; height: 24px; border-radius: 50%; background: var(--sel); } .nc .pmore path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .nc .pmore:active:enabled { transform: none; }
+.nc .prow1 { --l: 0px; --r: 0px; mask-image: linear-gradient(90deg, transparent calc(var(--l) * .5), #000 calc(var(--l) * 1.3), #000 calc(100% - var(--r) * 1.3), transparent calc(100% - var(--r) * .5)); } .nc .before .prow1 { --l: 60px; } .nc .after .prow1 { --r: 60px; }
+.nc .pr { right: 0; justify-content: end; } .nc .pl { left: 0; justify-content: start; } .nc .pl svg { transform: scaleX(-1); } .nc .before .pl, .nc .after .pr { display: flex; }
+.nc .dice { display: flex; gap: 6px; align-items: center; grid-column: 3; grid-row: 1; } .nc .dice select { width: 132px; }
 .nc .dicebtn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px 6px 10px; border-radius: 9px; border: 0; background: var(--home); color: var(--ink); font-weight: 700; font-size: 13px; white-space: nowrap; } .nc .dicebtn:hover { background: var(--home-hover); }
 .nc .dicebtn svg { width: 19px; fill: currentColor; transition: transform .5s var(--out); } .nc .dicebtn:active svg { transform: rotate(180deg); transition-duration: 0s; }
 .nc .mixmsg { margin: 0 0 8px; text-align: center; font-size: 13px; color: var(--a); } .nc .mixmsg:empty { display: none; }
@@ -117,7 +125,7 @@ body { margin: 0; }
 .nc .dstatus { flex: 1; min-width: 0; font-size: 12.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nc .dstatus.dirty { color: var(--a); } .nc .dstatus.wait { color: var(--flash); } .nc .dstatus.err { color: var(--warn); }
 .nc .undo, .nc .redo { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; display: grid; place-items: center; } .nc .undo svg, .nc .redo svg { width: 19px; } .nc .undo:hover:enabled, .nc .redo:hover:enabled { background: var(--panel2); }
-.nc .dpre { width: 124px; }
+.nc .dprew { position: relative; display: inline-flex; flex: none; width: 160px; } .nc .dpre { width: 100%; color: transparent; } .nc .dpre :is(option, optgroup) { color: var(--text); background: var(--panel2); } .nc .dprew::after { content: ''; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border: solid var(--dim); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; } .nc .dpre { appearance: none; height: 30px; } .nc .dpn { position: absolute; left: 9px; right: 23px; top: 50%; translate: 0 -50%; font-size: 13px; text-overflow: ellipsis; pointer-events: none; white-space: nowrap; overflow: hidden; }
 .nc .apply { height: 30px; padding: 0 10px; border-radius: 8px; border: 0; background: var(--acc); color: var(--ink); font-weight: 700; font-size: 13px; white-space: nowrap; }
 .nc .apply kbd { font: 600 11px var(--mono); opacity: .75; }
 .nc .deck[data-mode='grid'] .codeview, .nc .deck[data-mode='grid'] .apply, .nc .deck[data-mode='code'] .grid { display: none; }
@@ -142,6 +150,9 @@ body { margin: 0; }
 .nc .cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0; background: var(--well); border-radius: 9px; padding: 0 2px; }
 .nc .cell { position: relative; height: 34px; min-width: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; touch-action: none; border-radius: 7px; transform: none !important; }
 .nc .cells:not([style*='--n:3;']) .cell:nth-child(4n+1):not(:first-child)::before { content: ''; position: absolute; left: -.5px; top: 8px; bottom: 8px; width: 1px; background: var(--beat); }
+/* 24 and 48 steps: a line on every beat, not every 4 steps */
+.nc .cells:is([data-beat='6'], [data-beat='12']) .cell:nth-child(n):not(:first-child)::before { content: none; }
+.nc .cells[data-beat='6'] .cell:nth-child(6n+1):not(:first-child)::before, .nc .cells[data-beat='12'] .cell:nth-child(12n+1):not(:first-child)::before { content: ''; position: absolute; left: -.5px; top: 8px; bottom: 8px; width: 1px; background: var(--beat); }
 .nc .cell i { width: 7px; height: 7px; border-radius: 50%; background: var(--off); transition: width .18s var(--out), height .18s var(--out), background .12s; font-style: normal; }
 .nc .cell:hover i { background: var(--off-hover); width: 11px; height: 11px; }
 .nc .cell.on i { width: min(19px, 78%); height: auto; aspect-ratio: 1; background: var(--lamp); box-shadow: 0 1px 9px color-mix(in srgb, var(--lamp) 45%, transparent); }
@@ -261,9 +272,9 @@ html.midi-learn .nc [data-midi] { outline: 2px dashed var(--solo); outline-offse
 @media (min-width: 1700px) { .nc .strips { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
 
 /* ---------- narrower ---------- */
-@media (max-width: 1420px) { .nc .launch .mchk { display: none; } .nc .dpre { width: 96px; } }
+@media (max-width: 1420px) { .nc .launch .mchk { display: none; } .nc .dprew { width: 136px; } }
 @media (max-width: 1180px) {
-  .nc .launch { display: none; }
+  .nc .launch { display: none; } .nc .songs { grid-template-columns: minmax(0, 1fr) auto; } .nc .songs h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .nc .dice { grid-column: 2; } .nc .dice select { width: 104px; } .nc .songs { column-gap: 8px; } .nc .fams { gap: 0; } .nc .fams button { padding: 0 6px; gap: 4px; }
   .nc .decks { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .nc .deck-a { grid-column: 1; } .nc .deck-b { grid-column: 2; }
   .nc .console { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 240px 1fr 1fr; align-items: center; gap: 24px; } .nc #viz { display: none; }
   .nc .deck > header { flex-wrap: wrap; } .nc .dstatus { order: 9; flex: 1 0 100%; } .nc .modes { margin-right: auto; }
@@ -275,9 +286,12 @@ html.midi-learn .nc [data-midi] { outline: 2px dashed var(--solo); outline-offse
   .nc { padding: 10px 10px 96px; }
   .nc .transport { position: fixed; z-index: 70; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--bar); border-top: 1px solid var(--line2); justify-content: space-between; gap: 12px; }
   .nc .tempo input, .nc .phrase { display: none; } .nc .tv { min-width: 0; } .nc .top { min-height: 0; justify-content: space-between; } .nc .topright { gap: 5px; } .nc .recbox, .nc .tfeel, .nc #tour-btn { display: none; } .nc .tbtn { padding: 6px 10px; } .nc h1 { font-size: 19px; }
-  .nc .songs { grid-template-columns: minmax(0, 1fr); gap: 6px; } .nc .songs h2, .nc .songs h3, .nc .pgrid h3 + .prow1, .nc .dice { grid-column: 1; grid-row: auto; } .nc .songs h3 { margin-top: 4px; } .nc .prow1 { gap: 5px; } .nc .prow1 .pcard { padding: 7px 10px; gap: 5px; } .nc .dice { margin-top: 4px; flex-wrap: wrap; } .nc .dicebtn { flex: 1; justify-content: center; }
+  .nc .songs { grid-template-columns: minmax(0, 1fr); gap: 7px; } .nc .fams { flex-wrap: wrap; gap: 2px; overflow: visible; } .nc .fams button { height: 36px; padding: 0 11px; }
+  /* two songs on top of each other, so that five or six are in sight */
+  .nc .prow1 { display: grid; grid-auto-flow: column; grid-template-rows: 46px 46px; grid-auto-columns: max-content; gap: 5px; margin-inline: -10px; padding-inline: 10px; } .nc .pcard { height: auto; padding: 0 12px; } .nc .pmore { display: none !important; } .nc .before .prow1 { --l: 30px; } .nc .after .prow1 { --r: 30px; }
+  .nc .dice { grid-column: 1; grid-row: auto; flex-wrap: wrap; } .nc .dicebtn { flex: 1; justify-content: center; }
   .nc .sides { display: flex; gap: 6px; margin-bottom: 8px; } .nc .sides button { flex: 1; padding: 9px; border-radius: 10px; border: 0; background: var(--panel); color: var(--dim); font-weight: 700; } .nc .sides button[aria-checked='true'][data-side='a'] { background: var(--a); color: var(--ink); } .nc .sides button[aria-checked='true'][data-side='b'] { background: var(--b); color: var(--ink); }
-  .nc .decks { display: flex; flex-direction: column; } .nc[data-side='a'] .deck-b, .nc[data-side='b'] .deck-a { display: none; } .nc .deck .tag, .nc .apply kbd { display: none; } .nc .deck[data-mode='code'] .dstatus:not(.err) { display: none; } .nc .dpre { width: 110px; } .nc .dstatus { flex: 1; order: 0; } .nc .modes { margin: 0; }
+  .nc .decks { display: flex; flex-direction: column; } .nc[data-side='a'] .deck-b, .nc[data-side='b'] .deck-a { display: none; } .nc .deck .tag, .nc .apply kbd { display: none; } .nc .deck[data-mode='code'] .dstatus:not(.err) { display: none; } .nc .dprew { width: auto; flex: 2 1 110px; } .nc .dpre { height: 34px; } .nc .deck .dstatus:not(.err, .dirty, .wait) { display: none; } .nc .dstatus { flex: 1; order: 0; } .nc .modes { margin: 0; }
   .nc .grid { padding: 0 8px 10px; } .nc .grow { grid-template-columns: minmax(0, 1fr) 30px; gap: 2px 4px; } .nc .gname { grid-column: 1; } .nc .gmore { grid-column: 2; grid-row: 1; height: 24px; } .nc .grow > :is(.cells, .gpad, .garp, .gair) { grid-column: 1 / -1; grid-row: 2; } .nc .gbody { gap: 9px; } .nc .cell { height: 42px; } .nc .cell.note { height: 56px; } .nc .cell.note.on i { font-size: 11px; }
   .nc .console { display: flex; } .nc .ringbox { max-width: 340px; margin: 6px auto 0; width: 100%; }
   .nc .mixer .msq { display: none; } .nc .strips { grid-template-columns: 1fr 1fr; } .nc .ms button { width: 34px; height: 32px; }

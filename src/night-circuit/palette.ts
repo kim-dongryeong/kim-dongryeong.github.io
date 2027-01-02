@@ -2,7 +2,7 @@
 // Press several in a row and they fill the line from left to right.
 
 import { type Program, type TrackName, TRACKS, TRACK_KO, WAVES, TEMPO_MIN, TEMPO_MAX, takes } from './lang';
-import { LAMP, STARTER, SCALE_INFO, ROOTS, rootLabel, isDrum, isSample, chordChoices, noteChoices } from './model';
+import { LAMP, STARTER, SCALE_INFO, WAVE_INFO, WOBBLES, ROOTS, rootLabel, isDrum, isSample, chordChoices, noteChoices } from './model';
 import { t, tr as T } from './i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -11,7 +11,7 @@ type Item = [token: string, label: string, cls?: string];
 const PARAMS: Record<string, () => string> = {
   gain: () => t`음량 0–1.5`, pan: () => t`좌우 -1–1`, reverb: () => t`공간의 울림 0–1`, delay: () => t`메아리 0–1`, cutoff: () => t`밝기 0–1`, decay: () => t`울리는 길이 0–1`,
   wave: () => t`소리 종류`, fill: () => t`몇 마디마다 끝을 채울지 0–32`, rev: () => t`몇 마디마다 거꾸로 칠지 0–32`, thin: () => t`빼먹을 확률 0–1`, vary: () => t`바꿔 칠 확률 0–1`, poly: () => t`마디와 어긋나게 돌기 on / off`,
-  reso: () => t`찌르는 소리 0–1`, env: () => t`칠 때마다 열리는 정도 0–1`, drive: () => t`거칠기 0–1`, pump: () => t`킥에 맞춰 숨쉬기 0–1`, sweep: () => t`몇 마디에 걸쳐 열리고 닫힐지 0–32`, rumble: () => t`킥 뒤로 구르는 저음 0–1`,
+  reso: () => t`찌르는 소리 0–1`, env: () => t`칠 때마다 열리는 정도 0–1`, drive: () => t`거칠기 0–1`, pump: () => t`킥에 맞춰 숨쉬기 0–1`, sweep: () => t`몇 마디에 걸쳐 열리고 닫힐지 0–32`, rumble: () => t`킥 뒤로 구르는 저음 0–1`, wobble: () => t`한 마디에 몇 번 와우와우 열릴지 0–32, 8개까지`,
 };
 
 export class Palette {
@@ -50,13 +50,15 @@ export class Palette {
     const btn = ([tok, label, cls = '']: Item) => `<button type="button" data-tok="${esc(tok)}" class="${cls}"><code>${esc(tok)}</code>${label}</button>`;
     if ((TRACKS as readonly string[]).includes(name)) {
       const k = name as TrackName, ko = T(TRACK_KO[k]);
+      if (param === 'wave' && WAVES[k]) return wrap(t`${ko} 소리 종류. 누르면 바뀌어요.`, WAVES[k]!.map((w) => `<button type="button" data-at="1" data-arg="${w}"><code>${w}</code>${WAVE_INFO[k]![w].name()} · ${WAVE_INFO[k]![w].like()}</button>`).join(''), LAMP[k]);
+      if (param === 'wobble' && takes(k, param)) return wrap(t`한 마디에 몇 번 와우와우 열릴지. 숫자를 여러 개(8개까지) 쓰면 마디를 똑같이 나눠 차례로 써요. 0은 끔이에요.`, [['0', () => t`끔`] as const, ...WOBBLES].map(([v, l]) => `<button type="button" data-line="${k}.wobble ${v}"><code>${v}</code>${l()}</button>`).join(''), LAMP[k]);
       if (param !== undefined) {
         return wrap(t`${ko} 소리 설정. 이름 뒤에 값을 써요.`, Object.entries(PARAMS).filter(([n]) => takes(k, n)).map(([n, d]) => `<span class="${n === param ? 'cur' : ''}"><code>${k}.${n}</code>${d()}${n === 'wave' ? ' ' + WAVES[k]!.join(' / ') : ''}</span>`).join(''), LAMP[k]);
       }
       if (isDrum(k) || (k === 'pad' && afterHits)) {
-        const items: Item[] = [['x', t`치기`], ['X', t`세게`], ['.', t`쉼`], ['x?', t`가끔만`]];
+        const items: Item[] = [['x', t`치기`], ['X', t`세게`], [',', t`아주 여리게`], ['.', t`쉼`], ['x?', t`가끔만`]];
         if (isSample(k)) items.push(...noteChoices(p, k, bar)[1].map((c): Item => [c.token, c.deg ? t`${c.midi - 60}반음 높게` : t`녹음한 높이`]));
-        if (k === 'hat') items.splice(2, 0, ['o', t`길게`], ['O', t`길고 세게`]);
+        if (k === 'hat') items.splice(3, 0, ['o', t`길게`], ['O', t`길고 세게`]);
         return wrap(t`${ko} 줄에 쓸 수 있는 기호`, items.map(btn).join('') + `<button type="button" data-tok="|"><code>|</code>${t`다음 마디`}</button><button type="button" data-tok="x(5,16)"><code>x(5,16)</code>${t`16칸에 5번 고르게`}</button>`, LAMP[k]);
       }
       if (k === 'pad') {
@@ -118,7 +120,7 @@ export class Palette {
   }
   private insertLine(text: string) {
     const { s, e, text: cur } = this.line();
-    const name = text.split(/[: ]/)[0];
+    const name = text.split(/[: ]/)[0].replace('.', '\\.');
     if (!cur.trim() || new RegExp(`^\\s*${name}(?![\\w.])`, 'i').test(cur)) this.type(s, e, text); else this.type(e, e, '\n' + text);
     this.key = ''; this.sync();
   }

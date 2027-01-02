@@ -4,6 +4,7 @@
 //   tempo 122            scale a minor        swing 0.12        vinyl 0.4
 //   kick:  x . . . x . . . x . . . x . . .
 //   hat:   x x o x | x x o X?                  (| separates bars, ? = 50 % chance, ! or upper case = accent)
+//   snare: . , . , X . , . . , . , X . . ,?     (, = a ghost hit: very quiet)
 //   bass:  1 ~ . 1 . . 5- . eb2 . . . ~ . . .  (scale degree 1–7, - / + octave, note names, ~ ties)
 //   bass:  1> 1+ . 3>! 1 . . .                  (> glides into the next note without striking it again)
 //   s1:    x . x 3 . 5 . .                     (your own sound file: x = as recorded, notes move its pitch)
@@ -11,6 +12,7 @@
 //   pluck: arp updown 16 x2                    (arpeggiates the current pad chord)
 //   air:   0.6                                 (generative random-walk texture, density 0–1)
 //   pad.reverb 0.6   bass.cutoff 0.3   pluck.wave bell   bass.reso 0.7   pad.pump 0.8   kick.rumble 0.5
+//   bass.wobble 4 4 8 12                       (how often the filter opens per bar, for each part of the bar)
 //
 // The parser returns a Program plus a token list used for syntax colouring and step highlighting,
 // and errors with line / column so the editor can point at the exact word.
@@ -46,7 +48,7 @@ const PC: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
 
 export interface Pitch { midi?: number; deg?: number; oct?: number }
-export interface Ev { i: number; len: number; vel: number; prob: number; open: boolean; pitch?: Pitch; /** glides into the next note */ slide?: boolean }
+export interface Ev { i: number; len: number; vel: number; prob: number; open: boolean; pitch?: Pitch; /** glides into the next note */ slide?: boolean; /** a very quiet hit (,) */ ghost?: boolean }
 export interface Bar { n: number; events: Ev[]; ids: string[] }
 export interface Chord { deg: number; seventh: boolean; rest: boolean; id: string }
 export interface Params {
@@ -56,6 +58,8 @@ export interface Params {
   /** filter resonance; how far the filter opens on each note (0.5 = the classic sound); distortion; ducking under the kick;
    *  bars for one slow opening and closing of the filter (0 = off); low rolling tail of the kick */
   reso: number; env: number; drive: number; pump: number; sweep: number; rumble: number;
+  /** how many times per bar the bass filter opens: one number for each equal part of the bar. Empty or all 0 = off */
+  wobble: number[];
 }
 export type TrackProg =
   | { type: 'steps'; line: number; bars: Bar[] }
@@ -84,12 +88,14 @@ export interface ParseResult {
   errors: ParseError[];
 }
 
-const P = (gain: number, o: Partial<Params> = {}): Params => ({ gain, pan: 0, reverb: 0, delay: 0, cutoff: 0.5, decay: 0.5, wave: '', fill: 0, rev: 0, thin: 0, vary: 0, poly: 0, reso: 0, env: 0.5, drive: 0, pump: 0, sweep: 0, rumble: 0, ...o });
+const P = (gain: number, o: Partial<Params> = {}): Params => ({ gain, pan: 0, reverb: 0, delay: 0, cutoff: 0.5, decay: 0.5, wave: '', fill: 0, rev: 0, thin: 0, vary: 0, poly: 0, reso: 0, env: 0.5, drive: 0, pump: 0, sweep: 0, rumble: 0, wobble: [], ...o });
+/** velocity of a ghost hit */
+export const GHOST = 0.3;
 export const DEFAULT_PARAMS: Record<TrackName, Params> = {
-  kick: P(0.95, { reverb: 0.03 }),
-  snare: P(0.55, { reverb: 0.2, pan: 0.04 }),
+  kick: P(0.95, { reverb: 0.03, wave: 'round' }),
+  snare: P(0.55, { reverb: 0.2, pan: 0.04, wave: 'classic' }),
   clap: P(0.5, { reverb: 0.28, pan: -0.04 }),
-  hat: P(0.3, { reverb: 0.08, pan: 0.18, decay: 0.3 }),
+  hat: P(0.3, { reverb: 0.08, pan: 0.18, decay: 0.3, wave: 'metal' }),
   ride: P(0.3, { reverb: 0.1, pan: -0.16, decay: 0.45 }),
   perc: P(0.45, { reverb: 0.16, pan: 0.24, decay: 0.4, wave: 'rim' }),
   bass: P(0.62, { cutoff: 0.35, decay: 0.35, wave: 'round' }),
@@ -99,23 +105,31 @@ export const DEFAULT_PARAMS: Record<TrackName, Params> = {
   s1: P(0.7, { cutoff: 1, decay: 1 }),
   s2: P(0.7, { cutoff: 1, decay: 1 }),
 };
-const PARAM_NAMES = ['gain', 'pan', 'reverb', 'delay', 'cutoff', 'decay', 'wave', 'fill', 'rev', 'thin', 'vary', 'poly', 'reso', 'env', 'drive', 'pump', 'sweep', 'rumble'];
+const PARAM_NAMES = ['gain', 'pan', 'reverb', 'delay', 'cutoff', 'decay', 'wave', 'fill', 'rev', 'thin', 'vary', 'poly', 'reso', 'env', 'drive', 'pump', 'sweep', 'rumble', 'wobble'];
 const VARIATION = ['fill', 'rev', 'thin', 'vary', 'poly'];
 /** sound kinds per track; the first one is what you get without a wave line */
-export const WAVES: Partial<Record<TrackName, string[]>> = { perc: ['rim', 'tom', 'cowbell', 'metal'], bass: ['round', 'acid', 'square', 'reese'], pad: ['saw', 'fm'], pluck: ['string', 'bell', 'saw'] };
+export const WAVES: Partial<Record<TrackName, string[]>> = {
+  kick: ['round', '808', 'punch', 'dusty'], snare: ['classic', 'crack', 'fat', '808', 'dusty'], hat: ['metal', 'tight', 'dusty'],
+  perc: ['rim', 'tom', 'cowbell', 'metal', 'shaker', 'conga', 'clave'],
+  bass: ['round', 'acid', 'square', 'reese', '808', 'growl', 'saw', 'organ', 'log'],
+  pad: ['saw', 'fm', 'organ', 'strings', 'choir', 'super'],
+  pluck: ['string', 'bell', 'saw', 'keys', 'piano', 'flute', 'stab', 'cowbell'],
+};
 const FILTERED: TrackName[] = ['bass', 'pad', 'pluck'];
 /** does a setting do anything on this track (and, when given, with this sound kind)? */
 export function takes(tr: TrackName, param: string, wave?: string): boolean {
   if (param === 'wave') return !!WAVES[tr];
   if (param === 'rumble') return tr === 'kick';
+  if (param === 'wobble') return tr === 'bass';
   if (param === 'pump') return tr !== 'kick';
   if (param === 'sweep') return FILTERED.includes(tr);
-  if (param === 'reso' || param === 'env') return FILTERED.includes(tr) && (tr !== 'pluck' || wave === undefined || wave === 'saw');
+  if (param === 'reso' || param === 'env') return FILTERED.includes(tr) && (tr !== 'pluck' || wave === undefined || wave === 'saw' || wave === 'stab');
   if (param === 'fill') return DRUMS.includes(tr);
   if (VARIATION.includes(param)) return DRUMS.includes(tr) || tr === 'bass' || tr === 'pluck';
   return true;
 }
-const RANGE: Record<string, [number, number]> = { gain: [0, 1.5], pan: [-1, 1], reverb: [0, 1], delay: [0, 1], cutoff: [0, 1], decay: [0, 1], fill: [0, 32], rev: [0, 32], thin: [0, 1], vary: [0, 1], poly: [0, 1], reso: [0, 1], env: [0, 1], drive: [0, 1], pump: [0, 1], sweep: [0, 32], rumble: [0, 1] };
+const RANGE: Record<string, [number, number]> = { gain: [0, 1.5], pan: [-1, 1], reverb: [0, 1], delay: [0, 1], cutoff: [0, 1], decay: [0, 1], fill: [0, 32], rev: [0, 32], thin: [0, 1], vary: [0, 1], poly: [0, 1], reso: [0, 1], env: [0, 1], drive: [0, 1], pump: [0, 1], sweep: [0, 32], rumble: [0, 1], wobble: [0, 32] };
+export const WOBBLE_MAX = 8;
 const GLOBALS = ['tempo', 'scale', 'swing', 'vinyl'];
 const ARP_MODES = ['up', 'down', 'updown', 'random'];
 
@@ -273,8 +287,18 @@ export function parse(src: string): ParseResult {
         err(head, $t`fill(마디 끝 채우기)은 드럼과 샘플 트랙에만 됩니다. bass · pluck 에는 vary 나 rev 를 써 보세요.`);
         extra(0);
       } else if (!takes(tr, param)) {
-        err(head, param === 'rumble' ? $t`rumble(킥 뒤로 구르는 저음)은 kick 에만 됩니다.` : param === 'pump' ? $t`pump 는 킥이 울릴 때 다른 소리를 낮추는 설정이라 kick 에는 쓸 수 없습니다.` : $t`${param} 은(는) 필터가 있는 트랙(${FILTERED.join(', ')})에만 됩니다.`);
-        extra(1);
+        err(head, param === 'rumble' ? $t`rumble(킥 뒤로 구르는 저음)은 kick 에만 됩니다.` : param === 'wobble' ? $t`wobble(박자에 맞춰 와우와우 열리고 닫히기)은 bass 에만 됩니다.` : param === 'pump' ? $t`pump 는 킥이 울릴 때 다른 소리를 낮추는 설정이라 kick 에는 쓸 수 없습니다.` : $t`${param} 은(는) 필터가 있는 트랙(${FILTERED.join(', ')})에만 됩니다.`);
+        // every value of a wrong wobble line is one mistake, not eight
+        if (param !== 'wobble') extra(1);
+      } else if (param === 'wobble') {
+        const vals = args.slice(0, WOBBLE_MAX).map((w) => {
+          if (/^\d+$/.test(w.t) && Number(w.t) <= RANGE.wobble[1]) { w.cls = 'num'; return Number(w.t); }
+          err(w, $t`'${w.t}' — bass.wobble 에는 한 마디에 몇 번 열릴지 0–32 사이 정수를 1–8개 쓰세요. 여러 개 쓰면 마디를 똑같이 나눠 차례로 써요. 0은 끔입니다. 예: bass.wobble 4 4 8 12`);
+          return 0;
+        });
+        if (!args.length) err(head, $t`bass.wobble 뒤에 한 마디에 몇 번 열릴지 쓰세요. 예: bass.wobble 4 4 8 12`);
+        else if (args.length > WOBBLE_MAX) err(args[WOBBLE_MAX], $t`bass.wobble 에는 값을 ${WOBBLE_MAX}개까지 쓸 수 있습니다.`);
+        params[tr].wobble = vals;
       } else if (param === 'poly' && args[0] && /^(on|off)$/i.test(args[0].t)) {
         args[0].cls = 'kw'; params[tr].poly = args[0].t.toLowerCase() === 'on' ? 1 : 0;
         extra(1);
@@ -422,7 +446,7 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note' | 'sample'
         t = t.slice(0, -1);
       }
       let ev: Ev | null = null;
-      const own = kind === 'sample' && !/^[xXoO]$/.test(t) ? parsePitch(t) : null;
+      const own = kind === 'sample' && !/^[xXoO,]$/.test(t) ? parsePitch(t) : null;
       if (own) {
         ev = { i, len: 1, vel: acc ? 1 : 0.72, prob, open: false, pitch: own };
         w.cls = own.midi !== undefined ? 'note' : 'deg';
@@ -431,9 +455,13 @@ function parseSteps(ws0: W[], idPrefix: string, kind: 'drum' | 'note' | 'sample'
           const big = acc || t === 'X' || t === 'O';
           ev = { i, len: 1, vel: big ? 1 : 0.72, prob, open: t === 'o' || t === 'O' };
           w.cls = big ? 'acc' : 'hit';
-        } else if (t.includes('>')) err(w, $t`'${w.t}' 에 붙인 미끄러지기(>)는 음이 있는 bass 와 pluck 에만 됩니다.`);
-        else if (kind === 'sample') err(w, $t`'${w.t}' 은(는) 샘플 줄에 쓸 수 없습니다. x(녹음한 그대로 틀기) X(세게) .(쉼) 또는 음(1–7, '5-' 는 한 옥타브 아래, '3+' 는 위, c4)을 쓰세요. 뒤에 ! 를 붙이면 세게, ? 는 가끔만 울립니다.`);
-        else err(w, $t`'${w.t}' 은(는) 드럼 스텝이 아닙니다. x(치기) X(세게) o(열린 소리) .(쉼) ~(늘이기), 뒤에 ? 를 붙이면 50% 확률입니다.`);
+        } else if (t === ',' && !acc) {
+          ev = { i, len: 1, vel: GHOST, prob, open: false, ghost: true };
+          w.cls = 'hit';
+        } else if (t === ',') err(w, $t`'${w.t}' — 콤마(,)는 아주 여리게 치는 기호라서 세게(!)와 함께 쓸 수 없습니다. 여리게는 ',', 세게는 'X' 로 쓰세요.`);
+        else if (t.includes('>')) err(w, $t`'${w.t}' 에 붙인 미끄러지기(>)는 음이 있는 bass 와 pluck 에만 됩니다.`);
+        else if (kind === 'sample') err(w, $t`'${w.t}' 은(는) 샘플 줄에 쓸 수 없습니다. x(녹음한 그대로 틀기) X(세게) ,(아주 여리게) .(쉼) 또는 음(1–7, '5-' 는 한 옥타브 아래, '3+' 는 위, c4)을 쓰세요. 뒤에 ! 를 붙이면 세게, ? 는 가끔만 울립니다.`);
+        else err(w, $t`'${w.t}' 은(는) 드럼 스텝이 아닙니다. x(치기) X(세게) ,(아주 여리게) o(열린 소리) .(쉼) ~(늘이기), 뒤에 ? 를 붙이면 50% 확률입니다.`);
       } else {
         const pitch = parsePitch(t);
         if (pitch) {
