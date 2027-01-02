@@ -49,7 +49,7 @@ const cardG = [50, 10, 340, 120, 200, 150, 110, 400], cardC = ['#e0701f', '#f4dd
           <a class="lang" href={t.other.href} hreflang={t.other.lang} lang={t.other.lang}>{t.other.label}</a>
           <a class="btn" href="/contact/">{t.askShort}</a>
         </header>
-        <div class="wrap intro"><h1>{t.h1}</h1><p>{t.lead}</p></div>
+        <div class="wrap intro"><h1>{t.h1}</h1><p>{t.lead}<b>{t.soon}</b></p></div>
         <div class="scene" id="scene">
           <div class="card"><b>{t.card}</b><ul>{t.cardItems.map((n, i) => <li><i style={`background:${cardC[i]}`}></i><span>{n}</span>{cardG[i]}g</li>)}</ul></div>
           <svg class="pot" id="heroPot" viewBox="0 0 420 372" role="img" aria-label={t.potAlt}></svg>
@@ -88,7 +88,7 @@ const cardG = [50, 10, 340, 120, 200, 150, 110, 400], cardC = ['#e0701f', '#f4dd
             <fieldset><legend>{t.dayL}</legend><div class="row" id="day">{t.days.map((x, i) => <button type="button" class="pill" aria-pressed={i === 0 ? 'true' : 'false'}>{x}</button>)}</div></fieldset>
           </div>
           <div><svg id="gymTray" viewBox="0 0 600 426" role="img" aria-label={t.trayAlt}></svg></div>
-          <div class="said"><p class="verdict" id="verdict" aria-live="polite"></p><p class="fine">{t.assume}</p></div>
+          <div class="said"><p class="verdict" id="verdict" aria-live="polite"></p><p class="fine">{t.assume}<span id="avg"></span></p></div>
         </div>
         <div class="prep"><div class="top"><div><h3>{t.prepH}</h3><p class="lead" id="prepTxt" aria-live="polite"></p></div><div class="row"><button type="button" class="pill" id="boxLess">{t.boxLess}</button><button type="button" class="pill" id="boxMore">{t.boxMore}</button></div></div><div class="boxes" id="boxes"></div></div>
       </div></section>
@@ -96,7 +96,7 @@ const cardG = [50, 10, 340, 120, 200, 150, 110, 400], cardC = ['#e0701f', '#f4dd
       <section class="week">
         <div class="wrap"><h2 set:html={t.weekH} /><p class="lead">{t.weekP}</p></div>
         <div class="strip"><div class="cloth"></div><div class="wrap"><div class="days" id="days"></div></div></div>
-        <div class="wrap two"><div><h3>{t.kgH}</h3><div id="weight"></div></div><div><h3>{t.keepH}</h3><table class="sum"><tbody>{t.keep.map(([a, b], i) => <tr><td>{a}{i === 1 && <small>{t.keepS}</small>}</td><td>{b}</td></tr>)}</tbody></table></div></div>
+        <div class="wrap two"><div><h3>{t.kgH}</h3><div id="weight"></div></div><div><h3>{t.keepH}</h3><table class="sum"><tbody>{t.keep.map(([a, b], i) => <tr><td>{a}{i === 1 && <small>{t.keepS}</small>}</td><td>{b}</td></tr>)}</tbody></table><p class="fine">{t.keepP}</p></div></div>
       </section>
 
       <section class="find"><div class="wrap"><h2 set:html={t.findH} />

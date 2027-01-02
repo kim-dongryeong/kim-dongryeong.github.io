@@ -188,7 +188,7 @@ footer a{color:#fff;text-underline-offset:4px}
 @media(min-width:761px) and (max-width:1000px){.pot{width:34%}.tray{left:33.5%;width:41%}.phone{width:174px}}
 .kg{margin:30px 0 16px}.said{grid-column:1/-1}.said .verdict{margin-top:0}.fine{margin-top:10px;font-size:15.5px;color:#3d4355}
 .sum small{display:block;font-size:15px;color:var(--soft)}
-.facts{grid-template-columns:repeat(3,1fr)}
+.facts{grid-template-columns:repeat(4,1fr);gap:20px 40px}.intro p b{display:block;font-weight:750;color:var(--cobalt)}
 button:disabled{opacity:.45;cursor:default}
 footer a{display:inline-block}
-@media(max-width:900px){.facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.facts{grid-template-columns:1fr 1fr}}@media(max-width:600px){.facts{grid-template-columns:minmax(0,1fr)}}

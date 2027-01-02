@@ -138,13 +138,14 @@ const near = (n, s) => Math.round(n / s) * s;
 function planDay(kg) { // Mifflin-St Jeor for a man of 174 cm and 33, four training days; 7,700 kcal per kg of body weight
   const keep = (10 * kg + 6.25 * 174 - 5 * 33 + 5) * 1.6, pace = [-.005, 0, .0025][aim], even = Math.max(1500, keep + pace * kg * 7700 / 7);
   const p = near(Math.min([2, 1.6, 1.8][aim] * kg, even * .35 / 4), 5), fat = near(Math.max(.6 * kg, even * .27 / 9), 5), k = near(even + (rest_ ? -300 * 4 / 7 : 300 * 3 / 7), 10);
-  return { k, p, f: fat, c: near((k - p * 4 - fat * 9) / 4, 5), v: 400 };
+  return { avg: near(even, 10), gap: near(even - keep, 5), k, p, f: fat, c: near((k - p * 4 - fat * 9) / 4, 5), v: 400 };
 }
 function gym() {
   const kg = +$('#kg').value, G = planDay(kg), left = G.p - EATEN.p, s = Math.ceil(left / 1.03 - 1e-9);
   $('#kgOut').textContent = `${kg}kg`; $('#kg').style.setProperty('--p', `${(kg - 50) * 2}%`);
   gymTray.set(EATEN, G);
   $('#verdict').textContent = say('goal', { p: G.p, k: f(G.k) }) + (left <= 0 ? T.had : s > 100 ? say('short', { n: left - 103 }) : say('fit', { s, n: left }));
+  $('#avg').textContent = say('avg', { a: f(G.avg) }) + (G.gap ? say(G.gap < 0 ? 'less' : 'moreK', { d: Math.abs(G.gap) }) : T.even);
 }
 $('#kg').oninput = gym;
 [['#aim', (i) => { aim = i; }], ['#day', (i) => { rest_ = i; }]].forEach(([q, set]) => [...$(q).children].forEach((b, i, all) => { b.onclick = () => { set(i); all.forEach((x, j) => x.setAttribute('aria-pressed', i === j)); gym(); }; }));
