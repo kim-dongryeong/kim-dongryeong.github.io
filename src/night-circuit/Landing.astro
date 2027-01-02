@@ -32,6 +32,8 @@ const HEAR: Record<string, string> = {
 // eight roads, each with its own songs; families without a song yet stay off the map
 const FAMILY: Record<Family, string> = { house: T('하우스', 'House'), techno: T('테크노', 'Techno'), psy: T('싸이·트랜스', 'Psy & trance'), hiphop: T('힙합', 'Hip-hop'), dubstep: T('덥스텝', 'Dubstep'), dnb: T('드럼앤드베이스', 'Drum & bass'), ambient: T('앰비언트', 'Ambient'), more: T('그 밖에', 'And more') };
 const roads = FAMILIES.filter((f) => BY_FAMILY[f].length).map((f) => ({ f, songs: BY_FAMILY[f], rolls: ROLLABLE.some((p) => p.family === f) }));
+/** two well-known kinds from each road, so nobody has to open it to learn what is inside */
+const SIGN: Record<Family, string[]> = { house: [T('딥', 'deep'), T('시카고', 'Chicago')], techno: [T('애시드', 'acid'), T('하드', 'hard')], psy: [T('풀온', 'full-on'), T('고아', 'Goa')], hiphop: [T('로파이', 'lo-fi'), T('트랩', 'trap')], dubstep: [T('브로스텝', 'brostep'), T('리딤', 'riddim')], dnb: [T('리퀴드', 'liquid'), T('정글', 'jungle')], ambient: [T('새벽', 'dawn'), T('드론', 'drone')], more: [T('신스웨이브', 'synthwave'), T('브레이크비트', 'breakbeat')] };
 const first = roads.find((r) => r.f === 'techno')?.f ?? roads[0].f;
 const count = (n: number) => T(`${n}곡`, n === 1 ? '1 song' : `${n} songs`);
 /** what a song is called, and a word on what to listen for where it has no title of its own */
@@ -150,7 +152,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 
             <p>{T(`${roads.length}갈래 길에 ${PRESETS.length}곡이 있어요. 누르면 지금 나오는 음악에서 자연스럽게 넘어가고, 모든 곡은 스튜디오에서 열어 마음대로 바꿀 수 있어요.`, `${roads.length} roads, ${PRESETS.length} songs. Press one and the music drives over to it. Every song opens in the studio, ready to change.`)}</p>
           </div>
           <div class="stops" role="tablist" aria-label={T('음악 종류', 'Kinds of music')} style={`--n:${roads.length}`}>
-            {roads.map(({ f, songs }) => <button type="button" role="tab" id={`way-${f}`} data-way={f} aria-controls={`list-${f}`} aria-selected={f === first ? 'true' : 'false'} tabindex={f === first ? 0 : -1}><canvas aria-hidden="true"></canvas><b>{f === 'dnb' && ko ? <>드럼앤드<wbr />베이스</> : FAMILY[f]}</b><span>{count(songs.length)}</span></button>)}
+            {roads.map(({ f, songs }) => <button type="button" role="tab" id={`way-${f}`} data-way={f} aria-controls={`list-${f}`} aria-selected={f === first ? 'true' : 'false'} tabindex={f === first ? 0 : -1}><canvas aria-hidden="true"></canvas><b>{f === 'dnb' && ko ? <>드럼앤드<wbr />베이스</> : FAMILY[f]}</b><span>{count(songs.length)}</span><span class="sign">{SIGN[f].map((w) => <i>{w}</i>)}</span></button>)}
           </div>
           {roads.map(({ f, songs, rolls }) => <div class="list" role="tabpanel" id={`list-${f}`} aria-labelledby={`way-${f}`} hidden={f !== first}>
             {songs.map((p) => <button type="button" data-song={p.id}><b>{ko ? p.name : p.en}</b><em>{p.tempo} BPM</em><span>{under(p)}</span></button>)}
