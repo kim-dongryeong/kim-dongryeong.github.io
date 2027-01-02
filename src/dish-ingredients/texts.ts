@@ -28,7 +28,7 @@ export const TEXTS = {
     kgH: 'The direction matters more than one morning', keepH: 'Your own maintenance calories',
     keep: [['Eaten per day, four-week average', '2,220kcal'], ['1kg lost in four weeks, per day', '275kcal'], ['Calories that keep your weight', '2,495kcal']], keepS: '7,700kcal ÷ 28 days', keepP: 'The textbook formula says 2,600kcal. This person really uses 105kcal less.',
     findH: 'Ate something else?<br>Just type it', findL: 'What you ate', findV: 'rice 1 bowl, egg 2', findB: 'Add',
-    facts: ['Nutrition numbers come straight from the Korean government’s food composition, dish and packaged-food databases.', 'There is no account. Your records stay in your browser, and a backup file moves them to another device.', 'An estimated weight is marked ≈. If a food has no data, the total says what is missing.', 'The goal is a starting point for healthy adults, not medical advice. The app never suggests a deficit to anyone under 18 or already underweight.'],
+    facts: ['Nutrition numbers come straight from the Korean government’s food composition, dish and packaged-food databases.', 'There is no account. Your records stay in your browser. If you choose to sync your phone and computer, only a locked copy that the server can’t read is sent.', 'An estimated weight is marked ≈. If a food has no data, the total says what is missing.', 'The goal is a starting point for healthy adults, not medical advice. The app never suggests a deficit to anyone under 18 or already underweight.'],
     endH: 'The pot is empty and the tray is full', endP: 'The app works but is not open to everyone yet. Leave a message and I will tell you the day it opens.',
     endPot: 'An empty pot', endTray: 'A full tray',
     js: {
@@ -71,7 +71,7 @@ export const TEXTS = {
     kgH: '체중은 하루하루보다 흐름으로', keepH: '내 유지 열량도 내 기록으로',
     keep: [['4주 동안 하루 평균 먹은 열량', '2,220kcal'], ['4주 동안 줄어든 1kg을 하루로 나눈 열량', '275kcal'], ['체중이 그대로인 하루 열량', '2,495kcal']], keepS: '7,700kcal ÷ 28일', keepP: '공식으로 어림하면 2,600kcal이지만, 이 사람의 몸이 실제로 쓰는 열량은 그보다 105kcal 적었어요.',
     findH: '집밥이 아닌 날도<br>말하듯이 적어요', findL: '먹은 것', findV: '밥 1공기, 계란 2개', findB: '적기',
-    facts: ['영양 숫자는 농촌진흥청의 국가표준식품성분표와 식품의약품안전처의 음식, 가공식품 자료에서 그대로 가져와요.', '가입하지 않고 써요. 기록은 내 브라우저에만 저장되고, 백업 파일로 다른 기기에 옮길 수 있어요.', '어림한 무게에는 ≈가 붙어요. 영양을 모르는 음식이 있으면 합계 옆에 무엇이 빠졌는지 적어요.', '목표는 건강한 성인을 위한 출발점이고 의학적 조언이 아니에요. 18세 미만이거나 이미 저체중인 분에게는 감량 목표를 내지 않아요.'],
+    facts: ['영양 숫자는 농촌진흥청의 국가표준식품성분표와 식품의약품안전처의 음식, 가공식품 자료에서 그대로 가져와요.', '가입하지 않고 써요. 기록은 내 브라우저에 저장돼요. 휴대전화와 컴퓨터를 맞추기로 하면, 서버가 읽을 수 없게 잠근 사본만 보내요.', '어림한 무게에는 ≈가 붙어요. 영양을 모르는 음식이 있으면 합계 옆에 무엇이 빠졌는지 적어요.', '목표는 건강한 성인을 위한 출발점이고 의학적 조언이 아니에요. 18세 미만이거나 이미 저체중인 분에게는 감량 목표를 내지 않아요.'],
     endH: '냄비는 비고, 식판은 찼어요', endP: '앱은 동작하지만 아직 공개하기 전이에요. 글을 남겨 주시면 열리는 날 알려 드릴게요.',
     endPot: '빈 냄비', endTray: '가득 찬 식판',
     js: {
