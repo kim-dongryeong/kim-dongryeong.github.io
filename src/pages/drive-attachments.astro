@@ -52,7 +52,7 @@ const og = new URL(`${a}/og.png`, Astro.site);
         <section class="hero wrap">
           <h1><span class="heavy">Big files go to Drive.</span> <span class="light">Your notes stay light.</span></h1>
           <div class="pitch">
-            <p>Drive Attachments is a free Obsidian plugin. Drop a file into a note and it uploads to your own Google Drive. You still see it right there in the note.</p>
+            <p>Drive Attachments is a free Obsidian plugin. Drop a file into a note and it uploads to your own Google Drive. You still see it right there in the note, on your computer and on your iPhone or Android phone.</p>
             <a class="button" href={install}>Install in Obsidian</a>
           </div>
         </section>
@@ -215,11 +215,31 @@ const og = new URL(`${a}/og.png`, Astro.site);
       </picture>
     </section>
 
+    <section class="wrap" id="phone" aria-labelledby="phone-title">
+      <div class="pocket">
+        <div class="pocket-text">
+          <h2 id="phone-title">On iPhone and Android too.</h2>
+          <p>Open a note on your phone and the photos, videos, sound and PDFs from your Drive are there. They don’t fill up your phone, because they stay in Drive.</p>
+          <p>Install the plugin on your phone as well. Then choose <b>Connect my phone</b> in the plugin settings on your computer, and point your phone’s camera at the code.</p>
+          <p class="pocket-note">Phones show your files. You add and organize them on your computer, on Mac, Windows or Linux.</p>
+        </div>
+        <div class="phone" role="img" aria-label="A note on a phone, showing a photo and a video that are stored in Google Drive">
+          <div class="phone-screen">
+            <b>Mirror Lake</b>
+            <p>Two nights at Mirror Lake with Ada and Tom.</p>
+            <img src={`${a}/sunset.webp`} alt="" width="1000" height="563" loading="lazy" />
+            <p>We took the boat out before breakfast.</p>
+            <div class="phone-video"><img src={`${a}/boat.webp`} alt="" width="854" height="480" loading="lazy" /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="private" aria-labelledby="private-title">
       <div class="wrap">
         <h2 id="private-title">Nothing between you and your Drive.</h2>
-        <div class="route" role="img" aria-label="Your computer connects directly to your Google Drive">
-          <span>Obsidian on your computer</span><i></i><span>Your Google Drive</span>
+        <div class="route" role="img" aria-label="Your devices connect directly to your Google Drive">
+          <span>Obsidian on your devices</span><i></i><span>Your Google Drive</span>
         </div>
         <ul class="facts">
           <li><b>No server of ours.</b> Files go straight from Obsidian to Google.</li>
@@ -248,7 +268,7 @@ const og = new URL(`${a}/og.png`, Astro.site);
       <h2 id="questions-title">Good to know</h2>
       <dl>
         <div><dt>Google says the app isn’t verified. Is that right?</dt><dd>Yes. The app is the one you just made for yourself, so Google has not reviewed it. Choose Advanced, then “Go to” and the name of your app.</dd></div>
-        <div><dt>Does it work on my phone?</dt><dd>Yes, for looking at your files. Set the plugin up on your computer first, then choose “Connect my phone” in its settings and point your phone’s camera at the code. Uploading and organizing is done on the computer.</dd></div>
+        <div><dt>Does it work on iPhone and Android?</dt><dd>Yes, for looking at your files. Set the plugin up on your computer first, then choose “Connect my phone” in its settings and point your phone’s camera at the code. Uploading and organizing is done on the computer.</dd></div>
         <div><dt>What happens without internet?</dt><dd>Your notes work. Files that live in Drive show again when you are back online. If an upload fails, the file is saved in your vault, so nothing is lost.</dd></div>
         <div><dt>What if I stop using the plugin?</dt><dd>Your files are ordinary files in your own Drive and stay there.</dd></div>
         <div><dt>Can it see my whole Drive?</dt><dd>It can read your Drive to let you browse and search it. In the settings you can limit it to the files it uploaded itself.</dd></div>

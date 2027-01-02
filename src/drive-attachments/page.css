@@ -155,7 +155,7 @@ figcaption { margin-top: 12px; color: var(--soft); font-size: .92rem; }
 /* Do it all: the chosen word is heavy, the others stay light */
 .hands h2, .same h2 { max-width: 20ch; }
 .verbs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px clamp(14px, 1.6vw, 24px); margin-top: clamp(24px, 3vw, 40px); }
-.verbs button { display: inline-grid; justify-items: start; padding: 6px 0; border: 0; background: none; font-size: clamp(1.55rem, .9rem + 1.75vw, 2.5rem); line-height: 1.1; letter-spacing: -.02em; cursor: pointer; }
+.verbs button { display: inline-grid; justify-items: start; padding: 6px 0; border: 0; background: none; font-size: min(2.7vw, 2.5rem); line-height: 1.1; letter-spacing: -.02em; cursor: pointer; }
 .verbs span, .verbs button::after { grid-area: 1 / 1; }
 .verbs button::after { content: attr(data-word); visibility: hidden; font-weight: 900; font-stretch: 116%; }
 .verbs span { font-weight: 300; transition: font-weight .25s, font-stretch .25s; }
@@ -174,13 +174,13 @@ html.js .verb-list { display: none; }
 .frame-view { overflow: hidden; border-radius: 8px; }
 .frame-view > img, .frame-view > video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .blurred { filter: blur(7px); scale: 1.05; }
-.pdf { height: 350px; overflow: auto; display: grid; gap: 12px; padding: 12px; background: #6f7773; }
-.pdf:focus-visible { outline-offset: -3px; }
-.pdf > div { background: #fff; color: #1c2622; }
-.pdf img { width: 100%; }
-.pdf-text { padding: 9% 10% 22%; font-size: .95rem; }
-.pdf-text h4 { margin: 0 0 8px; font-size: 1.3rem; }
-.pdf-text p + p { margin-top: 8px; }
+.reader { height: 350px; overflow: auto; display: grid; gap: 12px; padding: 12px; background: #6f7773; }
+.reader:focus-visible { outline-offset: -3px; }
+.reader > div { background: #fff; color: #1c2622; }
+.reader img { width: 100%; }
+.reader-text { padding: 9% 10% 22%; font-size: .95rem; }
+.reader-text h4 { margin: 0 0 8px; font-size: 1.3rem; }
+.reader-text p + p { margin-top: 8px; }
 .grip { position: absolute; right: -13px; bottom: -13px; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: nwse-resize; touch-action: none; }
 .grip::before { content: ''; position: absolute; inset: 9px 9px 9px 9px; border: solid #1d8a63; border-width: 0 5px 5px 0; border-radius: 0 0 11px; opacity: .55; transition: opacity .15s; }
 .grip:hover::before, .is-sizing .grip::before, [data-verb='resize'] .grip::before { opacity: 1; }
@@ -261,6 +261,20 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
 .move p + p { margin-top: 1rem; }
 .move .dialog img { width: 100%; }
 
+/* The phone stands on the lower edge of the block */
+.pocket { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px clamp(32px, 7vw, 104px); padding: 0 clamp(24px, 6vw, 88px) 0 clamp(20px, 4vw, 56px); overflow: hidden; border-radius: 16px; background: var(--marigold); color: #12382d; }
+.pocket-text { align-self: center; padding-block: clamp(32px, 5vw, 64px); }
+.pocket-text p + p { margin-top: 1rem; }
+.pocket-note { font-weight: 600; }
+.phone { align-self: end; height: 500px; margin-top: 48px; padding: 11px 11px 0; border-radius: 46px 46px 0 0; background: #0b1f19; }
+.phone-screen { height: 100%; padding: 46px 18px 0; overflow: hidden; border-radius: 36px 36px 0 0; background: #fff; color: #1c2622; font-size: .97rem; line-height: 1.45; }
+.phone-screen b { font-size: 1.5rem; font-weight: 750; letter-spacing: -.015em; }
+.phone-screen p { margin-top: 6px; }
+.phone-screen img { width: 100%; border-radius: 8px; }
+.phone-screen > img { margin: 12px 0 14px; }
+.phone-video { position: relative; margin-top: 12px; }
+.phone-video::after { content: ''; position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Cpath d='M21 16v20l16-10z' fill='%2312382d'/%3E%3C/svg%3E"); }
+
 body > .private { margin-top: clamp(64px, 8vw, 120px); padding-block: clamp(56px, 7vw, 96px); background: var(--deep); color: var(--deep-ink); }
 .route { display: flex; align-items: center; gap: 18px; margin: 36px 0 40px; font-weight: 700; font-size: clamp(1rem, .8rem + .8vw, 1.35rem); }
 .route span { padding: 14px 20px; border-radius: 10px; background: var(--deep-ink); color: #12382d; }
@@ -293,7 +307,7 @@ dd { max-width: 62ch; margin-top: 4px; color: var(--soft); }
 }
 @media (max-width: 760px) {
   .pitch { flex-wrap: wrap; }
-  .demo, .bench, .same, .real .lead, .organize, .browse, .move, .questions, .steps { grid-template-columns: minmax(0, 1fr); }
+  .demo, .bench, .same, .pocket, .real .lead, .organize, .browse, .move, .questions, .steps { grid-template-columns: minmax(0, 1fr); }
   .bar nav a:not(.button) { display: none; }
   .file { padding: 4px; }
   .file img { width: 100%; height: auto; aspect-ratio: 3 / 2; }
@@ -308,9 +322,12 @@ dd { max-width: 62ch; margin-top: 4px; color: var(--soft); }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .tree { min-height: 400px; }
   .verbs { justify-content: flex-start; }
+  .verbs button { font-size: 1.55rem; }
+  .pocket-text { padding-bottom: 0; }
+  .phone { justify-self: center; width: min(100%, 300px); height: 420px; margin-top: 12px; }
   .bench-note { min-height: 0; margin: 10px 10px 0; }
   .bench-page { min-height: 350px; padding-inline: 18px; }
-  .pdf { height: 230px; }
+  .reader { height: 230px; }
   .bench-drive { min-height: 530px; }
   .picks label, .picks img { width: 100px; }
   .picks img { height: 66px; }

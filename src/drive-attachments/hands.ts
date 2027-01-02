@@ -34,6 +34,7 @@ let shown = '';
 let editing = '';
 let dragged = '';
 let width = 500;
+let wanted = width;
 // Every new action makes the one before it stop.
 let turn = 0;
 
@@ -149,7 +150,7 @@ function show(id: string): void {
   const item = find(id);
   frame.dataset.kind = item.kind;
   if (item.kind === 'pdf') {
-    view.innerHTML = `<div class="pdf" tabindex="0" role="region" aria-label="trail-map.pdf, 2 pages"><div><img src="${ASSETS}/map.webp" alt="Page 1: a trail map around Mirror Lake" width="842" height="595"></div><div class="pdf-text"><h4>Before you go</h4><p>The loop is 7 km and takes about two hours.</p><p>Water is at the boat house. The north shore has no shade after noon.</p><p>The last boat leaves at 18:30.</p></div></div>`;
+    view.innerHTML = `<div class="reader" tabindex="0" role="region" aria-label="trail-map.pdf, 2 pages"><div><img src="${ASSETS}/map.webp" alt="Page 1: a trail map around Mirror Lake" width="842" height="595"></div><div class="reader-text"><h4>Before you go</h4><p>The loop is 7 km and takes about two hours.</p><p>Water is at the boat house. The north shore has no shade after noon.</p><p>The last boat leaves at 18:30.</p></div></div>`;
   } else if (item.kind === 'video') {
     view.innerHTML = `<video src="${ASSETS}/boat.mp4" poster="${ASSETS}/boat.webp" width="854" height="480" muted loop playsinline controls aria-label="A slow view across the lake"></video>`;
     if (!calm) view.querySelector('video')!.play().catch(() => undefined);
@@ -163,6 +164,7 @@ function show(id: string): void {
 
 const widest = () => frame.parentElement!.clientWidth - 2 * parseFloat(getComputedStyle(frame.parentElement!).paddingLeft);
 function setWidth(next: number): void {
+  wanted = next;
   const max = Math.min(widest(), 600);
   width = Math.round(Math.max(160, Math.min(max, next)));
   frame.style.width = `${width}px`;
@@ -189,7 +191,7 @@ grip.addEventListener('keydown', (e) => {
   turn++;
   setWidth(width + step);
 });
-addEventListener('resize', () => setWidth(width));
+addEventListener('resize', () => setWidth(wanted));
 search.addEventListener('input', () => { turn++; draw(); });
 bench.addEventListener('pointerdown', () => { touched = true; });
 
@@ -219,7 +221,7 @@ const actions: Record<Verb, (alive: () => boolean) => Promise<void>> = {
   async preview(alive) {
     show('map');
     draw();
-    const pdf = view.querySelector('.pdf')!;
+    const pdf = view.querySelector('.reader')!;
     await wait(900);
     if (alive() && !calm) pdf.scrollTo({ top: 130, behavior: 'smooth' });
   },
