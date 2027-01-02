@@ -1,13 +1,21 @@
 /* What only the page about the Chrome extension has. The rest is in page.css. */
-.sheet.c-hero { padding: clamp(24px, 4vh, 48px) clamp(20px, 3.9vw, 56px) 0; overflow: hidden; }
+.sheet.c-hero { padding-block: clamp(24px, 4vh, 48px) clamp(20px, 3.9vw, 56px); }
 .c-hero h1 { font-size: clamp(40px, min(6.4vw, 11vh), 92px); line-height: 1.02; min-height: 0; text-wrap: balance; }
 .c-say { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); align-items: end; }
 .c-say .lead { margin: 0; } .c-say .lead b { color: var(--ink); font-weight: 640; } .c-say .go { margin-top: 18px; }
 .soon { font-weight: 640; border-radius: 9px; padding: 11px 18px; box-shadow: inset 0 0 0 1.5px var(--action); color: var(--action); }
 /* The page on the left and the side panel on the right, as in the browser. */
-.web { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 372px); margin: clamp(24px, 4.4vh, 48px) calc(-1 * clamp(20px, 3.9vw, 56px)) 0; border-top: 1px solid var(--line); }
+.web { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 372px); }
+.browser { margin-top: clamp(24px, 4.4vh, 48px); } .browser .win-bar { background: color-mix(in oklab, var(--ink) 11%, var(--sheet)); border-bottom: 0; }
+.browser .web-tab { cursor: default; border: 0; background: var(--frame); min-width: 0; flex: 0 1 300px; padding-inline: 16px; display: block; line-height: 36px; overflow: hidden; text-overflow: ellipsis; }
+.address { display: flex; align-items: center; gap: 14px; padding: 7px 14px; background: var(--frame); border-bottom: 1px solid var(--edge); color: var(--quiet); } .address > svg, .address .off { flex: none; line-height: 0; } .address .off { opacity: .4; }
+.url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--sheet); border-radius: 99px; padding: 5px 16px; font-size: 15px; line-height: 1.45; color: var(--ink); } .pinned { flex: none; padding: 5px; border-radius: 99px; background: color-mix(in oklab, var(--ink) 11%, transparent); }
+.browser { position: relative; } .waiting .web article .sig { color: inherit; background: none; text-decoration: none; } .waiting .chips button[aria-pressed="true"] { background: var(--sheet); color: inherit; box-shadow: inset 0 0 0 1px var(--line); }
+.chips button.pointed { background: var(--c); color: var(--t); box-shadow: none; } .chips button.pointed span { color: inherit; } .tools .pointed { transform: scale(.95); }
+.panel-name { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 640; margin: -6px 0 16px; }
 .web article { padding: clamp(20px, 2.6vw, 36px) clamp(20px, 3.9vw, 56px) clamp(28px, 3vw, 44px); min-width: 0; }
-.site { font-size: 16px; color: var(--quiet); } .web .note-title { font-size: clamp(25px, 2.5vw, 34px); margin-top: 4px; }
+.web article { font-family: Charter, "Iowan Old Style", Georgia, serif; }
+.site { display: flex; justify-content: space-between; gap: 16px; font: 400 15px/1.4 var(--sans); color: var(--quiet); padding-bottom: 14px; margin-bottom: 24px; border-bottom: 1px solid var(--line); } .site b { color: var(--ink); font-weight: 700; } .web .note-title { font-size: clamp(25px, 2.5vw, 34px); letter-spacing: -.01em; }
 .web .text { font-size: clamp(17px, 1.35vw, 19px); line-height: 1.66; margin-top: 14px; max-width: 70ch; } .web .text p + p { margin-top: .7em; }
 .web .sig { padding-inline: .1em; margin-inline: -.1em; }
 .web aside { border-left: 1px solid var(--line); background: color-mix(in oklab, var(--ink) 3%, var(--sheet)); padding: 20px 22px 24px; }

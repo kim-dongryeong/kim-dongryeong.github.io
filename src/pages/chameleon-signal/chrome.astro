@@ -44,13 +44,22 @@ const facts: [string, string][] = [
         <p class="go">{STORE ? <a class="button" href={STORE}>Add to Chrome</a> : <span class="soon">Coming soon to the Chrome Web Store</span>}</p>
       </div>
     </div>
+    <div class="win browser" id="browser">
+    <script is:inline>
+      // Begin with the plain page; the demo plays once. Without motion, the finished one stays.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('browser').classList.add('waiting');
+    </script>
+    <svg class="ghost" id="ghost" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v17l4.6-4.3 2.9 6.6 2.9-1.3-2.9-6.4h6.3z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <div class="win-bar" aria-hidden="true"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="web-tab">{ARTICLE.title}</span></div>
+    <div class="address" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 9h-11m4.5-4.5L3.5 9 8 13.5"/></svg><span class="off"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9h11M10 4.5 14.5 9 10 13.5"/></svg></span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9l1.6 1.6m0-3.4v3.4h-3.4"/></svg><span class="url">harbourletter.example/tide-mill</span><span class="pinned"><img src="/icons/chameleon-signal.png" alt="" width="20" height="20" /></span></div>
     <div class="web">
       <article aria-labelledby="web-title">
-        <p class="site">{ARTICLE.site}</p>
+        <p class="site"><b>{ARTICLE.site}</b><span>Weekend edition</span></p>
         <h2 class="note-title" id="web-title"><Lit text={ARTICLE.title} rows={kept} /></h2>
         <div class="text" id="web-text">{ARTICLE.body.map((t) => <p><Lit text={t} rows={kept} /></p>)}</div>
       </article>
       <aside aria-label="Try the side panel">
+        <p class="panel-name" aria-hidden="true"><img src="/icons/chameleon-signal.png" alt="" width="20" height="20" />Chameleon Signal</p>
         <div class="tools js-start" hidden>
           <button type="button" class="all" id="web-all">Find keywords</button>
           <button type="button" class="arrow" id="web-previous" aria-label="Previous match" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 5-5 5 5"/></svg></button>
@@ -60,6 +69,7 @@ const facts: [string, string][] = [
         <input class="js-start" id="web-add" type="text" placeholder="Add a word or phrase" aria-label="Add a word or phrase" autocomplete="off" autocapitalize="off" spellcheck="false" hidden />
         <p class="status" id="web-status" role="status">Point at a word to see it in the article. Click to keep it.</p>
       </aside>
+    </div>
     </div>
   </section>
 

@@ -90,7 +90,7 @@ input.addEventListener('keydown', (event) => {
   settle(`“${word}” stays highlighted.`);
 });
 input.addEventListener('blur', () => { if (input.value) { input.value = ''; settle(); } });
-arrows.forEach((arrow, k) => arrow.addEventListener('click', () => {
+arrows.forEach((arrow, k) => arrow.addEventListener('click', (event) => {
   const marks = parts.flatMap((part) => [...part.querySelectorAll<HTMLElement>('.sig')]);
   if (!marks.length) return;
   const was = current;
@@ -99,11 +99,76 @@ arrows.forEach((arrow, k) => arrow.addEventListener('click', () => {
   marks[current].classList.add('now');
   status.textContent = `${current + 1} of ${marks.length}: “${marks[current].textContent}”`;
   const box = marks[current].getBoundingClientRect();
-  if (box.top < 0 || box.bottom > innerHeight) marks[current].scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  if (event.isTrusted && (box.top < 0 || box.bottom > innerHeight)) marks[current].scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
 }));
 if (touch) status.textContent = 'Tap a word to highlight it in the article.';
 document.querySelectorAll<HTMLElement>('.js-start').forEach((e) => (e.hidden = false));
 settle(touch ? status.textContent! : hint);
+
+/* It plays once by itself: point at a word, find the keywords, go to the next match. Whoever touches it takes over. */
+const browser = $('browser');
+if (browser.classList.contains('waiting')) {
+  const ghost = $('ghost');
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const plain = () => { kept = []; settle(); browser.classList.remove('waiting'); };
+  let stopped = false;
+  let at = '';
+  const stop = (event: Event) => {
+    if (stopped || !event.isTrusted) return;
+    stopped = true;
+    ghost.getAnimations().forEach((a) => a.cancel());
+    browser.querySelectorAll('.pointed').forEach((e) => e.classList.remove('pointed'));
+    settle();
+  };
+  // Before the handlers of the controls, so that what the visitor does is not undone.
+  for (const type of ['pointerdown', 'keydown', 'focusin']) browser.addEventListener(type, stop, { capture: true });
+  browser.querySelector('aside')!.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') stop(event); }, { capture: true });
+  const moveTo = async (target: HTMLElement) => {
+    const to = target.getBoundingClientRect();
+    const box = browser.getBoundingClientRect();
+    const next = `translate(${to.left - box.left + to.width * .6 - 6}px, ${to.top - box.top + to.height * .55 - 3}px)`;
+    const from = at || `${next} translate(-160px, 130px)`;
+    await ghost.animate([{ transform: from, opacity: at ? 1 : 0 }, { transform: next, opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.4, 0, .1, 1)', fill: 'forwards' }).finished.catch(() => {});
+    at = next;
+  };
+  const press = async (button: HTMLButtonElement) => {
+    button.classList.add('pointed');
+    await wait(160);
+    button.classList.remove('pointed');
+    if (!stopped) button.click();
+  };
+  const play = async () => {
+    await wait(900);
+    if (stopped) return;
+    await moveTo(chips[1]);
+    if (stopped) return;
+    chips[1].classList.add('pointed');
+    draw(withWord(1, words[1]));
+    status.textContent = `“${words[1]}”: ${places(count(words[1]))}. Click to keep it.`;
+    await wait(1300);
+    if (stopped) return;
+    chips[1].classList.remove('pointed');
+    settle();
+    await moveTo(all);
+    if (stopped) return;
+    await press(all);
+    await wait(1500);
+    if (stopped) return;
+    await moveTo(arrows[1]);
+    for (let i = 0; i < 3 && !stopped; i++) { await press(arrows[1]); await wait(850); }
+    if (!stopped) ghost.animate([{ transform: at, opacity: 1 }, { transform: at, opacity: 0 }], { duration: 250, fill: 'forwards' });
+    stopped = true;
+  };
+  plain();
+  // Not before the demo can be seen.
+  const seen = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    seen.disconnect();
+    void document.fonts.ready.then(play);
+  }, { threshold: .6 });
+  // On a phone the window is taller than the screen, so what counts is the part where it happens.
+  seen.observe(browser.querySelector('.tools')!);
+}
 
 /* Palettes, styles, and light or dark */
 document.querySelectorAll<HTMLInputElement>('input[name=palette]').forEach((r) => r.addEventListener('change', () => (root.dataset.palette = r.value)));

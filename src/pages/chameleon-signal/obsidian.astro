@@ -7,6 +7,7 @@ import { COLOR_CSS, PALETTES } from '../../chameleon-signal/colors';
 import { HERO, LONG } from '../../chameleon-signal/texts';
 import { SAMPLES } from '../../chameleon-signal/samples';
 import { find } from '../../chameleon-signal/find';
+import { finder } from '../../chameleon-signal/paint';
 import Sentence from '../../chameleon-signal/Sentence.astro';
 
 const repo = 'https://github.com/kim-dongryeong/chameleon-signal-obsidian';
@@ -103,17 +104,25 @@ const matches: [string, string[], string][] = [
             <p class="lead"><b>Chameleon Signal is a free Obsidian plugin.</b> Press <b>Find keywords</b> in its sidebar, and the main words of your note light up. It works offline, without AI, in English and Korean. Your text is not changed.</p>
             <p class="go"><a class="button" href="#install">Install Chameleon Signal</a></p>
           </div>
-          <article aria-labelledby="hero-title">
-            <div class="files js-only"><h2 class="sr" id="files-label">Notes to try</h2>
-              <ul id="files" aria-labelledby="files-label">
+          <div class="win obs">
+            <div class="win-bar files"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><h2 class="sr" id="files-label">Notes to try</h2>
+              <ul id="files" class="js-only" aria-labelledby="files-label">
                 {samples.map((n, i) => <li><button type="button" data-sample={n.id} data-rows={JSON.stringify(n.rows)} aria-pressed={i === 0 ? 'true' : 'false'} lang={n.lang}>{n.tab}</button></li>)}
-                <li><button type="button" class="yours" data-sample="own" aria-pressed="false">Paste your own</button></li>
+                <li><button type="button" class="yours" data-sample="own" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 2v10M2 7h10"/></svg>Paste your own</button></li>
               </ul>
             </div>
-            <div class="head"><h2 class="note-title" id="hero-title">{bees.title}</h2><p class="again js-only"><button type="button" class="again-find" id="again">Find keywords</button><button type="button" class="link" id="undo">Undo</button></p><p class="said js-only" id="said" role="status"></p></div>
-            <div class="own" id="own" hidden><div class="text" id="own-paint" aria-hidden="true"></div><textarea id="own-text" aria-label="Your note" placeholder="Paste a note in English or Korean, then press Find keywords. It stays in this browser." maxlength="20000" spellcheck="false"></textarea></div>
-            <div class="text" id="hero-text">{bees.body.map((t) => <p><Lit text={t} rows={bees.rows} /></p>)}</div>
-          </article>
+            <div class="win-side" aria-hidden="true"><span><img src="/icons/chameleon-signal.png" alt="" width="20" height="20" /></span></div>
+            <article aria-labelledby="hero-title">
+              <h2 class="note-title" id="hero-title">{bees.title}</h2>
+              <div class="own" id="own" hidden><div class="text" id="own-paint" aria-hidden="true"></div><textarea id="own-text" aria-label="Your note" placeholder="Paste a note in English or Korean, then press Find keywords. It stays in this browser." maxlength="20000" spellcheck="false"></textarea></div>
+              <div class="text" id="hero-text">{bees.body.map((t) => <p><Lit text={t} rows={bees.rows} /></p>)}</div>
+            </article>
+            <aside class="found" aria-label="Sidebar of Chameleon Signal">
+              <p class="again js-only"><button type="button" class="again-find" id="again">Find keywords</button><button type="button" class="link" id="undo">Undo</button></p>
+              <ul id="found">{bees.rows.map((r, i) => { const hits = finder(bees.rows)(beesText).filter((h) => h.row === i); return <li><button type="button" class={`s${i + 1}`} data-row={i}><mark class="sig">{r.split(' | ')[0]}</mark><b>{hits.length}</b><span class="strip" aria-hidden="true">{hits.map((h) => <i style={`left:${(h.from / beesText.length * 100).toFixed(1)}%`}></i>)}</span></button></li>; })}</ul>
+              <p class="said js-only" id="said" role="status"></p>
+            </aside>
+          </div>
         </div>
       </section>
 
@@ -154,10 +163,13 @@ const matches: [string, string[], string][] = [
       <section class="wrap" id="read">
         <h2>Go from word to word.</h2>
         <p class="lead">It works like the search in your browser: the word comes to the middle in a stronger shade of its own color, with a frame around it, and you always know which one you are looking at. The strip on top is the whole note, with a tick for every word.</p>
+        <div class="win obs long">
+          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="tabs" role="tablist" aria-label="Sample notes" id="tabs" hidden>
           {LONG.map((n, i) => <button type="button" role="tab" id={`tab-${n.id}`} aria-controls="reader" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-note={n.id} lang={n.lang}>{n.tab}</button>)}
         </div>
-        <div class="reader sheet" id="reader">
+          </div>
+        <div class="reader" id="reader">
           <div class="overview" id="overview" aria-hidden="true"></div>
           <article lang={LONG[0].lang} id="reader-note">
             <div class="finder" id="finder" role="toolbar" aria-label="Highlighted words" lang="en" hidden>
@@ -176,6 +188,7 @@ const matches: [string, string[], string][] = [
             <form id="panel-add" hidden><input type="text" placeholder="Add a word or phrase" aria-label="Add a word or phrase to this note" autocomplete="off" autocapitalize="off" spellcheck="false" /></form>
             <p class="status" id="panel-status" aria-live="polite"></p>
           </aside>
+        </div>
         </div>
       </section>
 

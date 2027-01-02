@@ -10,6 +10,7 @@ const text = $('hero-text');
 const said = $('said');
 const button = $<HTMLButtonElement>('find');
 const again = $<HTMLButtonElement>('again');
+const found = $('found');
 const undo = $('undo');
 const ghost = $('ghost');
 const own = $('own');
@@ -47,6 +48,29 @@ function drawSentence(all: string[]) {
 }
 const area = () => (isOwn ? $('own-paint') : text);
 const places = (row: number) => [...area().querySelectorAll<HTMLElement>(`.sig[data-row="${row}"]`)];
+/** The sidebar: every word with its color, how often it comes up, and where in the note. */
+function drawFound(all: string[]) {
+  const where = all.map((): number[] => []);
+  let length = 0;
+  const walker = document.createTreeWalker(area(), NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const mark = node.parentElement!.closest<HTMLElement>('.sig');
+    if (mark) where[Number(mark.dataset.row)]?.push(length);
+    length += node.nodeValue!.length;
+  }
+  found.replaceChildren(...all.map((row, i) => {
+    const item = document.createElement('li');
+    const line = element('button', `s${i + 1}`) as HTMLButtonElement;
+    line.type = 'button';
+    line.dataset.row = String(i);
+    const strip = element('span', 'strip');
+    strip.ariaHidden = 'true';
+    strip.append(...where[i].map((at) => { const tick = element('i', ''); tick.style.left = `${at / length * 100}%`; return tick; }));
+    line.append(element('mark', 'sig', row.split(' | ')[0]), element('b', '', String(where[i].length)), strip);
+    item.append(line);
+    return item;
+  }));
+}
 /** Text with its words marked. Nothing in it moves: a mark takes its padding back. */
 function painted(value: string, find: ReturnType<typeof finder>, searched = value) {
   return cut(value, find(searched)).map((part) => {
@@ -75,7 +99,8 @@ function state(name: 'before' | 'after') {
   hero.classList.toggle('before', name === 'before');
   hero.classList.toggle('is-own', isOwn);
   button.hidden = name !== 'before';
-  button.disabled = isOwn && !ownText.value.trim();
+  button.disabled = again.disabled = isOwn && !ownText.value.trim();
+  drawFound(name === 'before' ? [] : rows);
   makeRoom();
   words.ariaHidden = name === 'before' ? 'true' : null;
   for (const word of words.querySelectorAll<HTMLButtonElement>('.word')) word.disabled = name === 'before';
@@ -172,7 +197,7 @@ function visit(row: number) {
   hero.querySelectorAll('.now').forEach((m) => m.classList.remove('now'));
   const mark = all[visited.at];
   mark.classList.add('now');
-  words.querySelectorAll('.word').forEach((w, i) => w.classList.toggle('chosen', i === row));
+  for (const list of [words.querySelectorAll('.word'), found.querySelectorAll('button')]) list.forEach((w, i) => w.classList.toggle('chosen', i === row));
   said.textContent = `${mark.textContent}: ${visited.at + 1} of ${all.length}`;
   const box = mark.getBoundingClientRect();
   if (box.top < 0 || box.bottom > innerHeight) mark.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
@@ -234,11 +259,15 @@ const touch = () => { touched = true; };
 hero.addEventListener('focusin', touch);
 // A click by a key has no count.
 button.addEventListener('click', (event) => { touch(); void press({ byKey: event.detail === 0 }); });
-again.addEventListener('click', (event) => { touch(); void replay({ byKey: event.detail === 0 }); });
+again.addEventListener('click', (event) => { touch(); void (button.hidden ? replay : press)({ byKey: event.detail === 0 }); });
 undo.addEventListener('click', () => { touch(); if (isOwn) plainOwn(); else plain(); button.focus({ preventScroll: true }); });
 words.addEventListener('click', (event) => {
   const word = (event.target as Element).closest<HTMLElement>('.word');
   if (word) { touch(); visit(Number(word.dataset.row)); }
+});
+found.addEventListener('click', (event) => {
+  const line = (event.target as Element).closest<HTMLElement>('button');
+  if (line) { touch(); visit(Number(line.dataset.row)); }
 });
 ownText.addEventListener('input', () => {
   clearTimeout(timer);
