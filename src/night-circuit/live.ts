@@ -14,7 +14,7 @@
 // length, so the rotation is zero and the written code reads in the order you played it.
 import { t as $t } from './i18n';
 import type { Engine } from './engine';
-import { parse, pitchToMidi, type Program, type TrackName, type Pitch, type TrackProg } from './lang';
+import { parse, pitchToMidi, DRUMS, type Program, type TrackName, type Pitch, type TrackProg } from './lang';
 import { wavBlob } from './export';
 
 export interface LiveHost {
@@ -37,9 +37,8 @@ export interface Scene { name: string; a: string; b: string }
 
 type Target = 'drums' | 'bass' | 'pluck';
 interface Hit { tr: TrackName; pos: number; end?: number; vel: number; pitch?: Pitch; open: boolean; key: string }
-interface Cell { vel: number; pitch?: Pitch; len: number; open: boolean; prob: number }
+interface Cell { vel: number; pitch?: Pitch; len: number; open: boolean; prob: number; slide?: boolean }
 
-const DRUMS: TrackName[] = ['kick', 'snare', 'clap', 'hat', 's1', 's2'];
 const DRUM_PADS: { tr: TrackName; key: string; label: string; open?: boolean }[] = [
   { tr: 'kick', key: 'a', label: $t`킥` },
   { tr: 'snare', key: 's', label: $t`스네어` },
@@ -48,11 +47,14 @@ const DRUM_PADS: { tr: TrackName; key: string; label: string; open?: boolean }[]
   { tr: 'hat', key: 'g', label: $t`열린 햇`, open: true },
   { tr: 's1', key: 'h', label: $t`샘플 1` },
   { tr: 's2', key: 'j', label: $t`샘플 2` },
+  { tr: 'ride', key: 'k', label: $t`라이드` },
+  { tr: 'perc', key: 'l', label: $t`퍼커션` },
 ];
 // General MIDI drum notes, so a MIDI drum pad controller works without any setup
 const GM: Record<number, { tr: TrackName; open?: boolean }> = {
   35: { tr: 'kick' }, 36: { tr: 'kick' }, 37: { tr: 'snare' }, 38: { tr: 'snare' }, 40: { tr: 'snare' }, 39: { tr: 'clap' },
-  42: { tr: 'hat' }, 44: { tr: 'hat' }, 46: { tr: 'hat', open: true }, 49: { tr: 's1' }, 51: { tr: 's2' },
+  42: { tr: 'hat' }, 44: { tr: 'hat' }, 46: { tr: 'hat', open: true }, 49: { tr: 's1' }, 57: { tr: 's2' }, 52: { tr: 's2' }, 51: { tr: 'ride' }, 53: { tr: 'ride' }, 59: { tr: 'ride' },
+  41: { tr: 'perc' }, 43: { tr: 'perc' }, 45: { tr: 'perc' }, 47: { tr: 'perc' }, 48: { tr: 'perc' }, 50: { tr: 'perc' }, 56: { tr: 'perc' },
 };
 const NOTE = ['c', 'c#', 'd', 'eb', 'e', 'f', 'f#', 'g', 'ab', 'a', 'bb', 'b'];
 const midiName = (m: number) => NOTE[m % 12] + (Math.floor(m / 12) - 1);
@@ -65,7 +67,7 @@ function pitchTok(p: Pitch | undefined): string {
 }
 function cellTok(c: Cell, melodic: boolean): string {
   const acc = c.vel > 0.9;
-  let t = melodic ? pitchTok(c.pitch) + (acc ? '!' : '') : c.open ? (acc ? 'O' : 'o') : acc ? 'X' : 'x';
+  let t = melodic || c.pitch ? pitchTok(c.pitch) + (c.slide ? '>' : '') + (acc ? '!' : '') : c.open ? (acc ? 'O' : 'o') : acc ? 'X' : 'x';
   if (c.prob < 1) t += '?';
   return t;
 }
@@ -108,7 +110,7 @@ function cellsOf(tp: TrackProg | undefined, bars: number): (Cell | null)[] | nul
     for (const ev of b.events) {
       const k = Math.round((ev.i * 16) / b.n);
       if (k > 15) continue;
-      cells[j * 16 + k] = { vel: ev.vel, pitch: ev.pitch, len: Math.max(1, Math.round((ev.len * 16) / b.n)), open: ev.open, prob: ev.prob };
+      cells[j * 16 + k] = { vel: ev.vel, pitch: ev.pitch, len: Math.max(1, Math.round((ev.len * 16) / b.n)), open: ev.open, prob: ev.prob, slide: ev.slide };
     }
   }
   return cells;
@@ -120,7 +122,7 @@ export class Live {
   onScenes: (() => void) | null = null;
   private q: <T extends Element = HTMLElement>(s: string) => T;
   // pad recorder
-  private rec: { phase: 'wait' | 'rec'; deck: number; target: Target; bars: number; mode: 'new' | 'add'; start: number; hits: Hit[]; before: string; silenced: boolean } | null = null;
+  private rec: { phase: 'wait' | 'rec'; deck: number; target: Target; bars: number; mode: 'new' | 'add'; start: number; hits: Hit[]; before: string; silenced: boolean; fromStart: boolean } | null = null;
   private undoText: { deck: number; text: string } | null = null;
   private oct = 0;
   private held = new Map<string, Hit>();
@@ -135,7 +137,7 @@ export class Live {
   private activeScene = -1;
   private queuedScene = -1;
   private phraseDots: HTMLElement[] = [];
-  private wake: { release(): Promise<void> } | null = null;
+  private wake: WakeLockSentinel | null = null;
 
   constructor(private host: LiveHost) {
     const root = host.root;
@@ -154,6 +156,7 @@ export class Live {
     this.q('#al-src').addEventListener('change', () => void this.routeSource());
     document.addEventListener('keydown', (e) => this.key(e, true));
     document.addEventListener('keyup', (e) => this.key(e, false));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.e?.running) void this.keepAwake(true); });
     this.timer = window.setInterval(() => this.tick(), 25);
     this.markPads();
   }
@@ -175,20 +178,23 @@ export class Live {
   private say(id: string, t: string) { this.q(id).textContent = t; }
 
   /** choose the global bar a recording of `bars` bars starts on (and start the transport if it is stopped) */
-  private planStart(e: Engine, bars: number): number {
+  private planStart(e: Engine, bars: number, arm: (start: number) => void) { e.revise(() => this.armAt(e, bars, arm)); }
+  private armAt(e: Engine, bars: number, arm: (start: number) => void) {
     const align = this.alignPhrase();
     const count = this.clickOn();
     if (!e.running) {
       // start so that the take begins on a phrase line, after one bar of count-in when clicks are on
       const takeBar = align ? bars : count ? 1 : 0;
+      // armed first: starting already plans the first steps, and the count-in clicks among them
+      arm(takeBar * 16);
       this.host.startPlay(Math.max(0, takeBar - (count ? 1 : 0)) * 16);
-      return takeBar * 16;
+      return;
     }
     const pos = e.stepAt(e.ctx.currentTime);
     let bar = Math.floor(pos / 16) + 1;
     if (bar * 16 - 1 < e.step) bar++; // the last step before it is already scheduled
     if (align) while (bar % bars) bar++;
-    return bar * 16;
+    arm(bar * 16);
   }
 
   // ------------------------------------------------------------------ pads
@@ -220,7 +226,8 @@ export class Live {
   private key(e: KeyboardEvent, down: boolean) {
     const t = e.target as HTMLElement;
     if (e.metaKey || e.ctrlKey || e.altKey || t.closest('textarea, input, select, [contenteditable="true"]')) return;
-    const k = e.key.toLowerCase();
+    // with a Korean keyboard layout the A key types ㅁ, so the place of the key counts
+    const k = /[ㄱ-ㅎㅏ-ㅣ]/.test(e.key) && e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
     if (down && e.repeat) { if (this.q(`.pad[data-key="${CSS.escape(k)}"]`)) e.preventDefault(); return; }
     if (down && (k === 'z' || k === 'x')) { this.setOct(this.oct + (k === 'x' ? 1 : -1)); e.preventDefault(); return; }
     const code = e.code.startsWith('Digit') ? e.code.slice(5) : k;
@@ -293,8 +300,7 @@ export class Live {
       this.host.applyNow(deck);
       silenced = true;
     }
-    const start = this.planStart(e, bars);
-    this.rec = { phase: 'wait', deck, target, bars, mode, start, hits: [], before, silenced };
+    this.planStart(e, bars, (start) => { this.rec = { phase: 'wait', deck, target, bars, mode, start, hits: [], before, silenced, fromStart: silenced }; });
     this.q('#lr-rec').classList.add('armed');
     this.q('#lr-rec').textContent = $t`■ 취소`;
   }
@@ -391,7 +397,7 @@ export class Live {
       // count-in and recording clicks (unless the metronome already clicks)
       if (this.clickOn() && !e.metronome && step % 4 === 0 && step >= r.start - 16 && step < end) e.click(t, step % 16 === 0);
       // a new melodic take replaces its line: silence the old line from the first step of the take
-      if (r.mode === 'new' && r.target !== 'drums' && !r.silenced && step === r.start - 1) {
+      if (r.mode === 'new' && r.target !== 'drums' && !r.fromStart && step === r.start - 1) {
         r.silenced = true;
         this.host.setText(r.deck, setLine(this.host.text(r.deck), r.target, '.'));
         this.host.applyNow(r.deck);
@@ -420,11 +426,22 @@ export class Live {
     clearTimeout(this.tempoTimer);
     this.tempoTimer = window.setTimeout(() => { if (this.e?.running) for (const s of this.slots) if (s.playing) this.startSlot(s); }, 120);
   }
+  /** loops follow a nudge at once, by turning faster or slower */
+  onBend() {
+    const e = this.e;
+    if (e) for (const s of this.slots) for (const L of s.layers) if (L.src) L.src.playbackRate.value = e.bpm / L.recTempo;
+  }
   /** keep the screen on while playing: a dark laptop in the middle of a set is the worst kind of silence */
   private async keepAwake(on: boolean) {
     try {
-      const wl = (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
-      if (on && wl && !this.wake) this.wake = await wl.request('screen');
+      const wl = (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<WakeLockSentinel> } }).wakeLock;
+      if (on && wl && !this.wake) {
+        const w = await wl.request('screen');
+        this.wake = w;
+        // the browser lets go of the screen when the tab is hidden, so it is asked again on return
+        w.addEventListener?.('release', () => { if (this.wake === w) this.wake = null; });
+        if (!this.e?.running) { await w.release(); this.wake = null; }
+      }
       if (!on && this.wake) { await this.wake.release(); this.wake = null; }
     } catch { /* not allowed or not supported */ }
   }
@@ -452,7 +469,7 @@ export class Live {
     // audio looper
     for (const s of this.slots) this.tickSlot(e, s);
     // scenes: the queued one becomes active once both decks have switched
-    if (this.queuedScene >= 0 && !e.decks[0].pending && !e.decks[1].pending) {
+    if (this.queuedScene >= 0 && !e.switching(0) && !e.switching(1)) {
       this.activeScene = this.queuedScene;
       this.queuedScene = -1;
       this.renderScenes();
@@ -562,8 +579,7 @@ registerProcessor('nc-cap',C)`;
     if (src === 'mic' && !this.mic) { this.say('#al-msg', $t`먼저 "마이크 연결"을 눌러 입력 장치를 연결하세요. 마이크 없이 해 보려면 소리를 "들리는 소리 전체"로 두면 지금 나오는 소리를 녹음해요.`); return; }
     await this.ensureCapture(e);
     const bars = s.len();
-    s.start = this.planStart(e, bars);
-    s.phase = 'wait';
+    this.planStart(e, bars, (start) => { s.start = start; s.phase = 'wait'; });
     s.source = src as 'mix' | 'mic';
     this.renderSlot(s);
   }
@@ -647,7 +663,7 @@ registerProcessor('nc-cap',C)`;
     src.buffer = L.buf;
     src.loop = true;
     // at another tempo the loop is played faster or slower (and so higher or lower), like a record
-    src.playbackRate.value = e.tempo / L.recTempo;
+    src.playbackRate.value = e.bpm / L.recTempo;
     const pos = e.stepAt(at) - L.startStep;
     const frac = (((pos % L.steps) + L.steps) % L.steps) / L.steps;
     src.connect(this.slotOut(e, s));
@@ -740,7 +756,7 @@ registerProcessor('nc-cap',C)`;
     this.queuedScene = this.e?.running ? i : -1;
     if (!this.e?.running) this.activeScene = i;
     this.renderScenes();
-    this.say('#scene-msg', ok ? $t`'${sc.name}' 장면으로 ${this.e?.running ? $t`적용 시점(맨 위에서 정한 마디 경계)에 바뀌어요` : $t`바꿨어요`}.` : $t`'${sc.name}' 장면의 코드에 오류가 있어요.`);
+    this.say('#scene-msg', ok ? $t`'${sc.name}' 장면으로 ${this.e?.running ? $t`적용 시점(정해 둔 마디 경계)에 바뀌어요` : $t`바꿨어요`}.` : $t`'${sc.name}' 장면의 코드에 오류가 있어요.`);
   }
   private renderScenes() {
     this.q('#scenes').querySelectorAll<HTMLElement>('.scene').forEach((el, i) => {

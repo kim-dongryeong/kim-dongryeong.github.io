@@ -48,7 +48,7 @@ export function translatePage(root: HTMLElement) {
   // elements marked data-tr hold mixed markup (bold words, keys) and are replaced as a whole
   for (const el of root.querySelectorAll<HTMLElement>('[data-tr]')) {
     const key = el.innerHTML.replace(/\s+/g, ' ').trim();
-    if (EN[key] !== undefined) el.innerHTML = EN[key]; else missing.add(key);
+    if (EN[key] !== undefined) el.innerHTML = EN[key]; else if (HANGUL.test(key)) missing.add(key);
   }
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];

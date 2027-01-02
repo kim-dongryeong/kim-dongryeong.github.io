@@ -1,23 +1,26 @@
 import { t as $t } from './i18n';
-import { parse, TRACKS, TRACK_KO, activeIds, type TrackName, type Program, type ParseResult } from './lang';
+import { parse, TRACKS, TRACK_KO, TEMPO_MIN, TEMPO_MAX, activeIds, type TrackName, type Program, type ParseResult } from './lang';
 import { Engine, type VisEvent } from './engine';
-import { PRESETS, type Preset } from './presets';
+import { PRESETS, presetCode, type Preset } from './presets';
 import { PianoRoll } from './roll';
 import { TexturePanel } from './texture';
 import { saveAuto, loadAuto, clearAuto, listSlots, putSlot, deleteSlot, toLink, fromHash, toFile, fromFile, download, type SetState } from './save';
 import { startTour, TOUR } from './tour';
 import { Midi } from './midi';
-import { renderWav, usedTracks, midiFile } from './export';
+import { renderWav, renderStems, midiFile, roundOf, TAIL_SECONDS, type RenderOpts } from './export';
 import { saveSample, loadSamples, decode } from './samples';
 import { Live } from './live';
 import { LightGrid } from './grid';
 import { Palette } from './palette';
-import { Ring, mountRing } from './ring';
+import { LOOK, Ring, mountRing } from './ring';
 import { Coach, coachSeen } from './coach';
 import { rollSong, todaySeed, MOODS, type Mood } from './dice';
 import { makeVideo, videoType, type Shape } from './video';
 import { readLine } from './model';
 import { closePop } from './pop';
+import { mountSettings } from './theme';
+import { Helper, withRealSong } from './helper';
+import { WavRecorder, canRecordWav, longest, type Bits } from './recorder';
 import { lang, setLang, translatePage, tr as T } from './i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -216,9 +219,12 @@ export function init() {
   // ---------- undo: one history per deck, whoever made the change (lamps, code, roll, pads) ----------
   const history = decks.map(() => ({ list: [] as string[], at: -1, time: 0 }));
   const undoBtns = decks.map((el) => el.querySelector<HTMLButtonElement>('.undo')!), redoBtns = decks.map((el) => el.querySelector<HTMLButtonElement>('.redo')!);
+  // the part of an arrangement being played right now; it is not the visitor's work, so it never enters the history
+  const passing: (string | null)[] = decks.map(() => null);
   function remember(d: number, merge = false) {
     const h = history[d], text = editors[d].text, now = performance.now();
-    if (h.list[h.at] !== text) {
+    if (h.list[h.at] !== text && text !== passing[d]) {
+      passing[d] = null;
       if (merge && h.at > 0 && now - h.time < 900) { h.list.length = h.at + 1; h.list[h.at] = text; }
       else { h.list.length = h.at + 1; h.list.push(text); if (h.list.length > 200) h.list.shift(); h.at = h.list.length - 1; }
       h.time = now;
@@ -226,6 +232,8 @@ export function init() {
     undoBtns[d].disabled = h.at <= 0; redoBtns[d].disabled = h.at >= h.list.length - 1;
   }
   function travel(d: number, by: number) {
+    // while an arrangement plays through, one step back is the song it was made from
+    if (helper?.endRun(d) && by < 0) return;
     const h = history[d], to = h.at + by;
     if (to < 0 || to >= h.list.length) return;
     closePop();
@@ -243,17 +251,18 @@ export function init() {
   });
 
   // ---------- light grid and code helper ----------
-  const coach = new Coach(root);
+  const coach = new Coach(root, () => (dominant(0) ? 0 : 1));
   const grids = decks.map((el, d) => new LightGrid(el.querySelector('.grid')!, root, {
     text: () => editors[d].text,
     edit: (text, merge) => {
       const padOf = (x: string) => readLine(x, 'pad')?.body ?? '';
       const chord = padOf(text) !== padOf(editors[d].text);
       const ta = editors[d].ta, top = ta.scrollTop;
+      remember(d); // letters typed but not applied yet
       ta.value = text; ta.scrollTop = top;
       deckPreset[d] = null;
       apply(d, merge);
-      coach.done(chord ? 'chord' : 'lamp');
+      if (dominant(d)) coach.done(chord ? 'chord' : 'lamp');
     },
     prog: () => editors[d].last?.partial ?? EMPTY,
     playing: () => !!engine?.running,
@@ -286,16 +295,21 @@ export function init() {
   let roll: PianoRoll | null = null;
   // eslint-disable-next-line prefer-const
   let texture: TexturePanel | null = null;
+  let helper: Helper | null = null;
   let restoring = true;
   let autoTimer = 0;
   function queueAutosave() {
     if (restoring) return;
     clearTimeout(autoTimer);
-    autoTimer = window.setTimeout(() => saveAuto(currentSet()), 400);
+    autoTimer = window.setTimeout(() => saveAuto(rawSet()), 400);
   }
-  function currentSet(): SetState { return { v: 1, a: editors[0].text, b: editors[1].text, tempo: tempoUI, xf: xfUI, scenes: live?.scenes }; }
+  /** the decks exactly as they are now, also in the middle of a try or a play-through; the helper picks those up again after a reload */
+  function rawSet(): SetState { return { v: 1, a: editors[0].text, b: editors[1].text, tempo: tempoUI, xf: xfUI, scenes: live?.scenes }; }
   const nameOf = (p: Preset) => (lang === 'en' ? p.en : p.name);
-  const codeOf = (p: Preset) => (lang === 'en' && p.en ? p.code.replace(/^\/\/.*/, `// ${p.en}`) : p.code);
+  const codeOf = (p: Preset) => presetCode(p, lang === 'en');
+  /** the decks to save, share or write to a file: the songs themselves, not something that is only being tried out */
+  function currentSet(): SetState { const s = rawSet(); return { ...s, a: helper?.real(0) ?? s.a, b: helper?.real(1) ?? s.b }; }
+  const trying = () => (helper && (helper.real(0) ?? helper.real(1)) !== null ? ' ' + $t`지금 잠깐 들어 보던 소리 대신 원래 곡을 담았어요.` : '');
   const selects = decks.map((el) => el.querySelector('select')!);
   const statusEls = decks.map((el) => el.querySelector<HTMLElement>('.dstatus')!);
   selects.forEach((sel, d) => {
@@ -331,6 +345,7 @@ export function init() {
     if (r.program.tempo && dominant(d) && !(engine && engine.mixing)) setTempo(r.program.tempo);
     updateStatus(d);
     markPresets();
+    helper?.sync();
     return true;
   }
 
@@ -356,7 +371,7 @@ export function init() {
     const errs = editors[d].last?.errors.length ?? 0;
     let cls = 'ok', msg = engine?.running ? $t`재생 중` : $t`준비됨`;
     if (failedSrc[d] !== null && failedSrc[d] === text) { cls = 'err'; msg = $t`오류 ${errs}개 · 이전 패턴이 계속 재생됩니다`; }
-    else if (engine?.decks[d].pending) { cls = 'wait'; msg = launchBars > 1 ? $t`다음 ${launchBars}마디 경계 첫 박에 적용…` : $t`다음 마디 첫 박에 적용…`; }
+    else if (engine?.switching(d)) { cls = 'wait'; msg = launchBars > 1 ? $t`다음 ${launchBars}마디 경계 첫 박에 적용…` : $t`다음 마디 첫 박에 적용…`; }
     else if (text !== appliedSrc[d]) { cls = errs ? 'err' : 'dirty'; msg = errs ? $t`오류 ${errs}개 · 고치고 ${keyLabel}` : $t`수정됨 · ${keyLabel} 로 적용`; }
     el.className = `dstatus ${cls}`;
     el.textContent = msg;
@@ -373,6 +388,7 @@ export function init() {
   roll = new PianoRoll(q('#roll'), {
     getText: (d) => editors[d].text,
     setText: (d, text) => {
+      remember(d);
       const ta = editors[d].ta, top = ta.scrollTop;
       ta.value = text;
       ta.scrollTop = top;
@@ -393,7 +409,7 @@ export function init() {
       ta.scrollTop = top;
       // if only sound settings changed since the last apply, change them now instead of at the next bar
       const r = editors[d].render();
-      if (r.program && engine && !engine.decks[d].pending && musicOnly(text) === musicOnly(appliedSrc[d])) {
+      if (r.program && engine && !engine.switching(d) && musicOnly(text) === musicOnly(appliedSrc[d])) {
         engine.replaceNow(d, r.program);
         applied[d] = r.program;
         appliedSrc[d] = text;
@@ -422,8 +438,11 @@ export function init() {
     deckPreset[0] = deckPreset[1] = null;
     selects.forEach((sel) => { sel.value = ''; });
     apply(0); apply(1);
-    setXf(st.xf ?? 0);
-    setTempo(st.tempo || 120);
+    const x = Math.max(0, Math.min(1, Number(st.xf) || 0));
+    setXf(x); showSide(x > 0.5 ? 1 : 0);
+    setTempo(Number(st.tempo) || 120);
+    // a song from the list gets its name and its light back
+    whichPreset(0); whichPreset(1);
     live?.setScenes(st.scenes);
     restoring = false;
     roll?.sync(true); texture?.sync();
@@ -436,10 +455,20 @@ export function init() {
       ? all.map((st) => `<li><b title="${esc(st.name!)}">${esc(st.name!)}</b><small>${new Date(st.at!).toLocaleDateString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'numeric', day: 'numeric' })}</small><button type="button" data-load="${esc(st.name!)}">${$t`불러오기`}</button><button type="button" data-del="${esc(st.name!)}" aria-label="${esc($t`${st.name!} 지우기`)}">✕</button></li>`).join('')
       : `<li class=\"empty\">${$t`이름 붙여 저장한 세트가 아직 없어요.`}</li>`;
   }
+  /** keep a set without being asked, under a name that is still free */
+  const shelve = (st: SetState, name: string, same: (x: SetState) => boolean): string => {
+    const all = listSlots(), had = all.find(same);
+    if (had) return had.name!;
+    let n = name;
+    for (let k = 2; all.some((x) => x.name === n); k++) n = `${name} ${k}`;
+    const ok = putSlot({ ...st, name: n, at: Date.now() });
+    renderSlots();
+    return ok ? n : '';
+  };
   q('#ssave').addEventListener('click', () => {
     const inp = q<HTMLInputElement>('#sname');
     const name = inp.value.trim() || $t`세트 ${new Date().toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
-    say(putSlot({ ...currentSet(), name, at: Date.now() }) ? $t`'${name}'(으)로 저장했어요.` : $t`브라우저 저장 공간이 꽉 차서 저장하지 못했어요.`);
+    say(putSlot({ ...currentSet(), name, at: Date.now() }) ? $t`'${name}'(으)로 저장했어요.` + trying() : $t`브라우저 저장 공간이 꽉 차서 저장하지 못했어요.`);
     inp.value = '';
     renderSlots();
   });
@@ -451,18 +480,18 @@ export function init() {
   });
   q('#sembed').addEventListener('click', async () => {
     const html = `<iframe src="${await toLink(currentSet(), '/night-circuit/embed/')}" width="420" height="480" style="border:0;border-radius:20px" allow="autoplay" title="Night Circuit"></iframe>`;
-    try { await navigator.clipboard.writeText(html); say($t`퍼가기 코드를 복사했어요. 블로그나 홈페이지의 HTML 칸에 붙여 넣으면 작은 재생기가 나와요.`); }
+    try { await navigator.clipboard.writeText(html); say($t`퍼가기 코드를 복사했어요. 블로그나 홈페이지의 HTML 칸에 붙여 넣으면 작은 재생기가 나와요.` + trying()); }
     catch { say($t`클립보드에 복사하지 못했어요. 브라우저에서 복사를 허용한 뒤 다시 눌러 주세요.`); }
   });
   q('#slink').addEventListener('click', async () => {
     const url = await toLink(currentSet());
-    try { await navigator.clipboard.writeText(url); say($t`공유 링크를 복사했어요 (${url.length.toLocaleString()}자). 받는 사람이 열면 지금 두 덱이 그대로 열려요.`); }
+    try { await navigator.clipboard.writeText(url); say($t`공유 링크를 복사했어요 (${url.length.toLocaleString()}자). 받는 사람이 열면 지금 두 덱이 그대로 열려요.` + trying()); }
     catch { window.history.replaceState(null, '', url); say($t`클립보드에 복사하지 못해서 주소창에 링크를 넣어 두었어요. 주소창의 주소를 복사하세요.`); }
   });
   q('#sexport').addEventListener('click', () => {
     const d = new Date();
     download(`night-circuit-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.txt`, toFile(currentSet()));
-    say($t`두 덱의 코드를 텍스트 파일로 내보냈어요. 메모장으로도 열어 볼 수 있어요.`);
+    say($t`두 덱의 코드를 텍스트 파일로 내보냈어요. 메모장으로도 열어 볼 수 있어요.` + trying());
   });
   q<HTMLInputElement>('#simport').addEventListener('change', async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];
@@ -563,7 +592,7 @@ export function init() {
   const reg = (id: string, label: string, kind: 'value' | 'button' | 'hold', el: HTMLElement, set: (v: number | boolean) => void) => midi.register({ id, label, kind, el, set });
   reg('xf', $t`크로스페이더`, 'value', xfIn, (v) => setXf(v as number));
   reg('filter', $t`마스터 필터`, 'value', q('#filter'), (v) => filterKnob.set((v as number) * 2 - 1, true));
-  reg('tempo', $t`템포`, 'value', tempoIn, (v) => setTempo(60 + (v as number) * 100));
+  reg('tempo', $t`템포`, 'value', tempoIn, (v) => setTempo(TEMPO_MIN + (v as number) * (TEMPO_MAX - TEMPO_MIN)));
   reg('play', $t`재생 / 정지`, 'button', playBtn, () => playBtn.click());
   reg('drop', 'DROP', 'button', dropBtn, () => dropBtn.click());
   root.querySelectorAll<HTMLButtonElement>('[data-mix]').forEach((b) => reg(`mix${b.dataset.mix}`, b.textContent!.trim(), 'button', b, () => b.click()));
@@ -594,7 +623,7 @@ export function init() {
     learnBtn.classList.toggle('on', on);
   });
   q('#midi-forget').addEventListener('click', () => { midi.forget(); midiMsg.textContent = $t`저장된 MIDI 연결을 모두 지웠어요.`; });
-  q<HTMLInputElement>('#midi-clock').addEventListener('change', (e) => { midi.clockOut = (e.target as HTMLInputElement).checked; if (!midi.clockOut) midi.clockStop(); });
+  q<HTMLInputElement>('#midi-clock').addEventListener('change', (e) => midi.setClock((e.target as HTMLInputElement).checked));
   midi.onChangeNow();
 
   // ---------- samples ----------
@@ -646,36 +675,56 @@ export function init() {
   const exBars = () => Number(q<HTMLSelectElement>('#ex-bars').value);
   const stamp = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
   const currentPrograms = () => [0, 1].map((d) => editors[d].render().program ?? applied[d] ?? null);
-  const offlineSetup = (e: Engine) => { applyMixer(e); e.setSplitCue(false); e.setFilter(filterV); };
+  const offlineSetup = (e: Engine) => { applyMixer(e); e.setSplitCue(false); e.setFilter(filterV); for (const t of mutes) e.setMute(t, true); for (const t of solos) e.setSolo(t, true); };
+  const exEnd = q<HTMLSelectElement>('#ex-end');
+  // the same seed for every file of this visit: notes that come only sometimes fall in the same places in the WAV, the stems and the MIDI file
+  let exSeed = (Math.random() * 2 ** 31) | 0;
+  const exOpts = (): RenderOpts => ({ programs: currentPrograms(), heard: [0, 1].map((d) => mixer2.fader[d] > 0 && xfUI !== 1 - d), tempo: tempoUI, xf: xfUI, bars: exBars(), end: exEnd.value as 'loop' | 'tail', seed: exSeed, setup: offlineSetup });
+  const exHint = () => {
+    q('#ex-hint').textContent = exEnd.value === 'loop'
+      ? $t`첫 박이 파일 맨 앞에서 시작하고 길이가 마디 수와 딱 맞아요. 반복해서 틀면 끊기지 않고 이어져요.`
+      : $t`마지막 마디가 끝난 뒤에 울림이 사라질 때까지 ${TAIL_SECONDS}초가 더 붙어요. 한 번만 틀 때 좋아요.`;
+  };
+  exEnd.addEventListener('change', exHint);
+  exHint();
+  /** a loop shorter than the song's own round jumps back before the song does; say so */
+  const exRound = (o: RenderOpts) => { const n = roundOf(o); return o.end !== 'loop' || o.bars % n === 0 ? '' : ' ' + (n > 32 ? $t`이 음악은 길이가 다른 줄들이 어긋나며 돌아서 한 바퀴가 아주 길어요. 반복하면 ${o.bars}마디마다 처음부터 다시 시작해요.` : $t`이 음악은 ${n}마디가 한 바퀴예요. 지금 고른 ${o.bars}마디로 반복하면 도중에 처음으로 돌아가요.`); };
+  const exBtns = [...root.querySelectorAll<HTMLButtonElement>('#exportbox button')];
+  const exRun = async (fn: () => Promise<void> | void) => {
+    exBtns.forEach((b) => { b.disabled = true; });
+    try { await fn(); } catch (err) { console.error(err); exMsg.textContent = $t`파일을 만들지 못했어요. 길이를 줄여서 다시 해 보세요.`; }
+    exBtns.forEach((b) => { b.disabled = false; });
+  };
+  q('#ex-seed').addEventListener('click', () => { exSeed = (Math.random() * 2 ** 31) | 0; exMsg.textContent = $t`가끔만 울리는 음과 공기 소리를 새로 뽑았어요. 이제부터 받는 WAV와 MIDI는 모두 새로 뽑은 대로 나와요.`; });
   const saveBlob = (name: string, blob: Blob) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
-  q('#ex-wav').addEventListener('click', async () => {
+  q('#ex-wav').addEventListener('click', () => exRun(async () => {
     exMsg.textContent = $t`WAV를 계산하는 중…`;
-    const blob = await renderWav({ programs: currentPrograms(), tempo: tempoUI, xf: xfUI, bars: exBars(), setup: offlineSetup });
-    saveBlob(`night-circuit-${stamp()}.wav`, blob);
-    exMsg.textContent = $t`WAV (${(blob.size / 1048576).toFixed(1)}MB, ${exBars()}마디)를 내보냈어요.`;
-  });
-  q('#ex-stems').addEventListener('click', async () => {
-    const progs = currentPrograms();
-    const list = usedTracks(progs);
-    for (const [k, tr] of list.entries()) {
-      exMsg.textContent = $t`트랙별 WAV 계산 중… ${k + 1} / ${list.length} (${TRACK_KO[tr]})`;
-      const blob = await renderWav({ programs: progs, tempo: tempoUI, xf: xfUI, bars: exBars(), solo: tr, setup: offlineSetup });
-      saveBlob(`night-circuit-${stamp()}-${String(k + 1).padStart(2, '0')}-${tr}.wav`, blob);
+    const o = exOpts(), blob = await renderWav(o, (x) => { exMsg.textContent = $t`WAV를 계산하는 중… ${Math.round(x * 100)}%`; });
+    saveBlob(`night-circuit-${stamp()}-${o.bars}bars-${o.end}.wav`, blob);
+    exMsg.textContent = $t`WAV (${(blob.size / 1048576).toFixed(1)}MB, ${o.bars}마디)를 내보냈어요.` + exRound(o);
+  }));
+  q('#ex-stems').addEventListener('click', () => exRun(async () => {
+    const o = exOpts(), label = (n: string) => (n === 'vinyl' ? $t`레코드 잡음` : TRACK_KO[n as TrackName]);
+    const { files, silent } = await renderStems(o, (k, n) => { exMsg.textContent = $t`악기별 WAV를 계산하는 중… ${k} / ${n}`; });
+    for (const [k, f] of files.entries()) {
+      saveBlob(`night-circuit-${stamp()}-${String(k).padStart(2, '0')}-${f.name === 'all' ? 'all-before-master' : f.name}.wav`, f.blob);
+      // browsers drop files that are handed over all at once
+      await new Promise((r) => setTimeout(r, 120));
     }
-    exMsg.textContent = $t`트랙 ${list.length}개를 각각 WAV로 내보냈어요. 브라우저가 "여러 파일 다운로드"를 물으면 허용해 주세요. 모든 파일은 같은 길이라 작곡 프로그램에 0초 위치로 나란히 놓으면 맞아요.`;
-  });
+    exMsg.textContent = $t`소리 ${files.length - 1}개와 전체를 합친 파일 1개를 내보냈어요. 마지막에 전체 음량을 고르게 눌러 주는 처리(마스터)는 하지 않은 소리라, 나란히 놓고 틀면 합친 파일과 똑같아요. 브라우저가 "여러 파일 다운로드"를 물으면 허용해 주세요.`
+      + (silent.length ? ' ' + $t`지금 들리지 않는 소리는 뺐어요: ${silent.map(label).join(', ')}.` : '') + exRound(o);
+  }));
   for (let d = 0; d < 2; d++) {
-    q(`#ex-mid-${d}`).addEventListener('click', () => {
-      const p = currentPrograms()[d];
-      if (!p) { exMsg.textContent = $t`덱 ${'AB'[d]} 코드에 오류가 있어서 MIDI 파일을 만들 수 없어요.`; return; }
-      const bytes = midiFile(p, exBars(), p.tempo ?? tempoUI);
-      saveBlob(`night-circuit-${stamp()}-deck${'AB'[d]}.mid`, new Blob([bytes as BlobPart], { type: 'audio/midi' }));
-      exMsg.textContent = $t`덱 ${'AB'[d]}의 음표를 MIDI 파일로 내보냈어요. 악기마다 트랙이 나뉘어 있고, 드럼은 10번 채널이에요. air는 매번 무작위라 빠졌어요.`;
-    });
+    q(`#ex-mid-${d}`).addEventListener('click', () => exRun(() => {
+      const o = exOpts();
+      if (!o.programs[d]) { exMsg.textContent = $t`덱 ${'AB'[d]} 코드에 오류가 있어서 MIDI 파일을 만들 수 없어요.`; return; }
+      saveBlob(`night-circuit-${stamp()}-deck${'AB'[d]}.mid`, new Blob([midiFile(o, d) as BlobPart], { type: 'audio/midi' }));
+      exMsg.textContent = $t`덱 ${'AB'[d]}의 음표를 MIDI 파일로 내보냈어요. 스윙과 가끔만 울리는 음까지 WAV와 똑같이 들어 있어요. 악기마다 트랙이 나뉘고, 드럼은 10번 채널이에요.`;
+    }));
   }
 
   // ---------- live performance: pad recorder, audio looper, scenes, launch timing ----------
@@ -691,7 +740,44 @@ export function init() {
     dominant: () => (dominant(0) ? 0 : 1),
     changed: queueAutosave,
   });
-  live.onScenes = queueAutosave;
+  live.onScenes = () => { queueAutosave(); helper?.sync(); };
+  const write = (d: number, text: string) => { const ta = editors[d].ta, top = ta.scrollTop; ta.value = text; ta.scrollTop = top; };
+  // going back to an untouched song lights its button up again
+  const title = (code: string) => code.split('\n', 1)[0];
+  // the menu keeps the name of the song a change was made to, and goes blank for a song that is not in it, as after a dice roll
+  const whichPreset = (d: number) => {
+    const text = editors[d].text;
+    deckPreset[d] = PRESETS.find((p) => codeOf(p) === text)?.id ?? null;
+    selects[d].value = PRESETS.find((p) => title(codeOf(p)) === title(text))?.id ?? '';
+    markPresets();
+  };
+  // applying code sets the tempo written in it; a tempo chosen by hand should survive the helper's changes
+  const atTempo = (d: number, fn: () => void) => { const was = applied[d]?.tempo, now = tempoUI; fn(); if (applied[d]?.tempo === was && tempoUI !== now) setTempo(now); };
+  helper = new Helper(q('#helper'), {
+    text: (d) => editors[d].text,
+    edit: (d, text) => atTempo(d, () => { remember(d); write(d, text); apply(d); whichPreset(d); }),
+    preview: (d, text) => { remember(d); passing[d] = text; history[d].time = 0; atTempo(d, () => { write(d, text); apply(d); }); whichPreset(d); },
+    prog: (d) => editors[d].last?.partial ?? EMPTY,
+    heard: () => (dominant(0) ? 0 : 1),
+    listen: (d) => { setXf(d); showSide(d); },
+    playing: () => !!engine?.running,
+    play: async () => { await ensureAudio(); if (engine && !engine.running) startPlay(0); },
+    bar: () => (engine?.running && ctx ? Math.floor(Math.max(0, engine.stepAt(ctx.currentTime)) / 16) : -1),
+    undo: (d) => atTempo(d, () => { travel(d, -1); whichPreset(d); }),
+    redo: (d) => atTempo(d, () => { travel(d, 1); whichPreset(d); }),
+    hearChord: (d, deg, seventh) => { void ensureAudio().then((e) => e.previewChord(d, deg, seventh)); },
+    scenes: () => live!.scenes.map((s) => s?.name ?? null),
+    inScene: (d, text) => live!.scenes.some((s) => s && (d ? s.b : s.a) === text),
+    saveScene: (name, a, b) => {
+      const i = live!.scenes.findIndex((s) => !s);
+      if (i < 0) return false;
+      live!.setScenes(live!.scenes.map((s, k) => (k === i ? { name, a, b } : s)));
+      queueAutosave();
+      return true;
+    },
+    shelve: (d, text, name) => shelve({ ...rawSet(), [d ? 'b' : 'a']: text }, name, (x) => (d ? x.b : x.a) === text),
+    openTab: (id) => showTab(id),
+  });
   translatePage(root);
   midi.onNote = (n, v, on) => live!.midiNote(n, v, on);
   const launchSel = q<HTMLSelectElement>('#launch');
@@ -741,11 +827,12 @@ export function init() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setHelp(false); });
   helpMenu.addEventListener('click', () => setHelp(false));
   q('#tour-btn').addEventListener('click', () => { coach.stop(); startTour(root, TOUR, showTab); });
-  q('#coach-btn').addEventListener('click', () => { setMode(0, 'grid'); coach.start(!!engine?.running); });
+  q('#coach-btn').addEventListener('click', () => { const d = dominant(0) ? 0 : 1; setMode(d, 'grid'); showSide(d); coach.start(!!engine?.running); });
+  mountSettings(root, { changed: () => { roll?.sync(true); grids.forEach((g) => g.sync()); } });
   const langBtn = q('#langbtn');
   langBtn.textContent = lang === 'en' ? '한국어' : 'English';
   langBtn.lang = lang === 'en' ? 'ko' : 'en';
-  langBtn.addEventListener('click', () => { saveAuto(currentSet()); setLang(lang === 'en' ? 'ko' : 'en'); location.search = ''; if (!location.search) location.reload(); });
+  langBtn.addEventListener('click', () => { saveAuto(rawSet()); setLang(lang === 'en' ? 'ko' : 'en'); location.search = ''; if (!location.search) location.reload(); });
   for (const id of ['#home', '#intro-link']) q<HTMLAnchorElement>(id).href = lang === 'en' ? '/night-circuit/' : '/night-circuit/ko/';
   if (lang === 'en') q('#guide-link').textContent = 'Manual (Korean)';
 
@@ -773,9 +860,10 @@ export function init() {
 
   // ---------- presets grid ----------
   const pgrid = q('#pgrid');
-  pgrid.innerHTML = PRESETS.map(
-    (p) => `<button type="button" class="pcard" data-id="${p.id}" title="${esc(T(p.desc))}"><b>${esc(nameOf(p))}</b><small>${p.tempo}</small><span class="pdeck" aria-hidden="true"></span></button>`,
-  ).join('');
+  // the techno songs sit under one label, so their buttons can leave the word out
+  const shortName = (p: Preset) => (p.group ? nameOf(p).replace(/\s?(테크노|Techno)$/, '') || $t`기본` : nameOf(p));
+  const card = (p: Preset) => `<button type="button" class="pcard" data-id="${p.id}" aria-label="${esc(nameOf(p))}" title="${esc(nameOf(p))} · ${esc(T(p.desc))}"><b>${esc(shortName(p))}</b><small>${p.tempo}</small><span class="pdeck" aria-hidden="true"></span></button>`;
+  pgrid.innerHTML = `<div class="prow1">${PRESETS.filter((p) => !p.group).map(card).join('')}</div><h3 id="ph-techno">${$t`테크노`}</h3><div class="prow1" role="group" aria-labelledby="ph-techno">${PRESETS.filter((p) => p.group === 'techno').map(card).join('')}</div>`;
   pgrid.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('.pcard') as HTMLElement | null;
     if (!b) return;
@@ -808,7 +896,7 @@ export function init() {
   }
 
   // ---------- a new song: dice and the song of the day ----------
-  const MOOD_NAME: Record<Mood, string> = { house: $t`하우스`, techno: $t`테크노`, lofi: $t`로파이`, ambient: $t`앰비언트`, synth: $t`신스웨이브`, break: $t`브레이크비트` };
+  const MOOD_NAME: Record<Mood, string> = { house: $t`하우스`, techno: $t`테크노`, lofi: $t`로파이`, ambient: $t`앰비언트`, synth: $t`신스웨이브`, break: $t`브레이크비트`, acid: $t`애시드 테크노`, minimal: $t`미니멀 테크노`, melodic: $t`멜로딕 테크노`, hardtechno: $t`하드 테크노`, industrial: $t`인더스트리얼 테크노` };
   const moodSel = q<HTMLSelectElement>('#dice-mood');
   moodSel.innerHTML = `<option value="">${$t`아무거나`}</option>` + MOODS.map((m) => `<option value="${m}">${MOOD_NAME[m]}</option>`).join('');
   const playSong = (code: string, tempo: number) => mixIn({ id: '', name: '', en: '', desc: '', tempo, code });
@@ -818,7 +906,7 @@ export function init() {
     void playSong(s.code, s.tempo);
   });
   q('#today').addEventListener('click', () => {
-    const day = new Date(), seed = todaySeed(day), mood = MOODS[day.getDay() % MOODS.length];
+    const day = new Date(), seed = todaySeed(day), mood = MOODS[seed % MOODS.length];
     const date = day.toLocaleDateString(lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric' });
     const s = rollSong(mood, seed, $t`${date} 오늘의 곡 · ${MOOD_NAME[mood]}`);
     void playSong(s.code, s.tempo);
@@ -839,12 +927,13 @@ export function init() {
     engine.setXf(xfUI);
     engine.setFilter(filterV);
     applyMixer(engine);
-    engine.onStep = (st, t, sd) => { midi.clockStep(st, t, sd, ctx!); live?.onStep(st, t); };
+    engine.onClock = (st, t, sd) => midi.clockStep(st, t + engine!.masterDelay, sd, ctx!);
+    engine.onStep = (st, t) => live?.onStep(st, t);
     engine.launchBars = launchBars;
     engine.metronome = q<HTMLInputElement>('#metro').checked;
     for (const t of mutes) engine.setMute(t, true);
     for (const t of solos) engine.setSolo(t, true);
-    engine.lookahead = document.hidden ? 1.5 : 0.12;
+    engine.lookahead = ahead();
     startTimer();
     if (ctx.state !== 'running') await ctx.resume();
     const viz = (root.querySelector('#viz') as HTMLElement);
@@ -868,9 +957,20 @@ export function init() {
       setInterval(tick, 25);
     }
   }
-  document.addEventListener('visibilitychange', () => {
-    if (engine) engine.lookahead = document.hidden ? 1.5 : 0.12;
-  });
+  // how far ahead the music is planned. Stage mode plans almost a second, which a frozen page does not use up.
+  let stage = false;
+  const ahead = () => (document.hidden ? 1.5 : stage ? 0.8 : 0.12);
+  document.addEventListener('visibilitychange', () => { if (engine) engine.lookahead = ahead(); });
+  const stageIn = q<HTMLInputElement>('#stage');
+  const setStage = (on: boolean) => {
+    stage = on; stageIn.checked = on;
+    root.classList.toggle('stage', on);
+    if (engine) engine.lookahead = ahead();
+    try { localStorage.setItem('nc-stage', on ? '1' : '0'); } catch { /* private mode */ }
+  };
+  try { setStage(localStorage.getItem('nc-stage') === '1'); } catch { /* private mode */ }
+  stageIn.addEventListener('change', () => setStage(stageIn.checked));
+  addEventListener('beforeunload', (e) => { if ((stage && engine?.running) || take || recBusy) { e.preventDefault(); e.returnValue = ''; } });
 
   function startPlay(fromStep = 0) {
     if (!engine) return;
@@ -903,7 +1003,7 @@ export function init() {
     beats.forEach((b) => b.classList.remove('on'));
     dropBtn.className = 'drop';
     mixMsg.textContent = '';
-    if (rec) stopRec();
+    void stopRec();
     updateStatus(0); updateStatus(1);
   }
   playBtn.addEventListener('click', async () => {
@@ -919,10 +1019,11 @@ export function init() {
 
   // ---------- tempo ----------
   function setTempo(bpm: number) {
-    tempoUI = Math.round(Math.max(60, Math.min(160, bpm)) * 10) / 10;
+    if (!Number.isFinite(bpm)) return;
+    tempoUI = Math.round(Math.max(TEMPO_MIN, Math.min(TEMPO_MAX, bpm)) * 10) / 10;
     engine?.setTempo(tempoUI);
     tempoIn.value = String(tempoUI);
-    tempoOut.textContent = tempoUI.toFixed(1);
+    tempoOut.textContent = (tempoUI * (1 + bend * BEND)).toFixed(1);
     live?.onTempo();
     queueAutosave();
   }
@@ -930,6 +1031,55 @@ export function init() {
   root.querySelectorAll<HTMLButtonElement>('[data-nudge]').forEach((b) =>
     b.addEventListener('click', (e) => setTempo(tempoUI + Number(b.dataset.nudge) * (e.shiftKey ? 0.1 : 1))),
   );
+
+  // tap tempo: the average distance between the last taps
+  let beatsTapped: number[] = [];
+  const tapTempo = (at: number) => {
+    if (beatsTapped.length && at - beatsTapped[beatsTapped.length - 1] > 2000) beatsTapped = [];
+    beatsTapped = [...beatsTapped.slice(-8), at];
+    for (const b of root.querySelectorAll<HTMLElement>('[data-tap]')) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
+    if (beatsTapped.length < 3) return;
+    let bpm = (60000 * (beatsTapped.length - 1)) / (at - beatsTapped[0]);
+    while (bpm > TEMPO_MAX) bpm /= 2;
+    while (bpm < TEMPO_MIN) bpm *= 2;
+    setTempo(bpm);
+  };
+  root.querySelectorAll<HTMLElement>('[data-tap]').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => tapTempo(e.timeStamp));
+    b.addEventListener('click', (e) => { if (!e.detail) tapTempo(e.timeStamp); }); // from the keyboard
+  });
+  // nudge: a little slower or faster while held, to slide the beat under another player's
+  const BEND = 0.03;
+  let bend = 0;
+  const setBend = (dir: number) => {
+    if (dir === bend) return;
+    bend = dir;
+    engine?.setBend(1 + dir * BEND);
+    if (dir) live?.onBend(); else live?.onTempo();
+    tempoOut.textContent = (tempoUI * (1 + dir * BEND)).toFixed(1);
+    root.classList.toggle('bending', !!dir);
+    for (const b of root.querySelectorAll<HTMLElement>('[data-bend]')) b.classList.toggle('on', Number(b.dataset.bend) === dir);
+  };
+  root.querySelectorAll<HTMLElement>('[data-bend]').forEach((b) => {
+    const dir = Number(b.dataset.bend);
+    b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); setBend(dir); });
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'keyup', 'blur']) b.addEventListener(ev, () => { if (bend === dir) setBend(0); });
+    b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setBend(dir); } });
+  });
+  addEventListener('blur', () => setBend(0));
+  const BEND_KEYS: Record<string, number> = { BracketLeft: -1, BracketRight: 1 };
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('textarea, select, input:not([type=range]):not([type=checkbox]):not([type=radio])')) return;
+    if (e.code !== 'KeyT' && !BEND_KEYS[e.code]) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (e.code === 'KeyT') tapTempo(e.timeStamp); else setBend(BEND_KEYS[e.code]);
+  });
+  document.addEventListener('keyup', (e) => { if (BEND_KEYS[e.code] && BEND_KEYS[e.code] === bend) setBend(0); });
+  reg('tap', $t`박자 두드리기 (탭)`, 'button', q('#tap'), () => tapTempo(performance.now()));
+  reg('bendDown', $t`누르는 동안만 조금 느리게`, 'hold', q('#bend-dn'), (v) => setBend(v ? -1 : 0));
+  reg('bendUp', $t`누르는 동안만 조금 빠르게`, 'hold', q('#bend-up'), (v) => setBend(v ? 1 : 0));
 
   // ---------- crossfader / auto-mix ----------
   function setXf(x: number) {
@@ -1000,50 +1150,66 @@ export function init() {
   }
 
   // ---------- recording ----------
-  let rec: MediaRecorder | null = null;
-  let recChunks: Blob[] = [];
-  let recT0 = 0;
-  let recUrl = '';
-  const pickMime = () => {
-    for (const m of ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4']) {
-      if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(m)) return m;
-    }
-    return '';
+  // WAV of the finished sound, sample by sample (recorder.ts); the browser's own small format where that is not possible
+  interface Take { ext: string; kind: string; seconds(): number; stop(): Promise<Blob> }
+  let take: Take | null = null, recBusy = false, recUrl = '';
+  const clock = (sec: number) => { const s = Math.floor(sec + 0.02), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(s % 60).padStart(2, '0')}`; };
+  const canSmall = typeof MediaRecorder !== 'undefined', canWav = typeof AudioWorkletNode !== 'undefined';
+  if (!canSmall && !canWav) { recBtn.disabled = true; recBtn.title = $t`이 브라우저는 소리를 녹음할 수 없어요`; }
+  const fmtSel = q<HTMLSelectElement>('#recfmt');
+  const fmtNote = () => {
+    const bits = Number(fmtSel.value) as Bits, rate = ctx?.sampleRate ?? 48000;
+    q('#recfmt-note').textContent = bits ? $t`음질이 그대로예요. 한 번에 약 ${Math.floor(longest(rate, bits) / 3600)}시간까지, 1분에 약 ${Math.round((rate * bits * 2 * 60) / 8e6)}MB예요.` : $t`소리를 줄여 담아요(WebM 등). 1분에 약 1MB예요.`;
   };
-  if (typeof MediaRecorder === 'undefined') { recBtn.disabled = true; recBtn.title = $t`이 브라우저는 녹음(MediaRecorder)을 지원하지 않습니다`; }
-  function stopRec() {
-    if (rec && rec.state !== 'inactive') rec.stop();
+  try { const f = localStorage.getItem('nc-recfmt'); if (f && [...fmtSel.options].some((o) => o.value === f)) fmtSel.value = f; } catch { /* private mode */ }
+  fmtSel.addEventListener('change', () => { fmtNote(); try { localStorage.setItem('nc-recfmt', fmtSel.value); } catch { /* private mode */ } });
+  fmtNote();
+  async function wavTake(e: Engine, bits: Bits): Promise<Take> {
+    const r = await WavRecorder.start(e.ctx as AudioContext, e.masterTap, bits, () => { void stopRec().then(() => toast($t`WAV 파일 하나에 담을 수 있는 길이가 다 차서 녹음을 마쳤어요. 계속하려면 REC를 다시 누르세요.`)); });
+    return { ext: 'wav', kind: bits === 24 ? $t`WAV 24비트` : $t`WAV 16비트`, seconds: () => r.seconds, stop: () => r.stop() };
   }
-  recBtn.addEventListener('click', async () => {
-    if (rec) { stopRec(); return; }
-    const e = await ensureAudio();
-    if (!e.recDest) return;
-    if (!e.running) startPlay();
-    const mime = pickMime();
-    rec = new MediaRecorder(e.recDest.stream, mime ? { mimeType: mime } : undefined);
-    recChunks = [];
-    rec.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
-    rec.onstop = () => {
-      const type = rec?.mimeType || mime || 'audio/webm';
-      const blob = new Blob(recChunks, { type });
-      const ext = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm';
-      const secs = Math.round((performance.now() - recT0) / 1000);
+  function smallTake(e: Engine): Take {
+    const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported?.(m));
+    const r = new MediaRecorder(e.recDest!.stream, mime ? { mimeType: mime } : undefined), parts: Blob[] = [], t0 = performance.now();
+    const type = r.mimeType || mime || 'audio/webm', ext = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm';
+    r.ondataavailable = (ev) => { if (ev.data.size) parts.push(ev.data); };
+    r.start(1000);
+    return { ext, kind: ext, seconds: () => (performance.now() - t0) / 1000, stop: () => new Promise((done) => { r.onstop = () => done(new Blob(parts, { type })); r.stop(); }) };
+  }
+  async function startRec() {
+    if (recBusy || take) return;
+    recBusy = true;
+    try {
+      const e = await ensureAudio(), bits = Number(fmtSel.value) as Bits;
+      if (bits && canRecordWav(e.ctx)) try { take = await wavTake(e, bits); } catch (err) { console.warn(err); }
+      if (!take) { if (bits) toast($t`WAV로 녹음할 수 없어서 작은 파일로 녹음해요.`); take = smallTake(e); }
+      recBtn.classList.add('on');
+      // the recorder is already listening when the first beat comes
+      if (!e.running) startPlay();
+    } catch { toast($t`녹음하지 못했어요. 다시 눌러 보세요.`); }
+    recBusy = false;
+  }
+  async function stopRec() {
+    const x = take;
+    if (!x) return;
+    take = null; recBusy = true;
+    recBtn.classList.remove('on');
+    recBtn.querySelector('.rl')!.textContent = 'REC';
+    try {
+      const blob = await x.stop(), len = clock(x.seconds()), d = new Date();
       if (recUrl) URL.revokeObjectURL(recUrl);
       recUrl = URL.createObjectURL(blob);
-      const d = new Date();
-      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
       dl.href = recUrl;
-      dl.download = `night-circuit-${stamp}.${ext}`;
-      dl.textContent = $t`⬇ 녹음 받기 · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${ext}`;
-      dl.hidden = false;
-      rec = null;
-      recBtn.classList.remove('on');
-      recBtn.querySelector('.rl')!.textContent = 'REC';
-    };
-    rec.start(1000);
-    recT0 = performance.now();
-    recBtn.classList.add('on');
-  });
+      dl.download = `night-circuit-${stamp()}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}.${x.ext}`;
+      dl.title = $t`마지막 녹음 다시 받기 · ${len} · ${x.kind}`;
+      dl.removeAttribute('aria-disabled');
+      // handed over at once, so a closed tab cannot lose it
+      dl.click();
+      toast($t`녹음을 저장했어요. 길이 ${len}, ${x.kind}, ${(blob.size / 1048576).toFixed(1)}MB예요. REC 옆의 화살표를 누르면 다시 받을 수 있어요.`);
+    } catch { toast($t`녹음하지 못했어요. 다시 눌러 보세요.`); }
+    recBusy = false;
+  }
+  recBtn.addEventListener('click', () => { void (take ? stopRec() : startRec()); });
 
   // ---------- visualiser ----------
   const cv = q<HTMLCanvasElement>('#viz');
@@ -1066,11 +1232,29 @@ export function init() {
   circuit.muted = (k) => mutes.has(k) || (solos.size > 0 && !solos.has(k));
   const circuitView = mountRing(q<HTMLCanvasElement>('#ring'), circuit, (k, i) => { const d = dominant(0) ? 0 : 1; grids[d].press(k, i, Math.max(0, Math.floor(circuit.pos / 16))); });
 
+  // the glowing sound wave of the first version, kept for the neon theme
+  let wave = new Float32Array(0);
+  function drawWave(hue: number) {
+    const mid = H * 0.5, amp = H * 0.42, live = !!engine?.running;
+    if (live) { const an = engine!.analyser; if (wave.length !== an.fftSize) wave = new Float32Array(an.fftSize); an.getFloatTimeDomainData(wave); }
+    let s0 = 0;
+    // start on a rising zero crossing so the trace holds still
+    if (live) for (let i = 1; i < wave.length / 2; i++) if (wave[i - 1] < 0 && wave[i] >= 0) { s0 = i; break; }
+    const span = Math.min(wave.length - s0, 1400), n = Math.max(2, Math.floor(W));
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const y = live ? wave[s0 + Math.floor((i / n) * span)] * amp : Math.sin(i / 20) * 2.5 * Math.sin((i / n) * Math.PI);
+      g.lineTo(i, mid - y);
+    }
+    g.lineWidth = 1.5; g.strokeStyle = 'rgba(240,244,255,0.85)'; g.shadowColor = `hsla(${hue},90%,70%,0.8)`; g.shadowBlur = 8 * dpr;
+    g.stroke(); g.shadowBlur = 0;
+  }
+
   function draw() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const x = engine ? engine.xf : xfUI;
-    const hueA = 36, hueB = -152;
+    const [hueA, hueB] = LOOK.hue;
     const hue = hueA + (hueB - hueA) * x;
 
     pulse *= 0.9;
@@ -1107,6 +1291,7 @@ export function init() {
       g.roundRect(bx, H - h, Math.max(1, bw - 2.5), h, [3, 3, 0, 0]);
       g.fill();
     }
+    if (LOOK.wave) drawWave(hue);
 
   }
 
@@ -1122,7 +1307,7 @@ export function init() {
         beats.forEach((b, i) => b.classList.toggle('on', i === Math.floor(s / 4)));
         if (roll) roll.setStep(engine!.running ? ev.step : -1);
         for (let d = 0; d < 2; d++) {
-          const p = engine!.decks[d].prog;
+          const p = engine!.heard(d, ev.time + 0.001);
           editors[d].setActive(p && p.source === editors[d].text ? activeIds(p, bar, s) : []);
           grids[d].setStep(engine!.running ? ev.step : -1);
         }
@@ -1170,13 +1355,11 @@ export function init() {
       const now = ctx.currentTime - ((ctx as AudioContext & { outputLatency?: number }).outputLatency || 0);
       const evs = engine.events;
       if (evs.length) {
-        const keep: VisEvent[] = [];
-        for (const ev of evs) { if (ev.time <= now) handle(ev); else keep.push(ev); }
-        engine.events = keep;
+        engine.events = evs.filter((ev) => ev.time > now);
+        for (const ev of evs) if (ev.time <= now) handle(ev);
       }
       if (recBtn.classList.contains('on')) {
-        const s = Math.floor((performance.now() - recT0) / 1000);
-        recBtn.querySelector('.rl')!.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        recBtn.querySelector('.rl')!.textContent = clock(take?.seconds() ?? 0);
       }
     }
     const decay = Math.pow(0.0015, dt);
@@ -1187,9 +1370,10 @@ export function init() {
     }
     draw();
     const heard = dominant(0) ? 0 : 1;
-    circuit.prog = engine?.running ? engine.decks[heard].prog : editors[heard].last?.partial ?? null;
-    circuit.accent = heard ? '#62b6ff' : '#ffb347';
-    if (engine?.running && ctx) circuit.pos = Math.max(0, engine.stepAt(ctx.currentTime - ((ctx as AudioContext & { outputLatency?: number }).outputLatency || 0)));
+    const heardNow = (ctx?.currentTime ?? 0) - ((ctx as (AudioContext & { outputLatency?: number }) | null)?.outputLatency || 0);
+    circuit.prog = engine?.running ? engine.heard(heard, heardNow) : editors[heard].last?.partial ?? null;
+    circuit.accent = LOOK.accent[heard];
+    if (engine?.running && ctx) circuit.pos = Math.max(0, engine.stepAt(heardNow));
     circuitView.draw(time);
     drawMeter();
   }
@@ -1207,9 +1391,9 @@ export function init() {
     const shared = await fromHash(location.hash);
     if (shared) {
       // opening a link must not throw away what this visitor was working on
-      const mine = loadAuto();
-      if (mine && (mine.a !== shared.a || mine.b !== shared.b)) { putSlot({ ...mine, name: $t`링크를 열기 전 작업`, at: Date.now() }); renderSlots(); }
-      loadSet(shared, $t`공유 링크로 받은 세트를 열었어요.`);
+      const auto = loadAuto(), mine = auto && withRealSong(auto);
+      if (mine && (mine.a !== shared.a || mine.b !== shared.b)) shelve(mine, $t`링크를 열기 전 작업`, (x) => x.a === mine.a && x.b === mine.b);
+      loadSet(shared, shared.from === 'intro' ? $t`소개 페이지에서 듣던 것을 이어서 열었어요.` : $t`공유 링크로 받은 세트를 열었어요.`);
       if (!coachSeen()) setTimeout(() => coach.start(!!engine?.running), 700);
       window.history.replaceState(null, '', location.pathname);
       return;

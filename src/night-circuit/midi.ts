@@ -3,7 +3,7 @@
 // MIDI learn: press "학습", click a control on the page, then move a knob or press a pad on the controller.
 // The pair is remembered in localStorage. Knobs and faders (Control Change messages) set continuous values;
 // pads and keys (Note On / Off) press buttons, and "hold" targets stay on only while the pad is held.
-// MIDI clock out: 24 ticks per beat, scheduled with the audio engine's own timing so other gear can follow the tempo.
+// MIDI clock out: 24 ticks per beat, scheduled for the moment each step is heard.
 
 import { t as $t } from './i18n';
 
@@ -28,7 +28,6 @@ export class Midi {
   private map: Record<string, Binding> = {};
   private targets = new Map<string, Target>();
   clockOut = false;
-  private lastClock = 0;
 
   constructor(private ui: { status: (t: string) => void; onChange: () => void }) {
     try { this.map = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { this.map = {}; }
@@ -95,7 +94,7 @@ export class Midi {
 
   forget(id?: string) {
     if (id) delete this.map[id]; else this.map = {};
-    localStorage.setItem(KEY, JSON.stringify(this.map));
+    try { localStorage.setItem(KEY, JSON.stringify(this.map)); } catch { /* private mode */ }
     for (const t of this.targets.values()) t.el.classList.toggle('midi-bound', !!this.map[t.id]);
     this.ui.onChange();
   }
@@ -145,18 +144,61 @@ export class Midi {
     if (!this.access || !this.clockOut) return;
     for (const o of this.access.outputs.values()) o.send(bytes, at);
   }
-  /** called from the engine for each 16th step: six clock ticks per 16th (24 per beat) */
-  clockStep(step: number, audioTime: number, stepDur: number, ctx: BaseAudioContext) {
-    if (!this.access || !this.clockOut) return;
-    const perfAt = performance.now() + (audioTime - ctx.currentTime) * 1000;
-    if (!this.started) { this.send([0xfa], perfAt); this.started = true; } // start
-    for (let k = 0; k < 6; k++) {
-      const at = perfAt + (k * stepDur * 1000) / 6;
-      if (at <= this.lastClock) continue;
-      this.send([0xf8], at);
-      this.lastClock = at;
-    }
+  setClock(on: boolean) {
+    if (!on) this.clockStop();
+    this.clockOut = on;
   }
-  private started = false;
-  clockStop() { this.send([0xfc]); this.lastClock = 0; this.started = false; }
+  // performance time minus audio time in ms. Single readings wobble by a few ms, so the middle one of the last 31 is used.
+  private offsets: number[] = [];
+  /** when a moment of audio time is heard from the speakers, on the clock that MIDI messages are sent by */
+  private heardAt(audioTime: number, ctx: AudioContext) {
+    const now = performance.now(), ts = ctx.getOutputTimestamp?.();
+    const o = ts?.performanceTime && ts.contextTime ? ts.performanceTime - ts.contextTime * 1000 : now - (ctx.currentTime - (ctx.outputLatency || 0)) * 1000;
+    const mid = this.offsets[this.offsets.length >> 1];
+    if (this.offsets.length && Math.abs(o - mid) > 60) this.offsets = []; // the sound device stopped or changed
+    this.readings = this.offsets.length ? [...this.readings.slice(-30), o] : [o];
+    this.offsets = [...this.readings].sort((a, b) => a - b);
+    return audioTime * 1000 + this.offsets[this.offsets.length >> 1];
+  }
+  private readings: number[] = [];
+  /** the step the other gear was started on, -1 while it is stopped */
+  private base = -1;
+  /** ticks sent since then; the gear counts them, so none may be lost or sent twice */
+  private count = 0;
+  private sent: number[] = [];
+  /** called from the engine for each 16th step: six clock ticks per 16th (24 per beat). Steps may come again after a change of plan. */
+  clockStep(step: number, audioTime: number, stepDur: number, ctx: AudioContext) {
+    if (!this.access || !this.clockOut) return;
+    const at0 = this.heardAt(audioTime, ctx), now = performance.now();
+    if (this.base < 0) {
+      if (step % 16) return; // the gear starts at the top of a bar, so its bars line up with ours
+      this.send([0xfa], Math.max(now, at0));
+      this.base = step;
+      // ticks of the last run that are still on their way will be counted by the gear as part of this one
+      this.count = this.sent.filter((t) => t >= at0 - 1).length;
+    }
+    const first = (step - this.base) * 6;
+    if (first - this.count >= 96) {
+      // more than a bar was lost (the computer slept): tell the gear where we are instead of racing through it
+      const at = Math.max(now, at0 - 2), pos = step - this.base;
+      this.send([0xfc], now);
+      this.send([0xf2, pos & 0x7f, (pos >> 7) & 0x7f], at - 1);
+      this.send([0xfb], at);
+      this.count = first;
+    }
+    while (this.count < first + 6) {
+      // ticks missed while the page was frozen follow each other quickly until the gear has caught up
+      const at = Math.max(now, (this.sent[this.sent.length - 1] ?? 0) + 2, at0 + ((this.count - first) * stepDur * 1000) / 6);
+      this.send([0xf8], at);
+      this.sent.push(at);
+      this.count++;
+    }
+    if (this.sent.length > 400) this.sent = this.sent.slice(-200);
+  }
+  clockStop() {
+    if (this.base < 0) return;
+    for (const o of this.access?.outputs.values() ?? []) { const c = (o as MIDIOutput & { clear?: () => void }).clear; if (c) { c.call(o); this.sent = []; } }
+    this.send([0xfc]);
+    this.base = -1;
+  }
 }

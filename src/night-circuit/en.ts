@@ -1,6 +1,11 @@
 // English for every Korean sentence in the app. Keys are the Korean source; {} marks a value, {0} {1} … say where it goes in English.
 
+import { EN_THEME } from './en-theme';
+import { EN_ADVISOR } from './en-advisor';
+import { EN_SOUND } from './en-sound';
+
 export const EN: Record<string, string> = {
+  ...EN_THEME, ...EN_ADVISOR, ...EN_SOUND,
   "{}번째 줄": "Line {0}",
   "… 오류 {}개 더": "… and {0} more errors",
   "곡 불러오기": "Load song",
@@ -275,7 +280,7 @@ export const EN: Record<string, string> = {
   "장면 이름 (예: 인트로, 빌드업, 드롭, 브레이크)": "Scene name (such as intro, build-up, drop, break)",
   "지금 두 덱의 코드를 장면 {}에 저장했어요. 공연 중에 이 장면을 누르면 두 덱이 함께 이 상태로 바뀌어요.": "Saved both decks to scene {0}. Press this scene while performing and both decks change together.",
   "'{}' 장면으로 {}.": "Scene “{0}”: {1}.",
-  "적용 시점(맨 위에서 정한 마디 경계)에 바뀌어요": "it changes at the bar line you chose at the top",
+  "적용 시점(정해 둔 마디 경계)에 바뀌어요": "it changes at the bar line you chose",
   "바꿨어요": "changed",
   "'{}' 장면의 코드에 오류가 있어요.": "Scene “{0}” has an error in its code.",
   "빈 장면 · 눌러서 저장": "Empty scene · press to save",
@@ -484,7 +489,7 @@ export const EN: Record<string, string> = {
   "지연 보정": "Delay fix",
   "마이크가 없어도 \"들리는 소리 전체\"를 골라 지금 나오는 음악을 루프로 떠 둘 수 있어요.": "No mic? Choose “Everything you hear” and grab what is playing as a loop.",
   "인트로, 드롭 같은 곡의 구간을 저장해 두고, 공연 중에 한 번 눌러 두 덱을 함께 바꿔요.": "Save parts of a song, like the intro or the drop, and switch both decks with one press while performing.",
-  "빈 장면을 누르면 지금 두 덱이 저장돼요. 저장된 장면을 누르면 맨 위 \"바뀌는 때\"에서 정한 마디에 바뀌어요.": "Press an empty scene to save both decks as they are. Press a saved scene and it starts at the bar line set in “Changes start”.",
+  "빈 장면을 누르면 지금 두 덱이 저장돼요. 저장된 장면을 누르면 설정의 \"곡과 장면이 바뀌는 때\"에서 정한 마디에 바뀌어요.": "Press an empty scene to save both decks as they are. Press a saved scene and it starts at the bar line set in Settings under “When songs and scenes change”.",
   "누르는 동안 메아리": "Echo while held",
   "누르는 동안 큰 울림": "Big room while held",
   "왼쪽 귀는 전체 소리, 오른쪽 귀는 CUE를 누른 덱": "Left ear hears everything, right ear hears the decks with CUE on",

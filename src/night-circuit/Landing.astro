@@ -15,6 +15,24 @@ const description = T(
 );
 const og = new URL(ko ? '/night-circuit/img/og-ko.jpg' : '/night-circuit/img/og-en.jpg', Astro.site);
 const inst = [['kick', T('킥', 'Kick')], ['clap', T('클랩', 'Clap')], ['hat', T('하이햇', 'Hi-hat')], ['bass', T('베이스', 'Bass')], ['pad', T('화음', 'Chords')]];
+const roles = [
+  ['home', T('편안함', 'At rest'), T('집에 온 느낌', 'feels like home')],
+  ['away', T('떠남', 'Moving away'), T('길을 나서는 느낌', 'sets off somewhere')],
+  ['pull', T('당김', 'Pulling back'), T('돌아가고 싶은 느낌', 'wants to go home')],
+  ['rest', T('쉼', 'Rest'), T('화음 없이', 'no chord')],
+];
+// what to listen for in each song, in words a non-musician can hear
+const HEAR: Record<string, string> = {
+  techno: T('굴러가는 저음', 'a rolling bass'), hardtechno: T('빠르고 세게', 'fast and heavy'), acid: T('꿈틀대는 저음', 'a squirming bass'), minimal: T('적은 소리로 오래', 'few sounds, long groove'),
+  melodic: T('마음을 건드리는 선율', 'a tune that lingers'), industrial: T('거친 쇳소리', 'rough and metallic'), dub: T('멀어지는 메아리', 'echoes drifting off'),
+  deep: T('따뜻하고 둥글게', 'warm and round'), lofi: T('느긋하게 흔들흔들', 'lazy and swaying'), dawn: T('고요히 번지는 소리', 'quiet, slowly spreading'), synth: T('밤의 고속도로', 'a night motorway'), break: T('잘게 부서진 드럼', 'broken-up drums'),
+};
+const pick = (ids: string[]) => ids.flatMap((id) => PRESETS.filter((p) => p.id === id));
+const TECHNO = ['techno', 'hardtechno', 'acid', 'minimal', 'melodic', 'industrial', 'dub'];
+const roads = [
+  [T('테크노', 'Techno'), [...pick(TECHNO), ...PRESETS.filter((p) => p.group === 'techno' && !TECHNO.includes(p.id))]],
+  [T('다른 길', 'Other roads'), PRESETS.filter((p) => p.group !== 'techno' && !TECHNO.includes(p.id))],
+] as const;
 const ld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: ko ? '밤의 회로' : 'Night Circuit', alternateName: ko ? 'Night Circuit' : '밤의 회로', url: new URL(home, Astro.site).href, applicationCategory: 'MultimediaApplication', operatingSystem: 'Any', browserRequirements: 'Web Audio API', description, image: og.href, author: { '@type': 'Person', name: 'Kim Dongryeong', url: 'https://kimdongryeong.kr' } };
 ---
 <!doctype html>
@@ -91,11 +109,24 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 
         <section class="chords" id="chords">
           <div class="head">
             <h2>{T('화음은 색으로 골라요', 'Pick chords by colour')}</h2>
-            <p>{T('한 칸에 들어갈 수 있는 값은 화음 14가지와 쉼, 모두 15가지예요. 보라에서 출발해 파랑으로 떠났다가 분홍에서 돌아오면 노래처럼 들려요.', 'A slot can hold one of 14 chords or a rest. That is all 15 choices. Start on violet, leave through blue, come back from pink, and it sounds like a song.')}</p>
+            <p>{T('화음 네 개가 왼쪽부터 차례로 울리고, 다시 처음으로 돌아가요. 바꿀 칸을 고르고, 아래에서 느낌을 하나 눌러 넣어 보세요.', 'Four chords sound from left to right, then start over. Choose the slot to change, then press a feeling below to put it in.')}</p>
           </div>
-          <div class="slots4" id="slots4" role="group" aria-label={T('화음 네 칸', 'Four chord slots')}></div>
-          <div class="all15" id="all15" role="group" aria-label={T('고를 수 있는 화음', 'Chords to choose from')}></div>
-          <p class="count">{ko ? <>네 칸에 15가지씩, 진행은 모두 <b>50,625</b>가지예요. 어느 걸 눌러도 조에 맞아서 틀린 소리는 없어요.</> : <>Fifteen choices in four slots make <b>50,625</b> progressions. They all stay in key, so there are no wrong ones.</>}</p>
+          <div class="four">
+            <div class="bar4">
+              <button type="button" class="btn" id="four"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg><svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" /></svg><span data-on={T('멈추기', 'Stop')} data-off={T('네 개 이어 듣기', 'Hear all four')}>{T('네 개 이어 듣기', 'Hear all four')}</span></button>
+              <button type="button" class="quiet" id="back4" disabled>{T('처음 화음으로', 'Back to the first chords')}</button>
+            </div>
+            <div class="lane4" id="lane4" aria-hidden="true"><i></i></div>
+            <div class="slots4" id="slots4" role="group" aria-label={T('차례로 울리는 화음 네 칸', 'Four chords, played in order')}></div>
+            <div class="tray" id="tray">
+              <span class="link" aria-hidden="true">{T('바꾸는 칸', 'changing')}</span>
+              <p class="ask" id="ask" role="status"></p>
+              <div class="feels" id="feels">
+                {roles.map(([id, name, say]) => <div class={`feel f-${id}`} role="group" aria-labelledby={`f-${id}`}><p id={`f-${id}`}><i class={id}></i><b>{name}</b><span>{say}</span></p><div data-role={id}></div></div>)}
+              </div>
+            </div>
+          </div>
+          <p class="count">{T('한 칸에 화음 14가지나 쉼을 넣을 수 있어서 15가지, 네 칸이면 50,625가지예요. 베이스도 고른 화음을 따라가요.', 'A slot takes one of 14 chords or a rest. That is 15 choices, and 50,625 ways to fill all four. The bass follows the chord you pick.')}</p>
         </section>
 
         <section class="mix" id="mix">
@@ -115,9 +146,25 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 
             <h2>{T('오늘 밤은 어느 길로 갈까요', 'Which road tonight?')}</h2>
             <p>{T('누르면 지금 나오는 음악에서 자연스럽게 넘어가요. 모든 곡은 스튜디오에서 열어 마음대로 바꿀 수 있어요.', 'Press one and the music drives over to it. Every song opens in the studio, ready to change.')}</p>
           </div>
-          <div class="road" id="road">
-            {PRESETS.map((p) => <button type="button" data-song={p.id}><canvas aria-hidden="true"></canvas><b>{ko ? p.name : p.en}</b><span>{p.tempo} BPM</span></button>)}
-            <button type="button" data-song="roll" class="roll"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke="currentColor" stroke-width="4" /><circle cx="22" cy="22" r="4.5" /><circle cx="42" cy="22" r="4.5" /><circle cx="32" cy="32" r="4.5" /><circle cx="22" cy="42" r="4.5" /><circle cx="42" cy="42" r="4.5" /></svg><b>{T('새 곡 굴리기', 'Roll a new one')}</b><span>{T('누를 때마다 다른 곡', 'different every time')}</span></button>
+          <div class="roads" id="road">
+            {roads.map(([name, songs], k) => <div class="way"><h3>{name}</h3><div class="road">
+              {songs.map((p) => <button type="button" data-song={p.id}><canvas aria-hidden="true"></canvas><b>{ko ? p.name : p.en}</b><span>{HEAR[p.id] && <>{HEAR[p.id]}<br /></>}{p.tempo} BPM</span></button>)}
+              {k === 1 && <button type="button" data-song="roll" class="roll"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke="currentColor" stroke-width="4" /><circle cx="22" cy="22" r="4.5" /><circle cx="42" cy="22" r="4.5" /><circle cx="32" cy="32" r="4.5" /><circle cx="22" cy="42" r="4.5" /><circle cx="42" cy="42" r="4.5" /></svg><b>{T('새 곡 굴리기', 'Roll a new one')}</b><span>{T('누를 때마다 다른 곡', 'different every time')}</span></button>}
+            </div></div>)}
+          </div>
+        </section>
+
+        <section class="next" id="next">
+          <canvas id="ringC" aria-hidden="true"></canvas>
+          <div>
+            <h2>{T('막히면 다음 한 걸음을 제안해요', 'Stuck? It suggests the next step')}</h2>
+            <p class="lead">{T('스튜디오의 작곡 도우미는 AI가 아니라 음악의 규칙으로 찾아요. 위에서 만든 내 비트에는 이걸 권해요.', 'The composing helper in the studio works from rules of music, not AI. For the beat you made above, it suggests this.')}</p>
+            <div class="tip" id="tip">
+              <h3 id="tipname"></h3>
+              <p id="tipwhy"></p>
+              <div class="acts"><button type="button" class="btn" id="tiphear" aria-pressed="false"></button><button type="button" class="btn line" id="tipkeep">{T('이대로 넣기', 'Keep it')}</button><button type="button" class="quiet" id="tipskip">{T('다른 제안', 'Something else')}</button></div>
+              <p class="said" role="status"><span id="tipsaid"></span> <button type="button" class="quiet" id="tipundo" hidden>{T('되돌리기', 'Undo')}</button></p>
+            </div>
           </div>
         </section>
 

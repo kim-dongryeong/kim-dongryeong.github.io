@@ -6,7 +6,7 @@
 
 import { t as $t } from './i18n';
 
-export interface SetState { v: 1; a: string; b: string; tempo: number; xf: number; name?: string; at?: number; scenes?: ({ name: string; a: string; b: string } | null)[] }
+export interface SetState { v: 1; a: string; b: string; tempo: number; xf: number; name?: string; at?: number; scenes?: ({ name: string; a: string; b: string } | null)[]; /** the page that made the link */ from?: 'intro' }
 
 const AUTO = 'nc-autosave-v1';
 const SLOTS = 'nc-slots-v1';
@@ -25,7 +25,7 @@ export function listSlots(): SetState[] {
 export function putSlot(s: SetState): boolean {
   const all = listSlots().filter((x) => x.name !== s.name);
   all.unshift(s);
-  try { localStorage.setItem(SLOTS, JSON.stringify(all.slice(0, 30))); return true; } catch { return false; }
+  try { localStorage.setItem(SLOTS, JSON.stringify(all)); return true; } catch { return false; }
 }
 export function deleteSlot(name: string) {
   try { localStorage.setItem(SLOTS, JSON.stringify(listSlots().filter((x) => x.name !== name))); } catch { /* ignore */ }

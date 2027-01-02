@@ -5,13 +5,14 @@
 // When written back, a pitch inside the scale becomes a scale-degree token (1–7, with + / - for octaves),
 // and a pitch outside the scale becomes a note name (c#3, eb2 …), so the text stays readable.
 
-import { parsePitch, pitchToMidi, trackBase, degToMidi, type Program } from './lang';
+import { parsePitch, pitchToMidi, trackBase, degToMidi, TRACKS, type Program } from './lang';
+import { toBars, splitMark, joinMark } from './model';
 
 export type MelodyTrack = 'bass' | 'pluck';
 export interface Note { step: number; len: number; midi: number; text?: string }
 export interface RollData { bars: number; notes: Note[] }
 
-const TRACK_LINE = /^\s*(kick|snare|clap|hat|bass|pad|pluck|air|s1|s2)\s*:/;
+const TRACK_LINE = new RegExp(`^\\s*(${TRACKS.join('|')})\\s*:`);
 const NAMES = ['c', 'c#', 'd', 'eb', 'e', 'f', 'f#', 'g', 'ab', 'a', 'bb', 'b'];
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
 
@@ -31,7 +32,7 @@ export function isArp(line: string): boolean {
 /** read a bass / pluck line into notes on a 16-steps-per-bar grid */
 export function lineToRoll(prog: Program, tr: MelodyTrack, line: string): RollData {
   const body = line.replace(/\/\/.*$/, '').replace(/^\s*\w+\s*:?/, '');
-  const bars = body.split('|').map((b) => b.trim().split(/\s+/).filter(Boolean)).filter((b) => b.length);
+  const bars = body.trim() ? toBars(body) : [];
   const notes: Note[] = [];
   let last: Note | null = null;
   bars.forEach((toks, b) => {
@@ -39,12 +40,12 @@ export function lineToRoll(prog: Program, tr: MelodyTrack, line: string): RollDa
     toks.forEach((tok, i) => {
       const s0 = b * 16 + Math.round((i * 16) / n);
       const s1 = b * 16 + Math.round(((i + 1) * 16) / n);
-      if (tok === '~') {
+      if (tok === '~' || tok === '_') {
         if (last && last.step + last.len === s0) last.len = s1 - last.step;
         return;
       }
       if (tok === '.') { last = null; return; }
-      const core = tok.replace(/[?!]+$/, '');
+      const { core } = splitMark(tok);
       const pitch = parsePitch(core) ?? parsePitch(core.toLowerCase());
       if (!pitch) { last = null; return; }
       last = { step: s0, len: Math.max(1, s1 - s0), midi: pitchToMidi(prog, tr, pitch), text: tok };
@@ -70,9 +71,9 @@ export function rollToBody(prog: Program, tr: MelodyTrack, data: RollData): stri
   const toks: string[] = new Array(total).fill('.');
   for (const nt of [...data.notes].sort((a, b) => a.step - b.step)) {
     if (nt.step >= total) continue;
-    // keep the original token (with its accent or chance mark) when the pitch did not change
-    const orig = nt.text && (() => { const p = parsePitch(nt.text.replace(/[?!]+$/, '')) ?? parsePitch(nt.text.replace(/[?!]+$/, '').toLowerCase()); return p && pitchToMidi(prog, tr, p) === nt.midi; })();
-    toks[nt.step] = orig ? nt.text! : midiToToken(prog, tr, nt.midi);
+    // keep the original token when the pitch did not change, and its accent, chance and glide marks in any case
+    const m = nt.text ? splitMark(nt.text) : null, p = m && (parsePitch(m.core) ?? parsePitch(m.core.toLowerCase()));
+    toks[nt.step] = p && pitchToMidi(prog, tr, p) === nt.midi ? nt.text! : joinMark({ accent: false, chance: false, ...m, core: midiToToken(prog, tr, nt.midi) });
     for (let k = 1; k < nt.len && nt.step + k < total; k++) toks[nt.step + k] = '~';
   }
   const out: string[] = [];
@@ -219,8 +220,8 @@ function genMelody(prog: Program, bars: number, density: Density, seed: number):
     cur = snap(clamp(cur + (phrasePos === 1 ? pick([-1, 1, 2]) : 0)), ch);
     rhythm.forEach((s, i) => {
       let d = i === 0 ? cur : clamp(cur + (moves[i] ?? pick([-1, 1])));
-      // strong steps (on the beat) use chord tones; the rest may pass between them
-      if (s % 4 === 0) d = snap(d, ch);
+      // strong steps (on the beat) and held notes use chord tones; the rest may pass between them
+      if (s % 4 === 0 || (rhythm[i + 1] ?? 16) - s >= 4) d = snap(d, ch);
       const ending = (phrasePos === 3 || last) && i === rhythm.length - 1;
       if (ending) d = snap(last ? (d >= len ? len : 0) + ch.deg : d, ch);
       const nextS = rhythm[i + 1] ?? 16;

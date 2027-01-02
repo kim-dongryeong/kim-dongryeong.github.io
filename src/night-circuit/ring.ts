@@ -7,7 +7,23 @@ import { LAMP, chordInfo, pitchHeight } from './model';
 
 const TAU = Math.PI * 2;
 
-interface Dot { i: number; len: number; acc: boolean; half: boolean; h: number }
+/** every canvas colour outside the lamps themselves; theme.ts swaps the values, so read them while drawing */
+export const LOOK = {
+  font: "400 1px 'NC Display', sans-serif",
+  /** 'r,g,b' because the alpha changes */
+  beam: '255,240,205', beat: '160,176,235', off: '128,145,212',
+  head: 'rgba(255,247,222,0.9)', lit: '#fffdf4', name: '#fffaf0',
+  accent: ['#ffb347', '#62b6ff'],
+  /** hue of the spectrum bars for deck A and deck B, and whether the sound wave is drawn over them */
+  hue: [36, -152], wave: false,
+  roll: { head: '#a9b2e0', out: '#0d1336', root: '#1d2660', row: '#151c4a', keyRoot: '#2b3678', key: '#1a2256', labelOut: '#7c88c2', labelRoot: '#f4f2ff', label: '#c4cbf0', note: '#8a96cf', rule: '#171f50', bar: '#4a57a0', beat: '#2d387c', step: '#1c255c' },
+  video: { sky: ['#0b1030', '#18205c', '#3a2a6b'], glow: [] as string[], title: '#fff6e2', sub: '#b9c2f0', code: '#dfe3ff', link: '#ffc978' },
+};
+export type Look = typeof LOOK;
+/** the theme's heading font at a given size, for canvas text */
+export const lookFont = (px: number) => LOOK.font.replace('1px', `${px}px`);
+
+interface Dot { i: number; len: number; acc: boolean; half: boolean; h: number; /** glides into the next note */ slide?: boolean }
 interface Lane { tr: TrackName; n: number; dots: Dot[]; melodic: boolean }
 
 const hex = (c: string, a: number) => `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})`;
@@ -34,7 +50,6 @@ export class Ring {
   /** a lamp to point at while nobody has touched the ring yet */
   hint: { tr: TrackName; i: number } | null = null;
   accent = '#ffb347';
-  font = "'NC Display', sans-serif";
   private flashes = new Map<string, number>();
   private chordGlow = 0;
   private level = 0;
@@ -47,8 +62,8 @@ export class Ring {
       const tp = p.tracks[tr];
       if (!tp) continue;
       if (tp.type === 'steps') {
-        const b = tp.bars[bar % tp.bars.length], melodic = tr === 'bass' || tr === 'pluck';
-        out.push({ tr, n: b.n, melodic, dots: b.events.map((e) => ({ i: e.i, len: e.len, acc: e.vel > 0.9, half: e.prob < 1, h: melodic && e.pitch ? pitchHeight(p, tr, e.pitch.midi !== undefined ? midiTok(e.pitch.midi) : `${(e.pitch.deg ?? 0) + 1}${(e.pitch.oct ?? 0) > 0 ? '+' : (e.pitch.oct ?? 0) < 0 ? '-' : ''}`) : 0.5 })) });
+        const b = tp.bars[bar % tp.bars.length], melodic = tr === 'bass' || tr === 'pluck' || b.events.some((e) => e.pitch);
+        out.push({ tr, n: b.n, melodic, dots: b.events.map((e) => ({ i: e.i, len: e.len, acc: e.vel > 0.9, half: e.prob < 1, slide: e.slide, h: melodic && e.pitch ? pitchHeight(p, tr, e.pitch.midi !== undefined ? midiTok(e.pitch.midi) : `${(e.pitch.deg ?? 0) + 1}${(e.pitch.oct ?? 0) > 0 ? '+' : (e.pitch.oct ?? 0) < 0 ? '-' : ''}`) : 0.5 })) });
       } else if (tp.type === 'arp') {
         const n = Math.min(32, tp.rate);
         out.push({ tr, n, melodic: true, dots: Array.from({ length: n }, (_, i) => ({ i, len: 1, acc: false, half: false, h: tp.mode === 'up' ? (i % 6) / 6 : tp.mode === 'down' ? 1 - (i % 6) / 6 : Math.abs(((i % 8) / 4) - 1) })) });
@@ -104,7 +119,7 @@ export class Ring {
     if (inBar >= 0) {
       const head = (inBar / 16) * TAU - Math.PI / 2;
       const beam = g.createConicGradient(head - 1.25, cx, cy);
-      beam.addColorStop(0, 'rgba(255,240,205,0)'); beam.addColorStop(1.25 / TAU - 0.002, 'rgba(255,240,205,0.26)'); beam.addColorStop(1.25 / TAU, 'rgba(255,240,205,0)'); beam.addColorStop(1, 'rgba(255,240,205,0)');
+      beam.addColorStop(0, `rgba(${LOOK.beam},0)`); beam.addColorStop(1.25 / TAU - 0.002, `rgba(${LOOK.beam},0.26)`); beam.addColorStop(1.25 / TAU, `rgba(${LOOK.beam},0)`); beam.addColorStop(1, `rgba(${LOOK.beam},0)`);
       g.fillStyle = beam;
       g.beginPath(); g.arc(cx, cy, R * 0.97, 0, TAU); g.arc(cx, cy, R * 0.34, 0, TAU, true); g.fill();
     }
@@ -116,8 +131,19 @@ export class Ring {
       // unlit lamps
       for (let i = 0; i < l.n; i++) {
         const a = (i / l.n) * TAU - Math.PI / 2, beat = (i * 16) / l.n % 4 === 0;
-        g.fillStyle = beat ? 'rgba(160,176,235,0.62)' : 'rgba(128,145,212,0.34)';
+        g.fillStyle = beat ? `rgba(${LOOK.beat},0.62)` : `rgba(${LOOK.off},0.34)`;
         g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, (beat ? 3.3 : 2.5) * u, 0, TAU); g.fill();
+      }
+      // a gliding note is joined to the next one by a thin road that bends to the next one's height
+      for (const [j, d] of l.dots.entries()) {
+        const nx = l.dots[j + 1];
+        if (!d.slide || !nx || nx.i - d.i - d.len > 0.01) continue;
+        const ang = (i: number) => (i / l.n) * TAU - Math.PI / 2, rad = (h: number) => r + (h - 0.5) * geo.w * 0.62;
+        const a0 = ang(d.i + d.len - 1), a1 = ang(nx.i);
+        g.strokeStyle = LAMP[l.tr]; g.globalAlpha = 0.8 * dim; g.lineWidth = 2.6 * u;
+        g.beginPath();
+        for (let k = 0; k <= 8; k++) { const f = k / 8, rr = rad(d.h + (nx.h - d.h) * f * f * (3 - 2 * f)), a = a0 + (a1 - a0) * f; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+        g.stroke(); g.globalAlpha = 1;
       }
       for (const d of l.dots) {
         const a = (d.i / l.n) * TAU - Math.PI / 2;
@@ -137,7 +163,7 @@ export class Ring {
           g.strokeStyle = LAMP[l.tr]; g.lineWidth = size * 1.25;
           g.beginPath(); g.arc(cx, cy, rr, a, a + ((d.len - 0.7) / l.n) * TAU); g.stroke();
         }
-        g.fillStyle = f > 0.3 ? '#fffdf4' : LAMP[l.tr];
+        g.fillStyle = f > 0.3 ? LOOK.lit : LAMP[l.tr];
         g.beginPath(); g.arc(x, y, size, 0, TAU);
         if (d.half) { g.lineWidth = 2.2 * u; g.strokeStyle = LAMP[l.tr]; g.stroke(); } else g.fill();
         g.globalAlpha = 1;
@@ -157,7 +183,7 @@ export class Ring {
     // the head itself
     if (inBar >= 0) {
       const a = (inBar / 16) * TAU - Math.PI / 2;
-      g.strokeStyle = 'rgba(255,247,222,0.9)'; g.lineWidth = 2 * u;
+      g.strokeStyle = LOOK.head; g.lineWidth = 2 * u;
       g.beginPath(); g.moveTo(cx + Math.cos(a) * R * 0.355, cy + Math.sin(a) * R * 0.355); g.lineTo(cx + Math.cos(a) * R * 0.965, cy + Math.sin(a) * R * 0.965); g.stroke();
     }
 
@@ -171,9 +197,9 @@ export class Ring {
     g.fillStyle = disc; g.beginPath(); g.arc(cx, cy, rc, 0, TAU); g.fill();
     if (opt.text !== false && ch && !ch.rest && this.prog) {
       const inf = chordInfo(this.prog, ch.deg, ch.seventh);
-      g.fillStyle = '#fffaf0'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      let fs = 54 * u; g.font = `${fs}px ${this.font}`;
-      const w = g.measureText(inf.name).width; if (w > rc * 1.6) { fs *= (rc * 1.6) / w; g.font = `${fs}px ${this.font}`; }
+      g.fillStyle = LOOK.name; g.textAlign = 'center'; g.textBaseline = 'middle';
+      let fs = 54 * u; g.font = lookFont(fs);
+      const w = g.measureText(inf.name).width; if (w > rc * 1.6) { fs *= (rc * 1.6) / w; g.font = lookFont(fs); }
       g.fillText(inf.name, cx, cy + 2 * u);
     }
     g.restore();

@@ -3,8 +3,8 @@
 
 import { type Program, type TrackName, TRACKS, TRACK_KO, euclid } from './lang';
 import {
-  LAMP, STARTER, SCALE_INFO, ROOTS, rootLabel, isDrum, readLine, writeLine, setSetting, toBars, fromBars, splitMark, joinMark,
-  noteLen, putNote, fixTies, regrid, readPad, writePad, chordChoices, chordInfo, parseChord, noteChoices, pitchHeight, degName, type PadLine,
+  LAMP, STARTER, SCALE_INFO, ROOTS, rootLabel, isDrum, isSample, asNotes, sampleNotes, readLine, writeLine, setSetting, toBars, fromBars, splitMark, joinMark,
+  noteLen, putNote, fixTies, regrid, nextNote, readPad, writePad, chordChoices, chordInfo, parseChord, noteChoices, pitchHeight, degName, type PadLine,
 } from './model';
 import { openPop, closePop, reanchorPop, popOpen } from './pop';
 import { t, tr as T } from './i18n';
@@ -21,6 +21,8 @@ export interface GridHost {
   hearChord(deg: number, seventh: boolean): void;
 }
 
+/** how far a sound file is moved from its recorded pitch */
+const semis = (n: number) => (n ? (n > 0 ? '+' : '−') + Math.abs(n) : t`그대로`);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const ICON = {
   more: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg>',
@@ -209,7 +211,7 @@ export class LightGrid {
     }
     const bars = toBars(body), bar = this.pick(bars);
     const rep = bars.length < this.bars ? `<small class="rep" title="${t`이 줄은 ${bars.length}마디짜리라서 계속 반복돼요`}">×${Math.round((this.bars / bars.length) * 10) / 10}</small>` : '';
-    const cells = isDrum(k) ? bar.map((tok, i) => this.drumCell(tok, i, k)).join('') : this.noteCells(bar, k, p);
+    const cells = !asNotes(k, body) ? bar.map((tok, i) => this.drumCell(tok, i, k)).join('') : this.noteCells(bars, k, p);
     return `<span class="gname"><i class="gled"></i>${name}${rep}</span><div class="cells" style="--n:${bar.length}">${cells}</div>${more}`;
   }
   private pick<X>(bars: X[]): X { return bars[this.view % bars.length]; }
@@ -221,18 +223,21 @@ export class LightGrid {
     const what = on ? [acc ? t`세게` : t`보통`, open ? t`길게` : '', m.chance ? t`가끔만` : ''].filter(Boolean).join(', ') : t`꺼짐`;
     return `<button type="button" data-i="${i}" tabindex="${i ? -1 : 0}" class="cell${on ? ' on' : ''}${acc ? ' acc' : ''}${open ? ' open' : ''}${m.chance ? ' half' : ''}" aria-label="${t`${T(TRACK_KO[k])} ${i + 1}번째 칸: ${what}`}"><i></i></button>`;
   }
-  private noteCells(bar: string[], k: TrackName, p: Program): string {
-    let out = '', cur = '';
+  private noteCells(bars: string[][], k: TrackName, p: Program): string {
+    const bar = this.pick(bars), at = this.view % bars.length;
+    let out = '', cur = '', from = 0;
     bar.forEach((tok, i) => {
       const rest = tok === '.', tie = tok === '~' || tok === '_';
-      if (rest) cur = ''; else if (!tie) cur = tok;
+      if (rest) cur = ''; else if (!tie) { cur = tok; from = i; }
       const end = !rest && bar[i + 1] !== '~' && bar[i + 1] !== '_';
       const m = splitMark(tie ? cur : tok);
       const h = cur ? pitchHeight(p, k, cur) : 0;
       const dn = /^(\d{1,2})/.exec(m.core);
-      const name = cur ? (m.core.toLowerCase() === 'x' ? degName(p, 0) : dn ? degName(p, Number(dn[1]) - 1) : m.core) : '';
-      const cls = rest ? 'cell note' : `cell note on${tie ? ' tie' : ''}${end ? ' end' : ''}${m.accent ? ' acc' : ''}${m.chance ? ' half' : ''}`;
-      out += `<button type="button" data-i="${i}" tabindex="${i ? -1 : 0}" class="${cls}" aria-label="${t`${T(TRACK_KO[k])} ${i + 1}번째 칸: ${name || t`쉼`}`}"${cur ? ` style="--h:${h.toFixed(3)}"` : ''}><i>${!tie && !rest ? name : ''}</i></button>`;
+      const name = cur ? isSample(k) ? (m.core.toLowerCase() === 'x' ? '1' : m.core) : (m.core.toLowerCase() === 'x' ? degName(p, 0) : dn ? degName(p, Number(dn[1]) - 1) : m.core) : '';
+      // the glide mark sits where the note ends, pointing at the note it runs into
+      const slide = end && m.slide && i >= from && !!nextNote(bars, at, i);
+      const cls = rest ? 'cell note' : `cell note on${tie ? ' tie' : ''}${end ? ' end' : ''}${slide ? ' slide' : ''}${m.accent ? ' acc' : ''}${m.chance ? ' half' : ''}`;
+      out += `<button type="button" data-i="${i}" tabindex="${i ? -1 : 0}" class="${cls}" aria-label="${t`${T(TRACK_KO[k])} ${i + 1}번째 칸: ${(name || t`쉼`) + (slide ? ', ' + t`다음 음으로 미끄러짐` : '')}`}"${cur ? ` style="--h:${h.toFixed(3)}"` : ''}><i>${!tie && !rest ? name : ''}</i></button>`;
     });
     return out;
   }
@@ -392,7 +397,7 @@ export class LightGrid {
     if (!l || /^arp\b/.test(l.body)) return;
     const keep = this.view;
     this.view = bar % this.bars;
-    if (isDrum(k) || k === 'pad') { const want = this.brushTok(k); this.setDrum(k, i, this.curTok(k, i) === '.' ? want : '.', false); }
+    if (k === 'pad' || !asNotes(k, l.body)) { const want = this.brushTok(k); this.setDrum(k, i, this.curTok(k, i) === '.' ? want : '.', false); }
     else {
       const on = this.curTok(k, i) !== '.', p = this.host.prog(), c = noteChoices(p, k, this.view)[1].find((x) => x.inChord)!;
       this.setNote(k, i, on ? '.' : c.token, 1);
@@ -417,10 +422,12 @@ export class LightGrid {
     const anchor = this.rows.get(k)!.cells[i] ?? cell;
     const p = this.host.prog();
     const choices = noteChoices(p, k, this.view);
-    const html = `<header><b>${t`${T(TRACK_KO[k])} ${i + 1}번째 칸`}</b><span>${t`밝은 음이 지금 화음과 잘 어울려요`}</span></header>
-      <div class="notes" style="--cols:${p.scale.length}">${choices.map((row, r) => `<em>${[t`높게`, t`보통`, t`낮게`][r]}</em>` + row.map((c) => `<button type="button" data-tok="${c.token}" data-midi="${c.midi}" class="${c.inChord ? 'fit' : ''}"><b>${c.name}</b><small>${c.token}</small></button>`).join('')).join('')}</div>
+    const html = `<header><b>${t`${T(TRACK_KO[k])} ${i + 1}번째 칸`}</b><span>${isSample(k) ? t`1은 파일을 녹음한 그대로, 나머지는 그보다 높거나 낮게 틀어요` : t`밝은 음이 지금 화음과 잘 어울려요`}</span></header>
+      <div class="notes" style="--cols:${p.scale.length}">${choices.map((row, r) => `<em>${[t`높게`, t`보통`, t`낮게`][r]}</em>` + row.map((c) => `<button type="button" data-tok="${c.token}" data-midi="${c.midi}" class="${c.inChord ? 'fit' : ''}"><b>${isSample(k) ? c.token : c.name}</b><small>${isSample(k) ? semis(c.midi - 60) : c.token}</small></button>`).join('')).join('')}</div>
       <div class="prow2"><span>${t`길이`}</span><button type="button" data-len="-1" aria-label="${t`짧게`}">−</button><output></output><button type="button" data-len="1" aria-label="${t`길게`}">+</button>
-      <button type="button" data-flag="accent" aria-pressed="false">${t`세게`}</button><button type="button" data-flag="chance" aria-pressed="false">${t`가끔만`}</button><button type="button" data-del>${t`지우기`}</button></div>`;
+      <button type="button" data-flag="accent" aria-pressed="false">${t`세게`}</button><button type="button" data-flag="chance" aria-pressed="false">${t`가끔만`}</button><button type="button" data-del>${t`지우기`}</button></div>
+      ${isSample(k) ? '' : `<div class="prow2 slrow"><button type="button" data-flag="slide" aria-pressed="false">${t`다음 음으로 미끄러지기`}</button><small class="slhint"></small></div>`}`;
+    const hint = (s: string) => { const el = box.querySelector('.slhint'); if (el) el.textContent = s; };
     const box = openPop(this.app, anchor, t`음 고르기`, html);
     box.style.setProperty('--lamp', LAMP[k]);
     const mark = () => {
@@ -428,8 +435,10 @@ export class LightGrid {
       const core = m.core.toLowerCase() === 'x' ? '1' : m.core;
       for (const b of box.querySelectorAll<HTMLElement>('[data-tok]')) b.setAttribute('aria-pressed', String(!rest && b.dataset.tok === core));
       box.querySelector('output')!.textContent = rest ? '–' : t`${noteLen(bar, i)}칸`;
-      for (const f of ['accent', 'chance'] as const) box.querySelector(`[data-flag=${f}]`)!.setAttribute('aria-pressed', String(!rest && m[f]));
+      for (const f of ['accent', 'chance', 'slide'] as const) box.querySelector(`[data-flag=${f}]`)?.setAttribute('aria-pressed', String(!rest && m[f]));
       for (const b of box.querySelectorAll<HTMLButtonElement>('.prow2 button')) b.disabled = rest;
+      const all = toBars(readLine(this.host.text(), k)!.body);
+      hint(rest ? '' : nextNote(all, this.view % all.length, i) ? t`끊지 않고 높이만 스르륵 옮겨 가요` : t`바로 뒤 칸이 비어 있어요. 길이를 늘려 다음 음에 붙이면 미끄러져요`);
     };
     mark();
     box.addEventListener('click', (e) => {
@@ -437,10 +446,10 @@ export class LightGrid {
       if (!b) return;
       const bar = read(), tok = bar[i], m = splitMark(tok), len = tok === '.' ? 1 : noteLen(bar, i);
       if (b.dataset.tok) {
-        this.setNote(k, i, joinMark({ core: b.dataset.tok, accent: tok !== '.' && m.accent, chance: tok !== '.' && m.chance }), len);
+        this.setNote(k, i, joinMark({ core: b.dataset.tok, accent: tok !== '.' && m.accent, chance: tok !== '.' && m.chance, slide: tok !== '.' && m.slide }), len);
         if (!this.host.playing()) this.host.hearNote(k, Number(b.dataset.midi));
       } else if (b.dataset.len) this.setNote(k, i, tok, Math.max(1, Math.min(bar.length - i, len + Number(b.dataset.len))));
-      else if (b.dataset.flag) { const f = b.dataset.flag as 'accent' | 'chance'; this.setNote(k, i, joinMark({ ...m, core: m.core === 'X' ? 'x' : m.core, [f]: !m[f] }), len); }
+      else if (b.dataset.flag) { const f = b.dataset.flag as 'accent' | 'chance' | 'slide'; this.setNote(k, i, joinMark({ ...m, core: m.core === 'X' ? 'x' : m.core, [f]: !m[f] }), len); }
       else if (b.dataset.del !== undefined) { this.setNote(k, i, '.', 1); closePop(true); return; }
       mark();
     });
@@ -458,7 +467,7 @@ export class LightGrid {
     const label = (s: string) => s.split(' ').map((x) => { const c = parseChord(x)!; return chordInfo(p, c.deg, c.seventh).name; }).join(' → ');
     const html = `<header><b>${at < 0 ? t`화음 더하기` : t`${at + 1}번째 화음`}</b><span>${t`한 칸에 들어갈 수 있는 값은 아래 15가지가 전부예요`}</span></header>
       <div class="chords">${all.map(btn).join('')}<button type="button" data-tok="." class="rest"><b>${t`쉼`}</b><small>.</small></button></div>
-      <p class="roles"><i class="home"></i>${t`편안함`}<i class="away"></i>${t`떠남`}<i class="pull"></i>${t`당김`}<span class="count"></span></p>
+      <p class="roles">${p.scale.length === 7 ? `<i class="home"></i>${t`편안함`}<i class="away"></i>${t`떠남`}<i class="pull"></i>${t`당김`}` : ''}<span class="count"></span></p>
       <div class="progs"><span>${t`많이 쓰는 진행으로 통째로 바꾸기`}</span>${progs.map((s) => `<button type="button" data-prog="${s}">${label(s)}</button>`).join('')}</div>
       <div class="prow2"><button type="button" data-del>${t`이 화음 빼기`}</button></div>`;
     const box = openPop(this.app, chip, t`화음 고르기`, html);
@@ -499,15 +508,16 @@ export class LightGrid {
 
   private openMore(k: TrackName, anchor: HTMLElement) {
     const src = this.host.text(), l = readLine(src, k)!, p = this.host.prog(), P = p.params[k];
-    const steps = p.tracks[k]?.type === 'steps', drum = isDrum(k);
+    const steps = p.tracks[k]?.type === 'steps', drum = isDrum(k), notes = steps && asNotes(k, l.body);
     const bars = steps ? toBars(l.body) : [];
     const n = bars[0]?.length ?? 16;
     const opts = (name: string, list: [number | string, string][], cur: number) => `<div class="seg2" data-set="${name}">${list.map(([v, lab]) => `<button type="button" data-v="${v}" aria-pressed="${Number(v) === cur}">${lab}</button>`).join('')}</div>`;
     const every: [number, string][] = [[0, t`안 함`], [2, t`2마디마다`], [4, t`4마디마다`], [8, t`8마디마다`]];
     const amount: [number, string][] = [[0, t`안 함`], [0.15, t`조금`], [0.35, t`보통`], [0.6, t`많이`]];
     const html = `<header><b>${T(TRACK_KO[k])}</b></header>
-      ${steps ? `<div class="mrow"><span>${t`한 마디를 나누는 칸`}</span><div class="seg2" data-cells>${[8, 16, 32].map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === n}"${regrid(bars, v, !drum) ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>
+      ${steps ? `<div class="mrow"><span>${t`한 마디를 나누는 칸`}</span><div class="seg2" data-cells>${[8, 16, 32].map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === n}"${regrid(bars, v, notes) ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>
       <div class="mrow"><span>${t`길이: 지금 ${bars.length}마디`}</span><div class="seg2"><button type="button" data-half${bars.length > 1 ? '' : ' disabled'}>${t`절반으로`}</button><button type="button" data-double${bars.length < 16 ? '' : ' disabled'}>${t`두 배로 (복사)`}</button></div></div>` : ''}
+      ${steps && isSample(k) ? `<div class="mrow"><span>${t`이 소리를 치는 방법`}</span><div class="seg2" data-pitch><button type="button" data-v="0" aria-pressed="${!notes}">${t`그대로 치기`}</button><button type="button" data-v="1" aria-pressed="${notes}">${t`음 높이 바꾸며 치기`}</button></div></div>` : ''}
       ${steps && drum ? `<div class="mrow"><span>${t`이 마디에 고르게 뿌리기`}</span><div class="seg2" data-even>${[2, 3, 4, 5, 6, 7, 9, 11].map((v) => `<button type="button" data-v="${v}"${v > n ? ' disabled' : ''}>${v}</button>`).join('')}</div></div>` : ''}
       ${steps ? `<h4>${t`반복하되 똑같지 않게`}</h4>
       ${drum ? `<div class="mrow"><span>${t`마디 끝을 두드려 채우기`}</span>${opts('fill', every, P.fill)}</div>` : ''}
@@ -527,10 +537,11 @@ export class LightGrid {
       const set = b.closest<HTMLElement>('[data-set]')?.dataset.set;
       const reopen = () => { const a = this.rows.get(k)?.el.querySelector<HTMLElement>('.gmore'); if (a) this.openMore(k, a); };
       if (set) { this.host.edit(setSetting(s, `${k}.${set}`, b.dataset.v === '0' ? null : set === 'poly' ? 'on' : b.dataset.v!)); reopen(); }
-      else if (b.closest('[data-cells]')) { const g = regrid(bs, Number(b.dataset.v), !drum); if (g) { this.host.edit(writeLine(s, k, fromBars(g))); reopen(); } }
+      else if (b.closest('[data-cells]')) { const g = regrid(bs, Number(b.dataset.v), notes); if (g) { this.host.edit(writeLine(s, k, fromBars(g))); reopen(); } }
+      else if (b.closest('[data-pitch]')) { const on = b.dataset.v === '1'; if (on !== notes) { this.host.edit(writeLine(s, k, fromBars(fixTies(sampleNotes(bs, on))))); reopen(); } }
       else if (b.closest('[data-even]')) {
         const at = this.view % bs.length, len = bs[at].length;
-        bs[at] = euclid(Number(b.dataset.v), len).map((h) => (h ? 'x' : '.'));
+        bs[at] = euclid(Number(b.dataset.v), len).map((h) => (h ? (notes ? '1' : 'x') : '.'));
         this.host.edit(writeLine(s, k, fromBars(bs)));
       } else if (b.dataset.double !== undefined) { this.host.edit(writeLine(s, k, fromBars([...bs, ...bs]))); reopen(); }
       else if (b.dataset.half !== undefined) { this.host.edit(writeLine(s, k, fromBars(fixTies(bs.slice(0, Math.ceil(bs.length / 2)))))); reopen(); }

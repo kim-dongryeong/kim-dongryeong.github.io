@@ -1,8 +1,8 @@
 // The helper under the code editor: shows every value the line you are on can take, and types it for you.
 // Press several in a row and they fill the line from left to right.
 
-import { type Program, type TrackName, TRACKS, TRACK_KO } from './lang';
-import { LAMP, STARTER, SCALE_INFO, ROOTS, rootLabel, isDrum, chordChoices, noteChoices } from './model';
+import { type Program, type TrackName, TRACKS, TRACK_KO, WAVES, TEMPO_MIN, TEMPO_MAX, takes } from './lang';
+import { LAMP, STARTER, SCALE_INFO, ROOTS, rootLabel, isDrum, isSample, chordChoices, noteChoices } from './model';
 import { t, tr as T } from './i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -11,6 +11,7 @@ type Item = [token: string, label: string, cls?: string];
 const PARAMS: Record<string, () => string> = {
   gain: () => t`음량 0–1.5`, pan: () => t`좌우 -1–1`, reverb: () => t`공간의 울림 0–1`, delay: () => t`메아리 0–1`, cutoff: () => t`밝기 0–1`, decay: () => t`울리는 길이 0–1`,
   wave: () => t`소리 종류`, fill: () => t`몇 마디마다 끝을 채울지 0–32`, rev: () => t`몇 마디마다 거꾸로 칠지 0–32`, thin: () => t`빼먹을 확률 0–1`, vary: () => t`바꿔 칠 확률 0–1`, poly: () => t`마디와 어긋나게 돌기 on / off`,
+  reso: () => t`찌르는 소리 0–1`, env: () => t`칠 때마다 열리는 정도 0–1`, drive: () => t`거칠기 0–1`, pump: () => t`킥에 맞춰 숨쉬기 0–1`, sweep: () => t`몇 마디에 걸쳐 열리고 닫힐지 0–32`, rumble: () => t`킥 뒤로 구르는 저음 0–1`,
 };
 
 export class Palette {
@@ -45,15 +46,16 @@ export class Palette {
     this.el.innerHTML = this.html(name, param, p, bar, afterHits);
   }
   private html(name: string, param: string | undefined, p: Program, bar: number, afterHits: boolean): string {
-    const wrap = (title: string, body: string, lamp = '#a9b2e0') => `<p style="--lamp:${lamp}">${title}</p><div class="pbtns" style="--lamp:${lamp}">${body}</div>`;
+    const wrap = (title: string, body: string, lamp = 'var(--dim)') => `<p style="--lamp:${lamp}">${title}</p><div class="pbtns" style="--lamp:${lamp}">${body}</div>`;
     const btn = ([tok, label, cls = '']: Item) => `<button type="button" data-tok="${esc(tok)}" class="${cls}"><code>${esc(tok)}</code>${label}</button>`;
     if ((TRACKS as readonly string[]).includes(name)) {
       const k = name as TrackName, ko = T(TRACK_KO[k]);
       if (param !== undefined) {
-        return wrap(t`${ko} 소리 설정. 이름 뒤에 값을 써요.`, Object.entries(PARAMS).filter(([n]) => n !== 'wave' || k === 'pad' || k === 'pluck').map(([n, d]) => `<span class="${n === param ? 'cur' : ''}"><code>${k}.${n}</code>${d()}</span>`).join(''), LAMP[k]);
+        return wrap(t`${ko} 소리 설정. 이름 뒤에 값을 써요.`, Object.entries(PARAMS).filter(([n]) => takes(k, n)).map(([n, d]) => `<span class="${n === param ? 'cur' : ''}"><code>${k}.${n}</code>${d()}${n === 'wave' ? ' ' + WAVES[k]!.join(' / ') : ''}</span>`).join(''), LAMP[k]);
       }
       if (isDrum(k) || (k === 'pad' && afterHits)) {
         const items: Item[] = [['x', t`치기`], ['X', t`세게`], ['.', t`쉼`], ['x?', t`가끔만`]];
+        if (isSample(k)) items.push(...noteChoices(p, k, bar)[1].map((c): Item => [c.token, c.deg ? t`${c.midi - 60}반음 높게` : t`녹음한 높이`]));
         if (k === 'hat') items.splice(2, 0, ['o', t`길게`], ['O', t`길고 세게`]);
         return wrap(t`${ko} 줄에 쓸 수 있는 기호`, items.map(btn).join('') + `<button type="button" data-tok="|"><code>|</code>${t`다음 마디`}</button><button type="button" data-tok="x(5,16)"><code>x(5,16)</code>${t`16칸에 5번 고르게`}</button>`, LAMP[k]);
       }
@@ -64,13 +66,13 @@ export class Palette {
       if (k === 'air') return wrap(t`공기 소리의 양. 0은 없음, 1은 가득이에요.`, (['0.2', '0.4', '0.6', '0.8', '1'] as string[]).map((v) => btn([v, ''])).join(''), LAMP.air);
       const rows = noteChoices(p, k, bar);
       return wrap(t`${ko} 줄에 쓸 수 있는 음. 밝은 음이 이 마디의 화음과 잘 어울려요.`, [2, 1, 0].flatMap((r) => rows[r].map((c) => btn([c.token, c.name + (r === 0 ? '↑' : r === 2 ? '↓' : ''), c.inChord ? 'fit' : 'dim']))).join('')
-        + btn(['~', t`늘이기`]) + btn(['.', t`쉼`]) + `<button type="button" data-mark="!"><code>!</code>${t`세게`}</button><button type="button" data-mark="?"><code>?</code>${t`가끔만`}</button>` + btn(['|', t`다음 마디`])
+        + btn(['~', t`늘이기`]) + btn(['.', t`쉼`]) + `<button type="button" data-mark="!"><code>!</code>${t`세게`}</button><button type="button" data-mark="?"><code>?</code>${t`가끔만`}</button><button type="button" data-mark="&gt;"><code>&gt;</code>${t`다음 음으로 미끄러지기`}</button>` + btn(['|', t`다음 마디`])
         + (k === 'pluck' ? `<button type="button" data-line="pluck: arp updown 16 x2"><code>arp</code>${t`자동 아르페지오로`}</button>` : ''), LAMP[k]);
     }
     if (name === 'scale') {
       return wrap(t`으뜸음 12가지와 음계 ${SCALE_INFO.length}가지`, ROOTS.map((r) => `<button type="button" data-at="1" data-arg="${r}"><code>${r}</code>${rootLabel(r)}</button>`).join('') + SCALE_INFO.map((s) => `<button type="button" data-at="2" data-arg="${s.id}"><code>${s.id}</code>${s.mood()}</button>`).join(''));
     }
-    if (name === 'tempo') return wrap(t`빠르기 60–160 (1분에 몇 박)`, ['72', '90', '110', '122', '132', '145'].map((v) => `<button type="button" data-at="1" data-arg="${v}"><code>${v}</code></button>`).join(''));
+    if (name === 'tempo') return wrap(t`빠르기 ${TEMPO_MIN}–${TEMPO_MAX} (1분에 몇 박)`, ['72', '90', '110', '122', '132', '145', '174'].map((v) => `<button type="button" data-at="1" data-arg="${v}"><code>${v}</code></button>`).join(''));
     if (name === 'swing' || name === 'vinyl') return wrap(name === 'swing' ? t`통통 튀는 정도 0–0.6` : t`레코드 잡음 0–1`, ['0', '0.1', '0.2', '0.3', '0.5'].map((v) => `<button type="button" data-at="1" data-arg="${v}"><code>${v}</code></button>`).join(''));
     const src = this.ta.value;
     const free = TRACKS.filter((k) => !new RegExp(`^\\s*${k}(?![\\w.])`, 'im').test(src));

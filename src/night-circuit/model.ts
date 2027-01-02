@@ -4,15 +4,29 @@
 // changes one token and writes the line back, so what you see and what you could type never disagree.
 // Nothing in this file touches the page, so it can be tested with plain Node.
 
-import { euclid, chordMidis, pitchToMidi, trackBase, TRACKS, type Program, type TrackName } from './lang';
+import { euclid, chordMidis, pitchToMidi, parsePitch, trackBase, TRACKS, DRUMS, SAMPLES, type Program, type TrackName } from './lang';
 import { t } from './i18n';
 
-export const DRUM_TRACKS: TrackName[] = ['kick', 'snare', 'clap', 'hat', 's1', 's2'];
+export const DRUM_TRACKS = DRUMS;
 export const isDrum = (tr: TrackName) => DRUM_TRACKS.includes(tr);
+export const isSample = (tr: TrackName) => SAMPLES.includes(tr);
+/** is this line drawn and edited as notes? A sound file can be struck like a drum or played as a melody, so its line decides. */
+export const asNotes = (tr: TrackName, body: string) => !isDrum(tr) || (isSample(tr) && toBars(body).flat().some((tok) => { const { core } = splitMark(tok); return core.toLowerCase() !== 'x' && !!parsePitch(core); }));
+/** a sample line between plain hits (x) and notes: x and 1 are the same sound, so nothing audible changes until a note is moved */
+export function sampleNotes(bars: string[][], on: boolean): string[][] {
+  // an empty line has nothing that says it is for notes, so it gets its first one
+  if (on && bars.every((b) => b.every((tok) => tok === '.'))) return bars.map((b, k) => (k ? b : ['1', ...b.slice(1)]));
+  return bars.map((b) => b.map((tok) => {
+    if (tok === '.' || tok === '~' || tok === '_') return tok;
+    const m = splitMark(tok), loud = m.accent || m.core === 'X' || m.core === 'O';
+    if (on) return /^[xo]$/i.test(m.core) ? joinMark({ core: '1', accent: loud, chance: m.chance }) : tok;
+    return (loud ? 'X' : 'x') + (m.chance ? '?' : '');
+  }));
+}
 
 /** lamp colour of each instrument, used by the grid, the ring and the mixer */
 export const LAMP: Record<TrackName, string> = {
-  kick: '#ffb347', snare: '#ff8163', clap: '#ff93c9', hat: '#ffeeb0', bass: '#62b6ff',
+  kick: '#ffb347', snare: '#ff8163', clap: '#ff93c9', hat: '#ffeeb0', ride: '#e6dc5e', perc: '#a9dc76', bass: '#62b6ff',
   pad: '#b9a2ff', pluck: '#74e0c1', air: '#a9c0ee', s1: '#e3c08a', s2: '#d3a4e8',
 };
 
@@ -74,7 +88,7 @@ export function toBars(body: string): string[][] {
   const bars: string[][] = [[]];
   for (const w of body.trim().split(/\s+/).filter(Boolean)) {
     if (w === '|') { bars.push([]); continue; }
-    const m = /^(.+?)\((\d+),(\d+)(?:,(-?\d+))?\)([?!]*)$/.exec(w);
+    const m = /^(.+?)\((\d+),(\d+)(?:,(-?\d+))?\)([?!>]*)$/.exec(w);
     const n = m ? Number(m[3]) : 0;
     if (m && n >= 1 && n <= 64 && Number(m[2]) <= n) bars[bars.length - 1].push(...euclid(Number(m[2]), n, Number(m[4] ?? 0)).map((h) => (h ? m[1] + m[5] : '.')));
     else bars[bars.length - 1].push(w);
@@ -84,13 +98,13 @@ export function toBars(body: string): string[][] {
 }
 export const fromBars = (bars: string[][]) => bars.map((b) => b.join(' ')).join(' | ');
 
-export interface Mark { core: string; accent: boolean; chance: boolean }
+export interface Mark { core: string; accent: boolean; chance: boolean; /** glides into the next note */ slide?: boolean }
 export function splitMark(tok: string): Mark {
-  let core = tok, accent = false, chance = false;
-  while (core.length > 1 && /[?!]$/.test(core)) { if (core.endsWith('?')) chance = true; else accent = true; core = core.slice(0, -1); }
-  return { core, accent, chance };
+  let core = tok, accent = false, chance = false, slide = false;
+  while (core.length > 1 && /[?!>]$/.test(core)) { if (core.endsWith('?')) chance = true; else if (core.endsWith('!')) accent = true; else slide = true; core = core.slice(0, -1); }
+  return { core, accent, chance, slide };
 }
-export const joinMark = (m: Mark) => m.core + (m.accent ? '!' : '') + (m.chance ? '?' : '');
+export const joinMark = (m: Mark) => m.core + (m.slide ? '>' : '') + (m.accent ? '!' : '') + (m.chance ? '?' : '');
 
 /** how many cells a note fills, counting the ties that follow it inside the same bar */
 export function noteLen(bar: string[], i: number): number {
@@ -115,6 +129,24 @@ export function fixTies(bars: string[][]): string[][] {
     if (tok === '~' || tok === '_') return sounding ? '~' : '.';
     sounding = tok !== '.';
     return tok;
+  }));
+}
+/** the note that starts right where the note at bar b, cell i ends (across bar lines and the loop point), or null */
+export function nextNote(bars: string[][], b: number, i: number): string | null {
+  const flat = bars.flat(), isTie = (x: string) => x === '~' || x === '_';
+  let k = bars.slice(0, b).reduce((a, x) => a + x.length, 0) + i;
+  const from = k;
+  do k = (k + 1) % flat.length; while (isTie(flat[k]) && k !== from);
+  return flat[k] === '.' ? null : flat[k];
+}
+/** 0 = no glides, 1 = a glide into every other change of pitch, 2 = every note that touches the next one */
+export function setSlides(bars: string[][], amount: 0 | 1 | 2): string[][] {
+  let n = 0;
+  return bars.map((bar, b) => bar.map((tok, i) => {
+    if (tok === '.' || tok === '~' || tok === '_') return tok;
+    const m = splitMark(tok), next = nextNote(bars, b, i);
+    const slide = !!next && amount > 0 && (amount === 2 || (splitMark(next).core !== m.core && n++ % 2 === 0));
+    return joinMark({ ...m, slide });
   }));
 }
 /** change the number of cells in every bar without moving any note in time (only when that is possible) */
@@ -169,7 +201,22 @@ const QUALITY: Record<string, string> = {
   '4,7': '', '3,7': 'm', '3,6': 'dim', '4,8': 'aug',
   '4,7,11': 'maj7', '4,7,10': '7', '3,7,10': 'm7', '3,6,10': 'm7♭5', '3,6,9': 'dim7', '3,7,11': 'm(maj7)', '4,8,11': 'maj7♯5',
 };
-export interface ChordChoice { token: string; roman: string; name: string; notes: string; deg: number; seventh: boolean; role: 'home' | 'away' | 'pull'; sameAs: string | null }
+/** how a chord feels in its key. 'plain' = a five-note scale, where nothing pulls */
+export type Role = 'home' | 'away' | 'pull' | 'plain';
+/** chords without an ordinary name from their own first note, as in five-note scales: try every note as the root */
+const EXTRA: Record<string, string> = { '5,7': 'sus4', '2,4,7': 'add9', '2,4,9': '6/9', '5,7,10': '7sus4' };
+function slashName(p: Program, pcs: number[], root: string): string {
+  for (const table of [QUALITY, EXTRA]) for (const r of pcs) {
+    const q = table[pcs.filter((x) => x !== r).map((x) => mod(x - r, 12)).sort((a, b) => a - b).join(',')];
+    if (q !== undefined) return degName(p, p.scale.indexOf(mod(r - p.root, 12))) + q + (r === pcs[0] ? '' : `/${root}`);
+  }
+  return root + '*';
+}
+/** diminished and augmented chords cannot rest anywhere */
+export const isUneasy = (name: string) => /dim|aug|♭5|♯5/.test(name);
+/** the second step sits one key above home, as in phrygian and locrian: the strongest lean back home there is */
+export const halfAbove = (p: Program, deg: number) => p.scale.length === 7 && p.scale[1] === 1 && mod(deg, 7) === 1;
+export interface ChordChoice { token: string; roman: string; name: string; notes: string; deg: number; seventh: boolean; role: Role; sameAs: string | null }
 
 export function parseChord(tok: string): { deg: number; seventh: boolean } | null {
   const m = /^(vii|vi|iv|v|iii|ii|i)(7)?$/i.exec(tok);
@@ -183,8 +230,9 @@ export function chordInfo(p: Program, deg: number, seventh: boolean): Omit<Chord
   const roman = (minor ? ROMAN[deg] : ROMAN[deg].toUpperCase()) + (seventh ? '7' : '');
   const names = [0, ...(seventh ? [2, 4, 6] : [2, 4])].map((k) => degName(p, deg + k));
   // how the chord feels in the key: rests at home, moves away from it, or pulls back to it
-  const role = [0, 2, 5].includes(deg) ? 'home' : [1, 3].includes(deg) ? 'away' : 'pull';
-  return { token: roman, roman, name: q === undefined ? names[0] + '*' : names[0] + q, notes: names.join(' '), deg, seventh, role };
+  const name = q === undefined ? slashName(p, [0, ...(seventh ? [2, 4, 6] : [2, 4])].map((k) => mod(p.root + p.scale[mod(deg + k, p.scale.length)], 12)), names[0]) : names[0] + q;
+  const role: Role = p.scale.length !== 7 ? 'plain' : deg !== 0 && (isUneasy(name) || halfAbove(p, deg)) ? 'pull' : [0, 2, 5].includes(deg) ? 'home' : [1, 3].includes(deg) ? 'away' : 'pull';
+  return { token: roman, roman, name, notes: names.join(' '), deg, seventh, role };
 }
 /** every chord that can be written in this scale: seven steps, each as a three- or four-note chord */
 export function chordChoices(p: Program): ChordChoice[] {
@@ -209,7 +257,7 @@ export function noteChoices(p: Program, tr: TrackName, bar: number): NoteChoice[
   const pcs = new Set(chordMidis(p, ch && !ch.rest ? ch : { deg: 0, seventh: false }).notes.map((m) => mod(m, 12)));
   return [1, 0, -1].map((oct) => p.scale.map((_, deg) => {
     const midi = pitchToMidi(p, tr, { deg, oct });
-    return { token: `${deg + 1}${oct > 0 ? '+' : oct < 0 ? '-' : ''}`, name: degName(p, deg), deg, oct, midi, inChord: pcs.has(mod(midi, 12)) };
+    return { token: `${deg + 1}${oct > 0 ? '+' : oct < 0 ? '-' : ''}`, name: degName(p, deg), deg, oct, midi, inChord: pcs.has(mod(p.root + p.scale[deg], 12)) };
   }));
 }
 /** 0 (low) … 1 (high): where a pitch token sits, for drawing it at the right height */
@@ -246,6 +294,8 @@ export const STARTER: Record<TrackName, string> = {
   snare: '. . . . x . . . . . . . x . . .',
   clap: '. . . . x . . . . . . . x . . .',
   hat: '. . x . . . x . . . x . . . x .',
+  ride: '. . x . . . x . . . x . . . x .',
+  perc: '. . . x . . x . . . . x . . . .',
   bass: '1 . . 1 . . 1 . . . 1 . 5- . . .',
   pad: 'chords i VI iv v',
   pluck: 'arp updown 16 x2',

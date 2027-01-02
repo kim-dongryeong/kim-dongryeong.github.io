@@ -3,8 +3,10 @@
 // back into that code as pattern text and applied, so the code panel and the roll always agree.
 
 import { t as $t } from './i18n';
+import { LOOK } from './ring';
 import { parse, type Program } from './lang';
-import { findLine, isArp, lineToRoll, rollToBody, setTrackLine, chordAtBar, isChordTone, generate, type MelodyTrack, type Note, type RollData, type Density } from './melody';
+import { splitMark, joinMark } from './model';
+import { findLine, isArp, lineToRoll, rollToBody, midiToToken, setTrackLine, chordAtBar, isChordTone, generate, type MelodyTrack, type Note, type RollData, type Density } from './melody';
 
 export interface RollHost {
   getText(deck: number): string;
@@ -41,6 +43,8 @@ export class PianoRoll {
   private drag: { note: Note; origin: number } | null = null;
   private pressedNote: Note | null = null;
   private moved = false;
+  /** pressing a note makes it slide instead of removing it */
+  private slideTool = false;
   private hover: { row: number; step: number } | null = null;
 
   constructor(private root: HTMLElement, private host: RollHost) {
@@ -62,6 +66,11 @@ export class PianoRoll {
     root.querySelector('.rclear')!.addEventListener('click', () => { this.data = { bars: this.bars, notes: [] }; this.commit($t`모두 지웠어요`); });
     root.querySelector('.rundo')!.addEventListener('click', () => this.undoLast());
 
+    root.querySelector('.rslide')!.addEventListener('click', (e) => {
+      this.slideTool = !this.slideTool;
+      (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(this.slideTool));
+      if (this.prog) { if (this.slideTool) this.say($t`음을 누르면 다음 음까지 이어져서 미끄러져요. 다시 누르면 풀려요. (이 단추 없이 Shift를 누른 채 음을 눌러도 돼요)`); else this.sync(true); }
+    });
     this.cv.addEventListener('pointerdown', (e) => this.down(e));
     this.cv.addEventListener('pointermove', (e) => this.move(e));
     this.cv.addEventListener('pointerup', () => this.up());
@@ -159,15 +168,15 @@ export class PianoRoll {
     g.clearRect(0, 0, W, this.cv.height);
     if (!this.prog) return;
     const cols = this.bars * 16;
-    const css = getComputedStyle(this.root);
-    const accent = this.deck === 0 ? css.getPropertyValue('--a').trim() || '#ffb347' : css.getPropertyValue('--b').trim() || '#62b6ff';
+    const ink = LOOK.roll;
+    const accent = LOOK.accent[this.deck];
 
     // chord names above each bar
     g.font = '600 11px ui-monospace, Menlo, monospace';
     g.textBaseline = 'middle';
     for (let b = 0; b < this.bars; b++) {
       const ch = chordAtBar(this.prog, b);
-      g.fillStyle = '#a9b2e0';
+      g.fillStyle = ink.head;
       g.fillText(ch.name, KEY_W + b * 16 * cw + 6, HEAD_H / 2);
     }
 
@@ -176,7 +185,7 @@ export class PianoRoll {
       const deg = this.degOf(m);
       const isRoot = deg !== null && deg % this.prog!.scale.length === 0;
       // row background: chord tones of each bar glow faintly so it is easy to pick notes that fit
-      g.fillStyle = deg === null ? '#0d1336' : isRoot ? '#1d2660' : '#151c4a';
+      g.fillStyle = deg === null ? ink.out : isRoot ? ink.root : ink.row;
       g.fillRect(KEY_W, y, cols * cw, ROW_H);
       if (deg !== null) {
         for (let b = 0; b < this.bars; b++) {
@@ -189,20 +198,20 @@ export class PianoRoll {
         }
       }
       // key label: scale degree and note name
-      g.fillStyle = isRoot ? '#2b3678' : '#1a2256';
+      g.fillStyle = isRoot ? ink.keyRoot : ink.key;
       g.fillRect(0, y, KEY_W - 2, ROW_H - 1);
-      g.fillStyle = deg === null ? '#7c88c2' : isRoot ? '#f4f2ff' : '#c4cbf0';
+      g.fillStyle = deg === null ? ink.labelOut : isRoot ? ink.labelRoot : ink.label;
       const label = deg === null ? '' : String((deg % this.prog!.scale.length + this.prog!.scale.length) % this.prog!.scale.length + 1);
       g.fillText(label, 8, y + ROW_H / 2);
-      g.fillStyle = '#7c88c2';
+      g.fillStyle = ink.note;
       g.fillText(`${NAMES[m % 12]}${Math.floor(m / 12) - 1}`, 26, y + ROW_H / 2);
-      g.fillStyle = '#171f50';
+      g.fillStyle = ink.rule;
       g.fillRect(KEY_W, y + ROW_H - 1, cols * cw, 1);
     });
 
     // vertical lines: steps, beats, bars
     for (let c = 0; c <= cols; c++) {
-      g.fillStyle = c % 16 === 0 ? '#4a57a0' : c % 4 === 0 ? '#2d387c' : '#1c255c';
+      g.fillStyle = c % 16 === 0 ? ink.bar : c % 4 === 0 ? ink.beat : ink.step;
       g.fillRect(KEY_W + c * cw - (c % 16 === 0 ? 1 : 0), HEAD_H, c % 16 === 0 ? 2 : 1, this.rows.length * ROW_H);
     }
 
@@ -226,6 +235,22 @@ export class PianoRoll {
       g.fill();
       g.globalAlpha = 1;
       if (playing) { g.shadowColor = accent; g.shadowBlur = 10; g.fill(); g.shadowBlur = 0; }
+    }
+
+    // slides: a white line from the end of a note to the height of the next one
+    g.lineCap = 'round';
+    for (const n of this.data.notes) {
+      const r = this.rows.indexOf(n.midi), nx = this.slides(n) ? this.after(n) : null;
+      if (r < 0 || !nx || n.step >= cols) continue;
+      const y0 = HEAD_H + r * ROW_H + ROW_H / 2 - 0.5, y1 = HEAD_H + this.rows.indexOf(nx.note.midi) * ROW_H + ROW_H / 2 - 0.5;
+      const xe = KEY_W + (n.step + n.len) * cw, wrap = nx.note.step <= n.step;
+      const x0 = xe - Math.min(cw * 0.55, 14), x1 = wrap ? Math.min(xe, KEY_W + cols * cw) - 2 : xe + Math.min(cw * 0.4, 9);
+      const path = () => { g.beginPath(); g.moveTo(x0, y0); if (nx.gap > 0) g.lineTo(xe + 4, y0); else if (wrap) g.lineTo(x1, y0 + Math.sign(y1 - y0) * 6); else g.bezierCurveTo(xe + 2, y0, xe - 4, y1, x1, y1); g.stroke(); };
+      // with a rest in between nothing slides yet, so the line stays short and faint
+      g.globalAlpha = nx.gap > 0 ? 0.45 : 1;
+      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 5; path();
+      g.strokeStyle = '#fff'; g.lineWidth = 2.4; path();
+      g.globalAlpha = 1;
     }
 
     // playhead
@@ -255,6 +280,7 @@ export class PianoRoll {
     this.moved = false;
     const midi = this.rows[c.row];
     const hit = this.data.notes.find((n) => n.midi === midi && c.step >= n.step && c.step < n.step + n.len);
+    if (this.slideTool || e.shiftKey) { if (hit) this.toggleSlide(hit); return; }
     if (hit) {
       // pressing a note deletes it on release, or changes its length when dragged
       this.pressedNote = hit;
@@ -269,6 +295,25 @@ export class PianoRoll {
     this.drag = { note, origin: c.step };
     this.host.preview(this.deck, this.track, midi);
     this.draw();
+  }
+
+  /** the note after this one, going round to the first note of the loop, and how many steps away it starts */
+  private after(n: Note): { note: Note; gap: number } | null {
+    const list = [...this.data.notes].sort((a, b) => a.step - b.step), i = list.indexOf(n);
+    if (list.length < 2) return null;
+    const note = list[(i + 1) % list.length];
+    return { note, gap: note.step - n.step + (i + 1 === list.length ? this.bars * 16 : 0) - n.len };
+  }
+  private slides(n: Note) { return !!n.text && !!splitMark(n.text).slide; }
+  private toggleSlide(n: Note) {
+    const nx = this.after(n);
+    if (!nx) { this.say($t`음이 하나뿐이라 미끄러질 다음 음이 없어요. 음을 하나 더 찍어 보세요.`); return; }
+    this.pushUndo();
+    const on = !this.slides(n);
+    n.text = joinMark({ ...splitMark(n.text ?? midiToToken(this.prog!, this.track, n.midi)), slide: on });
+    // a slide needs the next note to start where this one ends, so the note is held until then
+    if (on) n.len = Math.min(n.len + nx.gap, this.bars * 16 - n.step);
+    this.commit(on ? $t`이 음은 다음 음으로 미끄러져요.` : $t`이 음은 이제 미끄러지지 않아요.`);
   }
 
   private move(e: PointerEvent) {

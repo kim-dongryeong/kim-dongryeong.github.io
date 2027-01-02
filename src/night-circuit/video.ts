@@ -1,5 +1,5 @@
 // Records the circuit and its sound as a video file, in real time, inside the browser.
-import { Ring } from './ring';
+import { LOOK, lookFont, Ring } from './ring';
 import type { Engine } from './engine';
 import { TRACKS, type Program } from './lang';
 import { LAMP, readLine } from './model';
@@ -11,21 +11,26 @@ export const videoType = () => (typeof MediaRecorder === 'undefined' ? '' : ['vi
 
 export function paintFrame(g: CanvasRenderingContext2D, W: number, H: number, ring: Ring, o: { title: string; tempo: number; prog: Program | null; dt: number; time: number }) {
   const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#0b1030'); sky.addColorStop(0.55, '#18205c'); sky.addColorStop(1, '#3a2a6b');
+  const v = LOOK.video;
+  v.sky.forEach((c, i) => sky.addColorStop([0, 0.55, 1][i], c));
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  v.glow.forEach((c, i) => {
+    const x = W * (i ? 0.95 : 0.1), l = g.createRadialGradient(x, 0, 0, x, 0, Math.max(W, H) * 0.6);
+    l.addColorStop(0, c); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, W, H);
+  });
   const wide = W > H, m = Math.min(W, H) * 0.07;
   const R = wide ? H * 0.43 : W * (H > W ? 0.45 : 0.36);
   const cx = wide ? W - H * 0.5 : W / 2, cy = wide ? H / 2 : H > W ? H * 0.44 : H * 0.5;
   ring.draw(g, cx, cy, R, o.dt, { time: o.time });
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  g.fillStyle = '#fff6e2';
+  g.fillStyle = v.title;
   const fs = H > W ? 88 : 60;
-  g.font = `${fs}px 'NC Display', sans-serif`;
+  g.font = lookFont(fs);
   let size = fs; const maxW = (wide ? W - H : W - m * 2);
   const title = o.title || 'Night Circuit';
-  while (g.measureText(title).width > maxW && size > 24) { size -= 4; g.font = `${size}px 'NC Display', sans-serif`; }
+  while (g.measureText(title).width > maxW && size > 24) { size -= 4; g.font = lookFont(size); }
   g.fillText(title, m, H > W ? H * 0.115 : m + fs * 0.8);
-  g.font = `500 ${H > W ? 38 : 28}px ui-monospace, Menlo, monospace`; g.fillStyle = '#b9c2f0';
+  g.font = `500 ${H > W ? 38 : 28}px ui-monospace, Menlo, monospace`; g.fillStyle = v.sub;
   g.fillText(`${Math.round(o.tempo)} BPM  ${o.prog?.scaleName ?? ''}`, m, (H > W ? H * 0.115 : m + fs * 0.8) + (H > W ? 62 : 44));
   // the code that makes this sound
   if (H > W || wide) {
@@ -35,10 +40,10 @@ export function paintFrame(g: CanvasRenderingContext2D, W: number, H: number, ri
     const cw = g.measureText('x').width, max = Math.floor(maxW / cw);
     lines.forEach((l, i) => {
       g.fillStyle = LAMP[l.k]; g.fillText(l.k, m, y0 + i * lh);
-      g.fillStyle = '#dfe3ff'; const s = l.text; g.fillText(s.length > max - 7 ? s.slice(0, max - 8) + '…' : s, m + cw * 7, y0 + i * lh);
+      g.fillStyle = v.code; const s = l.text; g.fillText(s.length > max - 7 ? s.slice(0, max - 8) + '…' : s, m + cw * 7, y0 + i * lh);
     });
   }
-  g.fillStyle = '#ffc978'; g.font = `${H > W ? 36 : 26}px 'NC Display', sans-serif`;
+  g.fillStyle = v.link; g.font = lookFont(H > W ? 36 : 26);
   g.fillText('kimdongryeong.kr/night-circuit', m, H - m);
 }
 

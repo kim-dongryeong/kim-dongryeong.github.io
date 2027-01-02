@@ -1,0 +1,53 @@
+/* The composing helper: one line of choices under the decks, and one clear thing at a time below it. */
+.nc .helper { --acc: var(--a); margin: 12px 0; background: var(--panel); border: 1px solid var(--edge, transparent); border-radius: 16px; }
+.nc .helper[data-deck='1'] { --acc: var(--b); }
+.nc .hbar { display: flex; align-items: center; gap: 6px 18px; padding: 8px 10px 8px 8px; }
+.nc .htoggle { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 34px; padding: 4px 10px 4px 6px; border: 0; border-radius: 9px; background: none; text-align: left; } .nc .htoggle:hover { background: var(--panel2); }
+.nc .htoggle b { font-size: 15px; white-space: nowrap; } .nc .htoggle b::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--acc); }
+.nc .hfold { width: 18px; color: var(--dim); transition: transform .25s var(--out); } .nc .helper:not(.open) .hfold { transform: rotate(-90deg); }
+.nc .hpeek { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--dim); } .nc .hpeek:empty { display: none; }
+.nc .htabs { display: flex; gap: 2px; margin-left: auto; } .nc .htabs button { padding: 6px 13px; border: 0; border-radius: 9px; background: none; font-size: 13.5px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.nc .htabs button:hover { background: var(--panel2); color: var(--text); } .nc .htabs button[aria-pressed='true'] { background: var(--sel); color: #fff; }
+.nc .hbody { padding: 6px 18px 18px; } .nc .hbody h3 { margin: 0 0 4px; font-size: 18px; line-height: 1.35; }
+.nc .hnote { margin: 0 0 10px; font-size: 13.5px; color: var(--ok); } .nc .hnote:empty { display: none; }
+.nc .hlead { margin: 0 0 12px; color: var(--dim); font-size: 13.5px; } .nc .hbig { margin: 4px 0 12px; font-size: 15px; }
+.nc .hlink { padding: 5px 4px; border: 0; background: none; font-size: 13px; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; } .nc .hlink:hover { color: var(--text); }
+.nc .hmain { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 6px 18px; border: 0; border-radius: 10px; background: var(--acc); color: var(--ink); font-size: 14.5px; font-weight: 700; white-space: nowrap; } .nc .hmain:hover { filter: brightness(1.08); } .nc .hmain svg { width: 18px; margin-left: -4px; }
+.nc .hacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .nc .hacts .tbtn { min-height: 38px; } .nc .hmore { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.nc .hdots { display: inline-flex; gap: 4px; flex: none; } .nc .hdots i { width: 9px; height: 9px; border-radius: 50%; }
+
+/* next moves: three names, and the one being looked at */
+.nc .hnext { display: grid; grid-template-columns: minmax(260px, 5fr) 8fr; gap: 28px; }
+.nc .hlist ol { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 2px; }
+.nc .hlist li button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 14px; color: var(--dim); } .nc .hlist li button:hover { background: var(--panel2); color: var(--text); } .nc .hlist li button[aria-pressed='true'] { background: var(--sel); color: #fff; font-weight: 650; }
+.nc .hlist .hmore { padding-left: 8px; }
+.nc .hone { align-self: start; min-height: 132px; } .nc .hone > p { margin: 0 0 14px; max-width: 62ch; font-size: 15px; } .nc .hone > .htip { margin: 10px 0 0; font-size: 13px; color: var(--dim); }
+.nc .hab { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--well); } .nc .hab button { min-height: 32px; padding: 4px 14px; border: 0; border-radius: 8px; background: none; font-weight: 600; color: var(--dim); } .nc .hab button[aria-pressed='true'] { background: var(--flash); color: var(--ink); }
+
+/* why it sounds like this */
+.nc .hchords { display: flex; gap: 4px; margin-bottom: 14px; max-width: 760px; } .nc .hchord { flex: 1; min-width: 0; min-height: 50px; padding: 4px 2px; border: 0; border-radius: 10px; color: var(--ink); display: grid; align-content: center; justify-items: center; line-height: 1.2; } .nc .hchord b { font-size: 15.5px; } .nc .hchord small { font-size: 12px; } .nc .hchord:hover:enabled { filter: brightness(1.1); } .nc .hchord.rest { background: var(--well); color: var(--dim); opacity: 1; } .nc .hchord.now { box-shadow: 0 0 0 2.5px var(--lit); }
+.nc .hfacts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 36px; margin: 0; } .nc .hfacts dt { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font-weight: 700; } .nc .hfacts dd { margin: 0; max-width: 60ch; color: var(--dim); }
+
+/* one loop as a song: parts on one line, in the order they play */
+.nc .hparts { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin: 0 0 14px; padding: 0; } .nc .hparts li { padding: 11px 14px 12px; background: var(--well); } .nc .hparts li:first-child { border-radius: 12px 0 0 12px; } .nc .hparts li:last-child { border-radius: 0 12px 12px 0; }
+.nc .hparts b { font-size: 15px; } .nc .hparts p { margin: 1px 0 8px; font-size: 13px; color: var(--dim); } .nc .hparts .hdots { flex-wrap: wrap; } .nc .hparts .now { background: var(--sel); box-shadow: inset 0 3px 0 var(--acc); } .nc .hparts .past { opacity: .6; }
+.nc .hcount { font-size: 13.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* made together, step by step */
+.nc .hsteps { list-style: none; display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 12px -8px; padding: 0; } .nc .hsteps button { padding: 4px 8px; border: 0; border-radius: 8px; background: none; font-size: 13px; color: var(--dim); } .nc .hsteps button:hover:enabled { background: var(--panel2); } .nc .hsteps button[aria-current='step'] { color: var(--acc); font-weight: 700; } .nc .hsteps li:not(:last-child)::after { content: '›'; color: var(--dim2); }
+.nc .hpicks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 14px; } .nc .hpicks button { display: grid; align-content: start; gap: 2px; padding: 13px 16px 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); text-align: left; transition: background .15s; } .nc .hpicks button:hover { background: var(--hover); } .nc .hpicks b { font-size: 16px; } .nc .hpicks span { font-size: 13.5px; color: var(--dim); } .nc .hpicks button[aria-pressed='true'] { background: var(--acc); border-color: transparent; color: var(--ink); } .nc .hpicks button[aria-pressed='true'] span { color: inherit; }
+
+/* the rows a tried idea changed */
+.nc .deck[data-hint~='kick'] .grow[data-t='kick'] .gname, .nc .deck[data-hint~='snare'] .grow[data-t='snare'] .gname, .nc .deck[data-hint~='clap'] .grow[data-t='clap'] .gname, .nc .deck[data-hint~='hat'] .grow[data-t='hat'] .gname, .nc .deck[data-hint~='ride'] .grow[data-t='ride'] .gname, .nc .deck[data-hint~='perc'] .grow[data-t='perc'] .gname, .nc .deck[data-hint~='bass'] .grow[data-t='bass'] .gname, .nc .deck[data-hint~='pad'] .grow[data-t='pad'] .gname, .nc .deck[data-hint~='pluck'] .grow[data-t='pluck'] .gname, .nc .deck[data-hint~='air'] .grow[data-t='air'] .gname, .nc .deck[data-hint~='s1'] .grow[data-t='s1'] .gname, .nc .deck[data-hint~='s2'] .grow[data-t='s2'] .gname { color: var(--lit); }
+.nc .deck[data-hint~='kick'] .grow[data-t='kick'] .gled, .nc .deck[data-hint~='snare'] .grow[data-t='snare'] .gled, .nc .deck[data-hint~='clap'] .grow[data-t='clap'] .gled, .nc .deck[data-hint~='hat'] .grow[data-t='hat'] .gled, .nc .deck[data-hint~='ride'] .grow[data-t='ride'] .gled, .nc .deck[data-hint~='perc'] .grow[data-t='perc'] .gled, .nc .deck[data-hint~='bass'] .grow[data-t='bass'] .gled, .nc .deck[data-hint~='pad'] .grow[data-t='pad'] .gled, .nc .deck[data-hint~='pluck'] .grow[data-t='pluck'] .gled, .nc .deck[data-hint~='air'] .grow[data-t='air'] .gled, .nc .deck[data-hint~='s1'] .grow[data-t='s1'] .gled, .nc .deck[data-hint~='s2'] .grow[data-t='s2'] .gled { opacity: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--lamp) 40%, transparent); }
+@media (max-width: 1180px) { .nc .hbar { flex-wrap: wrap; } .nc .htabs { margin-left: 0; } .nc .hnext { grid-template-columns: minmax(230px, 1fr) 1.4fr; gap: 20px; } }
+@media (max-width: 760px) {
+  .nc .helper { margin: 0 0 8px; } .nc .hbar { padding: 4px; } .nc .htoggle { flex: 1 0 100%; min-height: 42px; } .nc .helper:not(.open) .htabs { display: none; }
+  .nc .htabs { display: grid; grid-template-columns: 1fr 1fr; flex: 1; gap: 2px; } .nc .htabs button { min-height: 38px; padding: 6px 4px; } .nc .hbody { padding: 8px 12px 14px; }
+  .nc .hnext, .nc .hfacts { grid-template-columns: minmax(0, 1fr); gap: 12px; } .nc .hlist li button { min-height: 44px; padding-inline: 4px; }
+  /* the idea itself comes first, so its buttons are not under the play bar; the other two wait below */
+  .nc .hone { order: -1; min-height: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); } .nc .hlist li:has([aria-pressed='true']) { display: none; } .nc .hlist .hmore { padding-left: 0; } .nc .helper button { scroll-margin-bottom: 92px; }
+  .nc .hmain, .nc .hacts .tbtn { min-height: 44px; } .nc .hab button { min-height: 38px; } .nc .hlink { min-height: 36px; }
+  .nc .hpicks, .nc .hparts { grid-auto-flow: row; } .nc .hparts li { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 2px 10px; padding: 9px 12px; } .nc .hparts p { margin: 0; } .nc .hparts .hdots { max-width: 52px; }
+  .nc .hparts li:first-child { border-radius: 12px 12px 0 0; } .nc .hparts li:last-child { border-radius: 0 0 12px 12px; } .nc .hparts .now { box-shadow: inset 3px 0 0 var(--acc); }
+}
