@@ -58,7 +58,6 @@ const en = {
     h: 'Good to know',
     items: [
       ['When can I install it?', 'After Google has reviewed it. The link to the Chrome Web Store will be on this page.'],
-      ['What does it cost?', 'The first version will be free.'],
       ['Does it work on my phone?', 'No. It is for Chrome on a computer.'],
       ['Can it save a whole profile at once?', 'No. It saves what is open in front of you: one story, highlight, post or reel.'],
       ['It says no media was found.', 'Wait until the photo or video has loaded, then press again. If it still fails, refresh the page.'],
@@ -117,7 +116,6 @@ const ko: typeof en = {
     h: '알아 두면 좋습니다',
     items: [
       ['언제 설치할 수 있나요?', '구글의 심사가 끝나면 설치할 수 있습니다. 그때 이 페이지에 Chrome 웹 스토어 링크를 올립니다.'],
-      ['얼마인가요?', '첫 버전은 무료입니다.'],
       ['휴대폰에서도 되나요?', '아니요. 컴퓨터의 크롬에서만 됩니다.'],
       ['프로필 전체를 한 번에 저장할 수 있나요?', '아니요. 지금 열어 둔 스토리, 하이라이트, 게시물, 릴스 하나를 저장합니다.'],
       ['메뉴가 한국어인가요?', '지금은 영어입니다. 위의 체험 화면에 나오는 버튼이 실제 버튼과 같습니다.'],
