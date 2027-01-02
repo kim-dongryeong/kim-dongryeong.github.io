@@ -28,3 +28,25 @@ export const SORTS = [
   { id: 'status', label: 'A property, like status' },
   { id: 'type', label: 'File type' },
 ];
+
+export const VERBS = [
+  { id: 'search', word: 'Search', line: 'Type part of a name. Pick a result and it shows in the note.' },
+  { id: 'preview', word: 'Preview', line: 'Photos, videos and PDFs open right in the note. Scroll this PDF.' },
+  { id: 'resize', word: 'Resize', line: 'Drag the corner. The note remembers the size.' },
+  { id: 'rename', word: 'Rename', line: 'Give a file a better name. The note still shows it.' },
+  { id: 'move', word: 'Move', line: 'Put a file in another folder. The note still finds it.' },
+  { id: 'copy', word: 'Copy', line: 'Make a second one in any folder. The first stays where it is.' },
+  { id: 'delete', word: 'Delete', line: 'It goes to the trash in your Drive, so you can take it back.' },
+] as const;
+
+/** MD5 of the two sample photos on this page. */
+export const HASHES: Record<string, string> = {
+  sunset: '5c7e1774db03b5dbb4a24b2d9ad3e12a',
+  forest: '6958f1adf2ab7b21099bb82fc3b56f64',
+};
+
+export const SAME_FILES = [
+  { name: 'IMG_4821.jpg', picture: 'sunset' },
+  { name: 'IMG_4822.jpg', picture: 'forest' },
+  { name: 'sky final (2).jpg', picture: 'sunset' },
+];

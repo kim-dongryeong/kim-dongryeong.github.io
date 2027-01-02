@@ -1,7 +1,7 @@
 ---
 // The page explains itself by being used: drop a file on the note at the top and watch where it goes.
 import '../drive-attachments/page.css';
-import { FILES, NOTE_TEXT, SORTS, noteSource } from '../drive-attachments/content';
+import { FILES, HASHES, NOTE_TEXT, SAME_FILES, SORTS, VERBS, noteSource } from '../drive-attachments/content';
 
 const repo = 'https://github.com/kim-dongryeong/obsidian-drive-attachments';
 const install = 'obsidian://show-plugin?id=drive-attachments';
@@ -119,6 +119,55 @@ const og = new URL(`${a}/og.png`, Astro.site);
       </figure>
     </section>
 
+    <section class="wrap hands" id="files" aria-labelledby="hands-title">
+      <h2 id="hands-title">Do it all without leaving your note.</h2>
+      <div class="verbs" role="group" aria-label="What you can do with a file">
+        {VERBS.map((v, i) => <button type="button" data-verb={v.id} data-word={v.word} aria-pressed={String(i === 0)}><span>{v.word}</span></button>)}
+      </div>
+      <p class="verb-line js-only" id="verb-line" aria-live="polite">{VERBS[0].line}</p>
+      <dl class="verb-list">{VERBS.map((v) => <div><dt>{v.word}</dt><dd>{v.line}</dd></div>)}</dl>
+      <div class="bench js-only" id="bench">
+        <div class="window bench-note" id="bench-note">
+          <div class="window-bar"><span class="tab">Last evening</span></div>
+          <div class="bench-page">
+            <h3>Last evening</h3>
+            <p>We stayed by the water until it was dark.</p>
+            <div class="frame" id="frame">
+              <div class="frame-view" id="frame-view"></div>
+              <button type="button" class="grip" id="grip" role="slider" aria-label="Width of the preview" aria-orientation="horizontal"></button>
+              <output class="frame-size" id="frame-size"></output>
+            </div>
+          </div>
+        </div>
+        <div class="drive bench-drive">
+          <h3 class="demo-title">Google Drive</h3>
+          <input type="search" id="bench-search" placeholder="Search your Drive" aria-label="Search the sample Drive" autocomplete="off" spellcheck="false" />
+          <div id="bench-folders"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap same" id="same" aria-labelledby="same-title">
+      <div>
+        <h2 id="same-title">Same file, new name? It can tell.</h2>
+        <p>Every file has a fingerprint made from its contents, called a hash. When you drop a file into a note, the plugin looks for the same fingerprint in your Drive. If it is there, you can use that file instead of uploading it again.</p>
+        <fieldset class="picks js-only">
+          <legend>Drop one of these</legend>
+          {SAME_FILES.map((f, i) => (
+            <label><input type="radio" name="same" value={f.picture} checked={i === 0} /><img src={`${a}/${f.picture}.webp`} alt="" width="84" height="56" loading="lazy" /><span>{f.name}</span></label>
+          ))}
+        </fieldset>
+      </div>
+      <div class="prints" id="prints">
+        <p class="print-name"><b id="print-name">{SAME_FILES[0].name}</b> <span>on your computer</span></p>
+        <div class="bars" aria-hidden="true">
+          {[...HASHES.sunset].map((c, i) => <i style={`--i:${i};--a:${parseInt(c, 16) + 1};--b:${parseInt(c, 16) + 1}`}></i>)}
+        </div>
+        <p class="print-name"><b>last-evening.jpg</b> <span>in your Drive</span></p>
+        <p class="verdict" id="verdict" aria-live="polite">Already in your Drive. Use it?</p>
+      </div>
+    </section>
+
     <section class="wrap organize" id="organize" aria-labelledby="organize-title">
       <div class="organize-text">
         <h2 id="organize-title">Uploads sort themselves.</h2>
@@ -150,21 +199,15 @@ const og = new URL(`${a}/og.png`, Astro.site);
       </picture>
       <div>
         <h2 id="browse-title">All of your Drive, next to your notes.</h2>
-        <p>Browse and search your whole Drive in the sidebar, shared drives too. Drag a file from there into a note to show it. You can also rename, move, star, download and delete files without leaving Obsidian.</p>
-        <h3 class="sub">It notices duplicates</h3>
-        <p>Drop a file that is already in your Drive, even under another name, and you can use that one.</p>
-        <picture class="shot dialog">
-          <source srcset={`${a}/dup-dark.webp`} media="(prefers-color-scheme: dark)" />
-          <img src={`${a}/dup-light.webp`} width="920" height="382" alt="A dialog says: This file is already in your Drive. It offers to use this file or upload another copy." loading="lazy" />
-        </picture>
+        <p>Browse and search your whole Drive in the sidebar, shared drives too. Drag a file from there into a note to show it. You can also star files, color folders and download what you need.</p>
       </div>
     </section>
 
     <section class="wrap move" aria-labelledby="move-title">
       <div>
         <h2 id="move-title">Is your vault already heavy?</h2>
-        <p>Open a note and run <b>Move this note’s files to Drive</b>. You see the list first. The plugin uploads the files, checks that Drive has each one intact, and updates the note.</p>
-        <p>The copies in your vault stay unless you ask to have them moved to the trash.</p>
+        <p>Move the big files out of the whole vault, or out of one note at a time. You see the list first and choose what goes. The plugin uploads each file, checks that Drive has it intact, and updates your notes.</p>
+        <p>Only then does the copy in your vault go to the trash. Changed your mind? One command brings the last moved files back.</p>
       </div>
       <picture class="shot dialog">
         <source srcset={`${a}/move-dark.webp`} media="(prefers-color-scheme: dark)" />
@@ -205,7 +248,7 @@ const og = new URL(`${a}/og.png`, Astro.site);
       <h2 id="questions-title">Good to know</h2>
       <dl>
         <div><dt>Google says the app isn’t verified. Is that right?</dt><dd>Yes. The app is the one you just made for yourself, so Google has not reviewed it. Choose Advanced, then “Go to” and the name of your app.</dd></div>
-        <div><dt>Does it work on my phone?</dt><dd>The plugin runs on computers only. Your notes open on the phone as always, but Drive files are not shown inside them there. If you need them on the phone, set the plugin to insert plain links, which open anywhere.</dd></div>
+        <div><dt>Does it work on my phone?</dt><dd>Yes, for looking at your files. Set the plugin up on your computer first, then choose “Connect my phone” in its settings and point your phone’s camera at the code. Uploading and organizing is done on the computer.</dd></div>
         <div><dt>What happens without internet?</dt><dd>Your notes work. Files that live in Drive show again when you are back online. If an upload fails, the file is saved in your vault, so nothing is lost.</dd></div>
         <div><dt>What if I stop using the plugin?</dt><dd>Your files are ordinary files in your own Drive and stay there.</dd></div>
         <div><dt>Can it see my whole Drive?</dt><dd>It can read your Drive to let you browse and search it. In the settings you can limit it to the files it uploaded itself.</dd></div>
@@ -216,6 +259,6 @@ const og = new URL(`${a}/og.png`, Astro.site);
       <p>Made by <a href="/">Kim Dongryeong</a>. See <a href="/projects/">other projects</a>, or <a href={`${repo}/issues`}>report a problem</a>.</p>
       <p>Not affiliated with Google or Obsidian. Google Drive is a trademark of Google LLC. Sample photos are in the public domain (CC0).</p>
     </footer>
-    <script>import '../drive-attachments/demo'; import '../drive-attachments/organize';</script>
+    <script>import '../drive-attachments/demo'; import '../drive-attachments/organize'; import '../drive-attachments/hands'; import '../drive-attachments/same';</script>
   </body>
 </html>
