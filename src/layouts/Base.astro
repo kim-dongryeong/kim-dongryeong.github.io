@@ -79,8 +79,10 @@ const footerProjects = (await getProjects()).filter((p) => p.data.featured).slic
       <div class="wrap bottom">
         <p>Small tools, made carefully.</p>
         <p class="copy">© {new Date().getFullYear()} {SITE.name}</p>
+        <p class="copy">Visits are counted without cookies, using <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>.</p>
       </div>
     </footer>
+    <script is:inline src="/visits.js" defer></script>
   </body>
 </html>
 
