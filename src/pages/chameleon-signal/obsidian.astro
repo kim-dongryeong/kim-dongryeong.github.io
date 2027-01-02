@@ -11,7 +11,7 @@ import Sentence from '../../chameleon-signal/Sentence.astro';
 
 const repo = 'https://github.com/kim-dongryeong/chameleon-signal-obsidian';
 /** Set to true once the plugin is in the Obsidian community directory: the install section then becomes one button. */
-const LISTED = false;
+const LISTED = true;
 const title = 'Chameleon Signal: see what an Obsidian note is about';
 const description = 'A free Obsidian plugin. Press Find keywords and the main words of your note light up, each in its own color. Works offline, without AI, in English and Korean.';
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -256,7 +256,7 @@ const matches: [string, string[], string][] = [
               </ol>
             </>
           )}
-          <p class="small">Requires Obsidian 1.5.7 or later. Free at the moment; a later version may cost money. No network requests, no analytics.</p>
+          <p class="small">Requires Obsidian 1.7.2 or later. Free at the moment; a later version may cost money. No network requests, no analytics.</p>
         </div>
         <div class="first">
           <h3>Try it on your first note</h3>

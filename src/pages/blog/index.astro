@@ -5,10 +5,10 @@ import { getPosts } from '../../lib/content';
 
 const posts = await getPosts();
 ---
-<Base title="Writing" description="Notes and essays by Kim Dongryeong, in English and Korean.">
+<Base title="Blog" description="Notes and essays by Kim Dongryeong, in English and Korean.">
   <section class="narrow">
     <div class="page-head">
-      <h1>Writing</h1>
+      <h1>Blog</h1>
       <p>Notes on what I build and learn. Some posts are in Korean (한국어).</p>
     </div>
     {posts.length ? <PostList posts={posts} /> : <p class="muted empty">First posts are on the way.</p>}

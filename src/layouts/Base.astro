@@ -23,7 +23,7 @@ const footerProjects = (await getProjects()).filter((p) => p.data.featured).slic
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Writing`} href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Blog`} href="/rss.xml" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -61,8 +61,8 @@ const footerProjects = (await getProjects()).filter((p) => p.data.featured).slic
           <a href="/projects/">All projects</a>
         </div>
         <div>
-          <h4>Writing</h4>
-          <a href="/writing/">All posts</a>
+          <h4>Blog</h4>
+          <a href="/blog/">All posts</a>
           <a href="/rss.xml">RSS feed</a>
         </div>
         <div>
