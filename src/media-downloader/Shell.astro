@@ -1,0 +1,50 @@
+---
+// The frame of the pages about Media Downloader for Instagram.
+import './page.css';
+import { TEXTS } from './texts';
+interface Props { title: string; description: string; lang?: 'en' | 'ko'; home?: boolean }
+const { title, description, lang = 'en', home = false } = Astro.props;
+const t = TEXTS[lang];
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = new URL('/assets/media-downloader/og.png', Astro.site);
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {home && <><link rel="alternate" hreflang="en" href={new URL('/media-downloader/', Astro.site)} /><link rel="alternate" hreflang="ko" href={new URL('/media-downloader/ko/', Astro.site)} /></>}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A story open in a browser with the small download button, and the saved files next to it" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#d9b8ff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#3b1b62" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="/icons/media-downloader.png" />
+    <link rel="preload" href="/assets/media-downloader/gabarito.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+    <div class="stage">
+      <header class="wrap top">
+        <a class="name" href={lang === 'ko' ? '/media-downloader/ko/' : '/media-downloader/'}><img src="/icons/media-downloader.png" alt="" width="34" height="34" />Media Downloader <span>for Instagram</span></a>
+        {home && <a href={t.other.href} lang={t.other.lang}>{t.other.label}</a>}
+      </header>
+      <slot name="stage" />
+    </div>
+    <main id="main"><slot /></main>
+    <footer class="wrap">
+      <p class="links"><span>{t.foot.by} <a href="/">Kim Dongryeong</a></span><a href="/projects/">{t.foot.projects}</a><a href="mailto:kdr@kdr.kr?subject=Media%20Downloader%20for%20Instagram">{t.foot.problem}</a><a href="/media-downloader/privacy/">{t.foot.privacy}</a></p>
+      <p class="legal">{t.legal}</p>
+    </footer>
+  </body>
+</html>

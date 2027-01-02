@@ -1,0 +1,88 @@
+---
+// The page explains itself by being used: a sample story with the real button on it, and the folder the files land in.
+import Shell from './Shell.astro';
+import { ICON, SLIDES, TEXTS } from './texts';
+const { lang } = Astro.props as { lang: 'en' | 'ko' };
+const t = TEXTS[lang];
+const first = SLIDES[0];
+---
+<Shell title={t.title} description={t.description} lang={lang} home>
+  <Fragment slot="stage">
+    <section class="wrap hero">
+      <h1>{t.h1.map((l) => <span>{l} </span>)}</h1>
+      <div>
+        <p class="lead">{t.lead}</p>
+        <p class="soon">{t.soon}</p>
+      </div>
+    </section>
+    <section class="wrap demo" id="demo" aria-label={t.demoLabel} data-watching={t.watching} data-turn={t.yourTurn} data-slides={JSON.stringify(SLIDES)}>
+      <div class="window" id="window">
+        <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>instagram.com/stories/lake_diary</span></div>
+        <div class="view" id="view">
+          <button type="button" class="turn prev" id="prev" aria-label={t.prev}><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" /></svg></button>
+          <div class="story">
+            <img id="photo" src={first.src} alt="" style={`object-position:${first.pos}`} />
+            <video id="clip" muted loop playsinline preload="none" hidden></video>
+            <div class="bars" id="bars" aria-hidden="true">{SLIDES.map((_, i) => <i class:list={{ on: i === 0 }}></i>)}</div>
+            <div class="who"><span class="face" aria-hidden="true"></span><b>lake_diary</b><span>3h</span></div>
+          </div>
+          <button type="button" class="turn next" id="next" aria-label={t.next}><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg></button>
+          <div class="ext" id="ext">
+            <button type="button" class="fab" id="fab" aria-label="Open the downloader" aria-expanded="false" set:html={ICON} />
+            <div class="card" id="card" role="group" aria-label="Downloader" hidden>
+              <div class="card-head"><span class="mark" set:html={ICON} /><span><b>Downloader</b><small>Story · @lake_diary</small></span>
+                <button type="button" id="close" aria-label="Make it small"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" /></svg></button></div>
+              <button type="button" class="act main" id="current">Download current</button>
+              <button type="button" class="act" id="all">Download all on this page</button>
+              <p class="status" id="status" data-tone="" aria-live="polite"><i></i><span>Ready.</span></p>
+            </div>
+          </div>
+        </div>
+        <span class="cursor" id="cursor" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3v16l4.3-4 2.7 6 2.8-1.2-2.7-6H18z" /></svg></span>
+      </div>
+      <div class="folder">
+        <h2>{t.folder}</h2>
+        <ul class="tree">
+          <li>instagram<ul><li>lake_diary<ul><li>story
+            <p class="empty" id="empty">{t.empty}</p>
+            <ul class="files" id="files"></ul>
+          </li></ul></li></ul></li>
+        </ul>
+      </div>
+      <p class="hint" id="hint" aria-live="polite">{t.tryIt}</p>
+    </section>
+  </Fragment>
+
+  <section class="wrap small">
+    <div><h2>{t.small.h}</h2><p>{t.small.p}</p></div>
+    <ul class="states">{t.small.states.map(([k, label]) => <li><span class:list={['fab', k]} set:html={ICON} /><span>{label}</span></li>)}</ul>
+    <p class="aside">{t.small.hide}</p>
+  </section>
+
+  <section class="wrap what">
+    <h2>{t.what.h}</h2>
+    <table>
+      <thead><tr>{t.what.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+      <tbody>{t.what.rows.map(([a, b, c]) => <tr><th scope="row">{a}</th><td data-label={t.what.head[1]}>{b}</td><td data-label={t.what.head[2]}>{c}</td></tr>)}</tbody>
+    </table>
+    <p class="aside">{t.what.p}</p>
+  </section>
+
+  <section class="names"><div class="wrap">
+    <h2>{t.names.h}</h2>
+    <p>{t.names.p}</p>
+    <dl class="parts">{t.names.parts.map(([v, k]) => <div><dt>{v}</dt><dd>{k}</dd></div>)}</dl>
+  </div></section>
+
+  <section class="wrap priv">
+    <h2>{t.priv.h}</h2>
+    <dl>{t.priv.items.map(([h, p]) => <div><dt>{h}</dt><dd>{p}</dd></div>)}</dl>
+    <p class="respect">{t.priv.respect}</p>
+  </section>
+
+  <section class="wrap qa">
+    <h2>{t.qa.h}</h2>
+    <dl>{t.qa.items.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
+  </section>
+  <script>import './demo';</script>
+</Shell>
