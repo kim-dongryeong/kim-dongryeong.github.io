@@ -4,6 +4,7 @@ description: 블로그 글 목록, 글 페이지, RSS, 수식·표·코드 표�
 pubDate: 2026-12-17
 lang: ko
 tags: [test]
+draft: true
 ---
 
 이 글은 블로그 기능이 배포된 사이트에서 제대로 동작하는지 확인하려고 만든 테스트 글이다. 확인이 끝나면 지우거나, 맨 위 설정에 `draft: true`를 넣어 숨기면 된다.
