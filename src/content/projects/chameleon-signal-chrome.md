@@ -1,6 +1,6 @@
 ---
 name: Chameleon Signal for Chrome
-tagline: See what a web page is about. Point at a word to see it, click to keep it.
+tagline: Type a word and it lights up everywhere on the page. Many words at once, each in its own color.
 kind: Chrome extension
 order: 5.7
 status: Coming soon
@@ -9,4 +9,4 @@ links:
   page: /chameleon-signal/chrome/
 ---
 
-A side panel lists the main words of the page. Point at one and it lights up; click and it stays. Copied text takes the colors along. Everything happens on your computer, and nothing is sent anywhere.
+It is like Ctrl+F for many words at once, and the colors stay while you read. No idea which words? One button finds the main words of the page. Copied text takes the colors along. Everything happens on your computer, and nothing is sent anywhere.

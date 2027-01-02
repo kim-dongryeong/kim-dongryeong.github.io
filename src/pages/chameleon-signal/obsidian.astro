@@ -1,22 +1,20 @@
 ---
 // The page is its own demo: the notes on it are highlighted with the plugin's matching rules and palettes (src/chameleon-signal/).
-import '../../chameleon-signal/page.css';
+import Shell from '../../chameleon-signal/Shell.astro';
+import Demo from '../../chameleon-signal/Demo.astro';
+import { NOTES } from '../../chameleon-signal/demos';
 import Lit from '../../chameleon-signal/Lit.astro';
 import Pills from '../../chameleon-signal/Pills.astro';
-import { COLOR_CSS, PALETTES } from '../../chameleon-signal/colors';
+import { PALETTES } from '../../chameleon-signal/colors';
 import { HERO, LONG } from '../../chameleon-signal/texts';
 import { SAMPLES } from '../../chameleon-signal/samples';
 import { find } from '../../chameleon-signal/find';
-import { finder } from '../../chameleon-signal/paint';
-import Sentence from '../../chameleon-signal/Sentence.astro';
 
 const repo = 'https://github.com/kim-dongryeong/chameleon-signal-obsidian';
 /** Set to true once the plugin is in the Obsidian community directory: the install section then becomes one button. */
 const LISTED = true;
-const title = 'Chameleon Signal: see what an Obsidian note is about';
-const description = 'A free Obsidian plugin. Press Find keywords and the main words of your note light up, each in its own color. Works offline, without AI, in English and Korean.';
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const og = new URL('/assets/chameleon-signal/og.png', Astro.site);
+const title = 'Chameleon Signal for Obsidian: highlight the words you choose';
+const description = 'A free Obsidian plugin. Type a word and it lights up everywhere in your note, each word in its own color. No idea which words? It finds the keywords, offline and without AI.';
 const team = ['decision', 'owner', 'deadline | due'];
 const teamNotes = [
   ['Launch meeting', 'The decision is to move the launch to May. Theo is the owner of the new date. The press list is due on Monday.'],
@@ -26,9 +24,9 @@ const farm = 'The harvest report is late again. Rain cut the yield by a third, s
 const sentence = 'Mina sends the final draft on Friday, if the budget allows it.';
 const sentenceRows = ['Mina', 'Friday', 'budget', 'draft'];
 const steps = [
-  ['Press Find keywords', 'The button is in the plugin’s sidebar. The main words of the note light up, and the sidebar counts them.'],
-  ['Go from one to the next', 'The word comes to the middle of the screen with a frame around it, and a small bar says which one it is.'],
-  ['Choose the colors', 'What you choose in the sidebar is for this note only. The other notes stay as they are.'],
+  ['Type a word', 'It lights up with every letter. Enter keeps it, and the next word gets the next color.'],
+  ['Or right-click one', 'Choose “Highlight in this note”, and it lights up everywhere.'],
+  ['Or let it find them', 'Find keywords adds the main words of the note. The arrows go from one place to the next.'],
 ];
 // Found at build time by the plugin's own code, so the finished sentence is in the page without JavaScript.
 const samples = SAMPLES.map((n) => ({ ...n, rows: find(n.body.join('\n\n'), n.title) }));
@@ -48,116 +46,24 @@ const matches: [string, string[], string][] = [
   ['Open note signals in a note.', ['note signals', 'note'], 'When two entries start with the same word, the longer one wins.'],
 ];
 ---
-<!doctype html>
-<html lang="en" data-theme="light" data-palette="vivid" data-style="fill">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <meta property="og:title" content="Chameleon Signal for Obsidian" />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={og} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A note whose main words are highlighted, and the sentence: This note is about bees, hive, orchard, lavender and Theo." />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f8f8ac" />
-    <link rel="icon" href="/icons/chameleon-signal.png" />
-    <link rel="preload" href="/assets/chameleon-signal/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <style is:inline set:html={COLOR_CSS}></style>
-    <script is:inline>
-      document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.classList.add('js');
-    </script>
-  </head>
-  <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <header class="top wrap">
-      <a class="mark-name" href="#main"><img src="/icons/chameleon-signal.png" alt="" width="28" height="28" />Chameleon Signal</a>
-      <nav aria-label="Main">
-        <button type="button" class="link" id="theme" hidden>Dark</button>
-        <a href="/chameleon-signal/chrome/">For Chrome</a>
-        <a class="nav-install" href="#install">Install</a>
-      </nav>
-    </header>
-
-    <main id="main">
-      <section class="hero wide sheet" id="hero">
-        <div class="say">
-          <h1><span class="stem">This note is about </span><span id="words"><Sentence rows={bees.rows} text={beesText} /></span></h1>
-          <button type="button" class="find" id="find" hidden>Find keywords</button>
-          <svg class="ghost" id="ghost" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v17l4.6-4.3 2.9 6.6 2.9-1.3-2.9-6.4h6.3z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        </div>
-        <script is:inline>
-          // Begin with the plain note. Without motion, the finished one stays.
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            document.getElementById('hero').classList.add('before');
-            document.getElementById('find').hidden = false;
-          }
-        </script>
-        <div class="under">
-          <div class="side">
-            <p class="lead"><b>Chameleon Signal is a free Obsidian plugin.</b> Press <b>Find keywords</b> in its sidebar, and the main words of your note light up. It works offline, without AI, in English and Korean. Your text is not changed.</p>
-            <p class="go"><a class="button" href="#install">Install Chameleon Signal</a></p>
-          </div>
-          <div class="win obs">
-            <div class="win-bar files"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><h2 class="sr" id="files-label">Notes to try</h2>
-              <ul id="files" class="js-only" aria-labelledby="files-label">
-                {samples.map((n, i) => <li><button type="button" data-sample={n.id} data-rows={JSON.stringify(n.rows)} aria-pressed={i === 0 ? 'true' : 'false'} lang={n.lang}>{n.tab}</button></li>)}
-                <li><button type="button" class="yours" data-sample="own" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 2v10M2 7h10"/></svg>Paste your own</button></li>
-              </ul>
-            </div>
-            <div class="win-side" aria-hidden="true"><span><img src="/icons/chameleon-signal.png" alt="" width="20" height="20" /></span></div>
-            <article aria-labelledby="hero-title">
-              <h2 class="note-title" id="hero-title">{bees.title}</h2>
-              <div class="own" id="own" hidden><div class="text" id="own-paint" aria-hidden="true"></div><textarea id="own-text" aria-label="Your note" placeholder="Paste a note in English or Korean, then press Find keywords. It stays in this browser." maxlength="20000" spellcheck="false"></textarea></div>
-              <div class="text" id="hero-text">{bees.body.map((t) => <p><Lit text={t} rows={bees.rows} /></p>)}</div>
-            </article>
-            <aside class="found" aria-label="Sidebar of Chameleon Signal">
-              <p class="again js-only"><button type="button" class="again-find" id="again">Find keywords</button><button type="button" class="link" id="undo">Undo</button></p>
-              <ul id="found">{bees.rows.map((r, i) => { const hits = finder(bees.rows)(beesText).filter((h) => h.row === i); return <li><button type="button" class={`s${i + 1}`} data-row={i}><mark class="sig">{r.split(' | ')[0]}</mark><b>{hits.length}</b><span class="strip" aria-hidden="true">{hits.map((h) => <i style={`left:${(h.from / beesText.length * 100).toFixed(1)}%`}></i>)}</span></button></li>; })}</ul>
-              <p class="said js-only" id="said" role="status"></p>
-            </aside>
+<Shell here="obsidian" title={title} description={description} issues={`${repo}/issues`} imageAlt="The sentence: Type a word. See it everywhere. Below it, a note in Obsidian with highlighted words.">
+      <section class="stage" id="hero"><div class="stage-top">
+        <div class="pitch">
+          <h1 aria-label="Type a word. See it everywhere."><span aria-hidden="true">Type <span id="slot">a word</span>.</span><span aria-hidden="true">See it everywhere.</span></h1>
+          <div>
+            <p class="lead"><b>A free plugin for Obsidian.</b> It is like search for many words at once: each word gets its own color, all through your note, and the colors stay while you write.</p>
+            <p class="go"><a class="button" href="obsidian://show-plugin?id=chameleon-signal">Install in Obsidian</a></p>
           </div>
         </div>
-      </section>
+        <Demo kind="obs" texts={NOTES} />
+      </div></section>
 
       <section class="wrap" id="obsidian">
-        <div class="bar"><h2>This is how it looks in Obsidian.</h2><button type="button" class="link" id="film-toggle" hidden>Pause</button></div>
+        <div class="bar"><h2>And this is Obsidian itself.</h2><button type="button" class="link" id="film-toggle" hidden>Pause</button></div>
         <figure class="film">
-          {(['light', 'dark'] as const).flatMap((t) => [['wide-film', '', 1600, 1000], ['tall-film', 'tall-', 832, 1040]].map(([kind, name, w, h]) => <video class={`only-${t} ${kind}`} muted loop playsinline preload="none" width={w} height={h} aria-label="Screen recording: Find keywords is pressed in the sidebar and the main words of the note light up. Then the arrows go from one word to the next, and the note gets other colors."><source src={`/assets/chameleon-signal/obsidian-${name}${t}.mp4`} type="video/mp4" /></video>))}
+          {(['light', 'dark'] as const).flatMap((t) => [['wide-film', '', 1600, 1000], ['tall-film', 'tall-', 1752, 1120]].map(([kind, name, w, h]) => <video class={`only-${t} ${kind}`} muted loop playsinline preload="none" width={w} height={h} aria-label="Screen recording: budget and Friday are typed in the sidebar and light up in the note. Mina is added with a right-click. Then Find keywords adds the rest, and the arrows go from one word to the next."><source src={`/assets/chameleon-signal/obsidian-${name}${t}.mp4`} type="video/mp4" /></video>))}
         </figure>
         <ul class="steps" id="steps">{steps.map(([head, text]) => <li><h3>{head}</h3><p>{text}</p></li>)}</ul>
-      </section>
-
-      <section class="how band" id="how">
-        <div class="wrap">
-          <h2>How does it know?</h2>
-          <p class="lead">It compares your note with lists of ordinary words, and looks at how the note uses the rest.</p>
-          <div class="rank">
-            <ul class="tally">{passed.map((w) => <li><span>{w.word}</span><span class="strokes" aria-hidden="true">{Array.from({ length: w.n }, () => <i></i>)}</span><b>{w.n}</b></li>)}</ul>
-            <div><h3>The most frequent word says the least.</h3><p>“The” is in the note about the bees {passed[0].n} times. It says nothing about the note, so it gets no color.</p></div>
-            <ul class="tally kept">{kept.map((w, i) => <li class={`s${i + 1}`}><span><mark class="sig">{w.word}</mark></span><span class="strokes" aria-hidden="true">{Array.from({ length: w.n }, () => <i></i>)}</span><b>{w.n}</b></li>)}</ul>
-            <div><h3>These words are the note.</h3><p>They come up about as often as “it” and “and”, but they are rare in ordinary writing. That is why they stand out.</p></div>
-          </div>
-          <div class="twins">
-            <div>
-              <ul class="big stack" lang="ko">{endings.map(([word, rest]) => <li><mark class="sig s1">{endingRows[0]}</mark>{word.slice(endingRows[0].length)} {rest}</li>)}</ul>
-              <h3>Korean endings are left out.</h3>
-              <p>Korean attaches small endings to a noun, such as <span lang="ko">를</span>, <span lang="ko">는</span> and <span lang="ko">가</span>. The finder takes them off, so this is one word in three places: <span lang="ko">단축키</span>, a keyboard shortcut.</p>
-            </div>
-            <div>
-              <div class="big">{invented.map((t) => <p><Lit text={t} rows={find(invented.join('\n\n'))} /></p>)}<p class="ko" lang="ko">{inventedKo.map((t) => <><Lit text={t} rows={find(inventedKo.join('\n\n'))} />{' '}</>)}</p></div>
-              <h3>Names nobody listed are found too.</h3>
-              <p>We made up “vellip”, so no list has it. That is a sign that it is special to this note. <span lang="ko">루미</span> is an invented name as well, and it gives itself away by taking different endings, as nouns do.</p>
-            </div>
-          </div>
-          <p class="last">It is a first guess, and you have the last word: <b>Undo</b> takes it all back, <b>−</b> removes a word and <b>+</b> adds one. The first eight words get a color. Press the button again for more, up to twenty.</p>
-        </div>
       </section>
 
       <section class="wrap" id="read">
@@ -192,18 +98,32 @@ const matches: [string, string[], string][] = [
         </div>
       </section>
 
-      <section class="wrap pick" id="pick">
-        <div>
-          <h2>Or pick the words yourself.</h2>
-          <p class="lead">Right-click a word while you write, and it lights up everywhere in the note. Right-click it again and it stops. In Reading view, select the word and use the command.</p>
+      <section class="how band" id="how">
+        <div class="wrap">
+          <h2>No idea which words? It finds them.</h2>
+          <p class="lead">Press <b>Find keywords</b>, and the main words of the note light up. It needs no AI and no internet: it compares your note with lists of ordinary words. This is a note about moving bees.</p>
+          <div class="rank">
+            <ul class="tally">{passed.map((w) => <li><span>{w.word}</span><span class="strokes" aria-hidden="true">{Array.from({ length: w.n }, () => <i></i>)}</span><b>{w.n}</b></li>)}</ul>
+            <div><h3>The most frequent word says the least.</h3><p>“The” is in the note about the bees {passed[0].n} times. It says nothing about the note, so it gets no color.</p></div>
+            <ul class="tally kept">{kept.map((w, i) => <li class={`s${i + 1}`}><span><mark class="sig">{w.word}</mark></span><span class="strokes" aria-hidden="true">{Array.from({ length: w.n }, () => <i></i>)}</span><b>{w.n}</b></li>)}</ul>
+            <div><h3>These words are the note.</h3><p>They come up about as often as “it” and “and”, but they are rare in ordinary writing. That is why they stand out.</p></div>
+          </div>
+          <p class="last">It is a first guess, and you have the last word: <b>Undo</b> takes it all back, <b>−</b> removes a word and <b>+</b> adds one. The first eight words get a color. Press the button again for more, up to twenty.</p>
+          <details class="more"><summary>How it deals with Korean, and with names it has never seen</summary>
+          <div class="twins">
+            <div>
+              <ul class="big stack" lang="ko">{endings.map(([word, rest]) => <li><mark class="sig s1">{endingRows[0]}</mark>{word.slice(endingRows[0].length)} {rest}</li>)}</ul>
+              <h3>Korean endings are left out.</h3>
+              <p>Korean attaches small endings to a noun, such as <span lang="ko">를</span>, <span lang="ko">는</span> and <span lang="ko">가</span>. The finder takes them off, so this is one word in three places: <span lang="ko">단축키</span>, a keyboard shortcut.</p>
+            </div>
+            <div>
+              <div class="big">{invented.map((t) => <p><Lit text={t} rows={find(invented.join('\n\n'))} /></p>)}<p class="ko" lang="ko">{inventedKo.map((t) => <><Lit text={t} rows={find(inventedKo.join('\n\n'))} />{' '}</>)}</p></div>
+              <h3>Names nobody listed are found too.</h3>
+              <p>We made up “vellip”, so no list has it. That is a sign that it is special to this note. <span lang="ko">루미</span> is an invented name as well, and it gives itself away by taking different endings, as nouns do.</p>
+            </div>
+          </div>
+          </details>
         </div>
-        <article class="sheet demo" id="demo" aria-label="A sample note you can try">
-          <h3 class="note-title">{HERO.title}</h3>
-          <Pills rows={HERO.rows}><input id="demo-add" class="add" type="text" placeholder="Type a word" aria-label="Type a word to highlight in the note" autocomplete="off" autocapitalize="off" spellcheck="false" hidden /></Pills>
-          <p class="hint" id="demo-hint" hidden>Click any word in the note to highlight it. Click it again to stop.</p>
-          <div class="text" id="demo-text">{HERO.body.map((t) => <p><Lit text={t} rows={HERO.rows} /></p>)}</div>
-          <p class="status" id="demo-status" aria-live="polite"></p>
-        </article>
       </section>
 
       <section class="wrap" id="lists">
@@ -251,7 +171,7 @@ const matches: [string, string[], string][] = [
         </fieldset>
       </section>
 
-      <section class="wrap install" id="install">
+      <section class="stage last-stage" id="install"><div class="stage-top install">
         <div>
           <h2>Add it to Obsidian.</h2>
           {LISTED ? (
@@ -273,7 +193,7 @@ const matches: [string, string[], string][] = [
         </div>
         <div class="first">
           <h3>Try it on your first note</h3>
-          <p>Open a note, open the sidebar with the chameleon icon on the left, and press <b>Find keywords</b>. Or right-click a word and choose <b>Highlight “word” in this note</b>.</p>
+          <p>Open a note, click the chameleon icon on the left, and type a word. Or right-click a word in the note and choose <b>Highlight “word” in this note</b>.</p>
           <p>You can also write the list yourself, in the properties at the top of a note:</p>
           <pre id="yaml">{`---\nnote_signals:\n${HERO.rows.map((r) => `  - ${r}`).join('\n')}\n---`}</pre>
           <button type="button" class="link" id="copy" hidden>Copy list</button><span class="sr" id="copy-status" aria-live="polite"></span>
@@ -285,16 +205,6 @@ const matches: [string, string[], string][] = [
         </dl>
         <p class="small">A short word is also found inside longer ones, unless you turn on “Match whole words only”. You can also match case, and highlight in source mode.</p>
         </details>
-      </section>
-    </main>
-
-    <footer class="wrap">
-      <span>Made by <a href="/">Kim Dongryeong</a></span>
-      <a href="/projects/">Other projects</a>
-      <a href={`${repo}/issues`}>Report a problem</a>
-      <a href="/chameleon-signal/terms/">Terms</a>
-      <a href="/chameleon-signal/chrome/">Chameleon Signal for Chrome</a>
-    </footer>
-    <script>import '../../chameleon-signal/page.ts';</script>
-  </body>
-</html>
+      </div></section>
+  <script>import '../../chameleon-signal/page.ts';</script>
+</Shell>

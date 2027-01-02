@@ -1,7 +1,6 @@
-import './hero';
 import { COLORS } from './colors';
 import { cut, finder } from './paint';
-import { HERO, LONG, type LongNote } from './texts';
+import { LONG, type LongNote } from './texts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const root = document.documentElement;
@@ -47,141 +46,6 @@ function paint(target: HTMLElement, text: string, find: ReturnType<typeof finder
     }
     return mark;
   }));
-}
-
-/** Adds the word on the first free row, or takes it away, like the plugin's command. Rows keep their colors. */
-function toggle(rows: string[], word: string): { rows: string[]; row: number | null } {
-  const at = rows.findIndex((row) => aliases(row).some((a) => same(a, word)));
-  const next = [...rows];
-  if (at >= 0) {
-    next[at] = aliases(next[at]).filter((a) => !same(a, word)).join(' | ');
-    while (next.length && !next[next.length - 1]) next.pop();
-    return { rows: next, row: null };
-  }
-  const free = next.findIndex((row) => !row);
-  const row = free < 0 ? next.length : free;
-  next[row] = word;
-  return { rows: next, row };
-}
-
-/* ---------- The note at the top ---------- */
-{
-  const text = $('demo-text');
-  const pills = document.querySelector<HTMLElement>('#demo .pills')!;
-  const input = $<HTMLInputElement>('demo-add');
-  const status = $('demo-status');
-  let rows = [...HERO.rows];
-  const paragraphs = [...text.children] as HTMLElement[];
-
-  const count = (word: string, whole = false) => HERO.body.reduce((n, t) => n + finder([word], whole)(t).length, 0);
-  /** What the note says about a word that was just added. */
-  const report = (word: string) => {
-    const n = count(word);
-    if (!n) return `“${word}” is not in this note. Try a word you can see.`;
-    return `“${word}” is in ${places(n)}${count(word, true) < n ? ', also inside longer words. A setting limits it to whole words' : ''}.`;
-  };
-  function draw(fresh = new Set<number>()) {
-    const find = finder(rows);
-    const counter = { n: 0 };
-    paragraphs.forEach((p, i) => paint(p, HERO.body[i], find, fresh, counter));
-    pills.querySelectorAll('.pill').forEach((p) => p.remove());
-    rows.forEach((row, i) => {
-      if (!row) return;
-      const pill = document.createElement('span');
-      pill.className = `pill s${(i % COLORS) + 1}`;
-      pill.append(row);
-      const x = document.createElement('button');
-      x.type = 'button';
-      x.setAttribute('aria-label', `Remove ${row}`);
-      x.innerHTML = CROSS;
-      x.addEventListener('click', (event) => {
-        rows[i] = '';
-        while (rows.length && !rows[rows.length - 1]) rows.pop();
-        draw();
-        status.textContent = `“${row}” is no longer highlighted.`;
-        // With the keyboard, go on from the next word. After a tap, focusing the field would open the phone's keyboard.
-        if (event.detail === 0) (pills.querySelectorAll<HTMLElement>('.pill button')[rows.slice(0, i).filter(Boolean).length] ?? input).focus({ preventScroll: true });
-      });
-      pill.append(x);
-      pills.insertBefore(pill, input);
-    });
-  }
-  function use(word: string) {
-    const result = toggle(rows, word);
-    rows = result.rows;
-    draw(result.row === null ? undefined : new Set([result.row]));
-    if (result.row === null) status.textContent = `“${word}” is no longer highlighted.`;
-    else status.textContent = report(word);
-  }
-
-  /** The word under the pointer, or null between words. */
-  function wordAt(event: MouseEvent): string | null {
-    const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
-    const position = doc.caretPositionFromPoint?.(event.clientX, event.clientY);
-    const range = position ? null : document.caretRangeFromPoint?.(event.clientX, event.clientY);
-    const node = position?.offsetNode ?? range?.startContainer;
-    const offset = position?.offset ?? range?.startOffset ?? 0;
-    if (!node || node.nodeType !== Node.TEXT_NODE || !text.contains(node)) return null;
-    const value = node.nodeValue ?? '';
-    for (const m of value.matchAll(/[\p{L}\p{N}]+/gu)) {
-      if (m.index > offset || m.index + m[0].length < offset) continue;
-      const box = document.createRange();
-      box.setStart(node, m.index);
-      box.setEnd(node, m.index + m[0].length);
-      return [...box.getClientRects()].some((r) => event.clientX >= r.left - 3 && event.clientX <= r.right + 3 && event.clientY >= r.top - 4 && event.clientY <= r.bottom + 4) ? m[0] : null;
-    }
-    return null;
-  }
-
-  text.addEventListener('click', (event) => {
-    if (!getSelection()?.isCollapsed) return;
-    const word = wordAt(event);
-    if (!word) return;
-    use(word);
-  });
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !event.isComposing) {
-      input.value = '';
-      status.textContent = '';
-      draw();
-    }
-    if (event.key !== 'Enter' || event.isComposing) return;
-    event.preventDefault();
-    const word = input.value.trim();
-    if (!word) return;
-    input.value = '';
-    if (aliases(word).every((a) => has(rows, a))) {
-      draw();
-      status.textContent = `“${word}” is already highlighted.`;
-    } else use(word);
-  });
-  // While a word is being typed it already lights up, in the color it is going to get.
-  input.addEventListener('input', () => {
-    const word = input.value.trim();
-    if (!word) return draw();
-    const { rows: next, row } = toggle(rows, word);
-    if (row === null || aliases(word).every((a) => has(rows, a))) {
-      draw();
-      status.textContent = `“${word}” is already highlighted.`;
-      return;
-    }
-    const kept = rows;
-    rows = next;
-    const find = finder(next);
-    paragraphs.forEach((p, i) => paint(p, HERO.body[i], find, new Set(), { n: 0 }));
-    rows = kept;
-    const n = count(word);
-    status.textContent = n ? `“${word}” is in ${places(n)}. Press Enter to keep it.` : '';
-  });
-  input.addEventListener('blur', () => {
-    if (!input.value) return;
-    input.value = '';
-    status.textContent = '';
-    draw();
-  });
-  reveal('demo-add', 'demo-hint');
-  draw();
-  if (matchMedia('(pointer: coarse)').matches) $('demo-hint').textContent = 'Tap any word in the note to highlight it. Tap it again to stop.';
 }
 
 /* ---------- The long notes and the panel ---------- */
@@ -440,16 +304,6 @@ function toggle(rows: string[], word: string): { rows: string[]; row: number | n
     setPalette(radios.find((r) => r.checked)?.value ?? 'vivid');
     root.dataset.style = document.querySelector<HTMLInputElement>('input[name=style]:checked')?.value ?? 'fill';
   });
-
-  const theme = $<HTMLButtonElement>('theme');
-  const label = () => (theme.textContent = root.dataset.theme === 'dark' ? 'Light' : 'Dark');
-  theme.addEventListener('click', () => {
-    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    label();
-    dispatchEvent(new Event('note-theme'));
-  });
-  label();
-  reveal('theme');
 }
 
 /* ---------- Copying, and the film ---------- */
@@ -474,10 +328,8 @@ function toggle(rows: string[], word: string): { rows: string[]; row: number | n
   const steps = [...$('steps').children];
   // The explanation below follows what is happening in the recording.
   for (const film of films) {
-    film.defaultPlaybackRate = film.playbackRate = 0.8;
     film.addEventListener('timeupdate', () => {
-      const at = film.currentTime - (film.classList.contains('tall-film') ? 1.4 : 0);
-      const now = at < 3.3 ? 0 : at < 10 ? 1 : 2;
+      const now = film.currentTime < 5.3 ? 0 : film.currentTime < 8.8 ? 1 : 2;
       steps.forEach((s, i) => s.classList.toggle('on', i === now));
     });
   }

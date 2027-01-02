@@ -1,14 +1,24 @@
 ---
+import '../../chameleon-signal/demo.css';
 import Shell from '../../chameleon-signal/Shell.astro';
 import Lit from '../../chameleon-signal/Lit.astro';
+import { NOTES, PAGES } from '../../chameleon-signal/demos';
+const cards = [
+  { kind: 'obs', href: '/chameleon-signal/obsidian/', head: 'For Obsidian', go: 'See the plugin for your notes', text: NOTES[0] },
+  { kind: 'browser', href: '/chameleon-signal/chrome/', head: 'For Chrome', go: 'See the extension for web pages, coming soon', text: PAGES[0] },
+];
 ---
-<Shell here="hub" title="Chameleon Signal: find keywords and highlight them" description="See what a note or a web page is about: its main words light up, each in its own color. A plugin for Obsidian and an extension for Chrome.">
-  <section class="wrap choose">
-    <h1>See what a text is about.</h1>
-    <p class="lead">Chameleon Signal finds the main words and highlights each one in its own color. It works on your device, without AI, in English and Korean.</p>
-    <div class="two">
-      <a class="sheet" href="/chameleon-signal/obsidian/"><h2>For Obsidian</h2><div class="text"><p><Lit text="Sara found a better spot behind the orchard. The wall keeps the wind off the hive." rows={['Sara', 'orchard', 'hive']} /></p></div><span class="to">The plugin for your notes</span></a>
-      <a class="sheet" href="/chameleon-signal/chrome/"><h2>For Chrome</h2><div class="text"><p><Lit text="Twice a day the sea fills a pond behind a wall, and a gate closes when the tide turns." rows={['tide', 'pond', 'gate']} /></p></div><span class="to">The extension for web pages</span></a>
+<Shell here="hub" title="Chameleon Signal: highlight the words you choose" description="Type a word and it lights up everywhere in your note or on a web page, each word in its own color. A plugin for Obsidian and an extension for Chrome." imageAlt="The sentence: Type a word. See it everywhere. Below it, a note with highlighted words.">
+  <section class="stage"><div class="stage-top">
+    <div class="pitch">
+      <h1><span>Type <span id="slot" class="s1">a word</span>.</span><span>See it everywhere.</span></h1>
+      <div><p class="lead">Chameleon Signal highlights the words you choose, each in its own color. Where do you read?</p></div>
     </div>
-  </section>
+    <div class="two">
+      {cards.map(({ kind, href, head, go, text }) => <a href={href}>
+        <div class={`win ${kind}`} aria-hidden="true"><div class="win-bar"><span class="lights"><i></i><i></i><i></i></span><span class="win-tab">{text.title}</span></div>{kind === 'browser' && <div class="address"><span class="url">{text.address}</span></div>}<div class="peek"><p class="note-title">{text.title}</p><div class="text">{text.body.slice(0, 2).map((t) => <p><Lit text={t} rows={[...text.typed, text.picked]} /></p>)}</div></div></div>
+        <h2>{head}</h2><span class="to">{go}</span>
+      </a>)}
+    </div>
+  </div></section>
 </Shell>
